@@ -77,8 +77,8 @@ body.leben-offen {
 
 .leben-schliessen {
     flex: none;
-    width: 46px;
-    height: 46px;
+    width: 2.875rem;
+    height: 2.875rem;
     border: 1px solid var(--rand-knopf);
     border-radius: 50%;
     background: rgba(var(--grund-rgb), .85);
@@ -94,7 +94,7 @@ body.leben-offen {
 
 .weiterbummeln,
 .leben-knopf {
-    min-height: 46px;
+    min-height: 2.875rem;
     padding: .45rem 1.1rem;
     border: 0;
     border-radius: 3px;
@@ -113,12 +113,12 @@ body.leben-offen {
 .leben-knopf.klein {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 2.5rem;
     font-size: .85rem;
 }
 
 .leben-zurueck {
-    min-height: 46px;
+    min-height: 2.875rem;
     padding: .4rem .9rem;
     border: 1px solid var(--rand-knopf);
     border-radius: 3px;
@@ -443,7 +443,7 @@ button.leben-bild {
 }
 
 .dia:not(:has(.dia-medien)):not(.familie) .dia-datum {
-    font-size: 2.2rem;
+    font-size: min(2.2rem, 13vw);  /* bei großer Schrift auf dem Handy nicht breiter als das Dia */
 }
 
 .dia-leer > p {
@@ -560,7 +560,7 @@ button.leben-bild {
     align-items: center;
     gap: 1rem;
     width: 100%;
-    min-height: 64px;
+    min-height: 4rem;
     padding: .75rem 1rem;
     border: 1px solid var(--rand-knopf);
     border-radius: 4px;
@@ -638,7 +638,7 @@ button.leben-bild {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    min-height: 48px;
+    min-height: 3rem;
     padding: .45rem .85rem .5rem;
     border: 1px solid var(--gedaempft);
     border-left-width: 3px;
@@ -700,7 +700,7 @@ button.person-verweis .person-name {
     display: inline-flex;
     align-items: center;
     gap: .45rem;
-    min-height: 40px;
+    min-height: 2.5rem;
     color: var(--gold);
     cursor: pointer;
     list-style: none;
@@ -730,27 +730,27 @@ button.person-verweis .person-name {
 }
 
 /* Desktop: Bild rechts auf der Albumseite, Text fließt links daran vorbei. */
-@media (min-width: 761px) {
-    .dia:has(.dia-medien) {
-        display: block;
-    }
-
-    .dia:has(.dia-medien) > * + * {
-        margin-top: .75rem;
-    }
-
-    .dia:has(.dia-medien)::after {
-        content: '';
-        display: block;
-        clear: both;
-    }
-
-    .dia-medien {
-        float: right;
-        width: min(54%, 32rem);
-        margin: .4rem 0 1rem 1.75rem !important;
-    }
+/* Breite Ansicht (ohne data-schmal). */
+:where(:root:not([data-schmal])) .dia:has(.dia-medien) {
+    display: block;
 }
+
+:where(:root:not([data-schmal])) .dia:has(.dia-medien) > * + * {
+    margin-top: .75rem;
+}
+
+:where(:root:not([data-schmal])) .dia:has(.dia-medien)::after {
+    content: '';
+    display: block;
+    clear: both;
+}
+
+:where(:root:not([data-schmal])) .dia-medien {
+    float: right;
+    width: min(54%, 32rem);
+    margin: .4rem 0 1rem 1.75rem !important;
+}
+
 
 /* ── Fuß: Pfeile und Punktleiste ────────────────────────────────────────── */
 
@@ -764,8 +764,8 @@ button.person-verweis .person-name {
 
 .dia-pfeil {
     flex: none;
-    width: 52px;
-    height: 52px;
+    width: 3.25rem;
+    height: 3.25rem;
     border: 1px solid var(--rand-60);
     border-radius: 50%;
     background: rgba(var(--grund-rgb), .7);
@@ -809,8 +809,8 @@ button.person-verweis .person-name {
 
 .dia-punkt {
     position: relative;
-    width: 24px;
-    height: 28px;
+    width: 1.5rem;
+    height: 1.75rem;
     padding: 0;
     border: 0;
     background: none;
@@ -1009,111 +1009,128 @@ button.person-verweis .person-name {
 
 /* ── Mobil: alles untereinander, ganze Fläche ───────────────────────────── */
 
-@media (max-width: 760px) {
-    .leben-blatt {
-        inset: 0;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-    }
+/* Schmale Ansicht: data-schmal setzt das Head-Skript (Fensterbreite ÷ Schriftfaktor ≤ 760 px). :where() hält die
+   Spezifität wie bei der früheren Media Query, damit spätere Regeln weiter gewinnen. */
+:where(:root[data-schmal]) .leben-blatt {
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
 
-    .leben-leiste {
-        top: .5rem;
-        right: .5rem;
-        left: .5rem;
-    }
+:where(:root[data-schmal]) .leben-leiste {
+    top: .5rem;
+    right: .5rem;
+    left: .5rem;
+}
 
-    .leben-griff {
-        position: absolute;
-        top: -.2rem;
-        left: 50%;
-        display: block;
-        width: 42px;
-        height: 4px;
-        border-radius: 2px;
-        background: rgba(var(--grau-rgb), .45);
-        transform: translateX(-50%);
-    }
+:where(:root[data-schmal]) .leben-griff {
+    position: absolute;
+    top: -.2rem;
+    left: 50%;
+    display: block;
+    width: 42px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(var(--grau-rgb), .45);
+    transform: translateX(-50%);
+}
 
-    .leben-inhalt {
-        overflow-x: hidden;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
+:where(:root[data-schmal]) .leben-inhalt {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
 
-    .leben-kopf {
-        align-items: flex-start;
-        gap: .9rem;
-        padding: 3.7rem 1rem .9rem;
-    }
+:where(:root[data-schmal]) .leben-kopf {
+    align-items: flex-start;
+    gap: .9rem;
+    padding: 3.7rem 1rem .9rem;
+}
 
-    .leben-bild {
-        --bild-b: 74px;
-        --bild-h: 92px;
-    }
+:where(:root[data-schmal]) .leben-bild {
+    --bild-b: 74px;
+    --bild-h: 92px;
+}
 
-    .leben-name {
-        font-size: 1.3rem;
-    }
+:where(:root[data-schmal]) .leben-name {
+    font-size: 1.3rem;
+}
 
-    .leben-kopf .lebensdaten {
-        flex-direction: column;
-        font-size: .84rem;
-    }
+:where(:root[data-schmal]) .leben-kopf .lebensdaten {
+    flex-direction: column;
+    font-size: .84rem;
+}
 
-    .leben-raster,
-    .leben-raster.ohne-karte {
-        display: flex;
-        flex: none;
-        flex-direction: column;
-        gap: 1rem;
-        padding: .9rem .75rem 1.5rem;
-    }
+:where(:root[data-schmal]) .leben-raster,
+:where(:root[data-schmal]) .leben-raster.ohne-karte {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1rem;
+    padding: .9rem .75rem 1.5rem;
+}
 
-    .dia-buehne {
-        flex: none;
-        overflow: visible;
-    }
+:where(:root[data-schmal]) .dia-buehne {
+    flex: none;
+    overflow: visible;
+}
 
-    .dia {
-        min-height: 0;
-        padding: 1.1rem 1.05rem 1.2rem;
-    }
+:where(:root[data-schmal]) .dia {
+    min-height: 0;
+    padding: 1.1rem 1.05rem 1.2rem;
+}
 
-    .dia-datum {
-        font-size: 1.4rem;
-    }
+:where(:root[data-schmal]) .dia-datum {
+    font-size: 1.4rem;
+}
 
-    .dia.familie .dia-datum {
-        font-size: 1.2rem;
-    }
+:where(:root[data-schmal]) .dia.familie .dia-datum {
+    font-size: 1.2rem;
+}
 
-    .dia-titel {
-        font-size: 1.15rem;
-    }
+:where(:root[data-schmal]) .dia-titel {
+    font-size: 1.15rem;
+}
 
-    .foto-gross img {
-        max-height: 52vh;
-    }
+:where(:root[data-schmal]) .foto-gross img {
+    max-height: 52vh;
+}
 
-    .dia-fuss {
-        position: sticky;
-        bottom: 0;
-        z-index: 2;
-        margin: 0 -.75rem;
-        padding: .6rem .75rem .7rem;
-        background: linear-gradient(0deg, var(--grund) 75%, rgba(var(--grund-rgb), 0));
-    }
+:where(:root[data-schmal]) .dia-fuss {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0 -.75rem;
+    padding: .6rem .75rem .7rem;
+    background: linear-gradient(0deg, var(--grund) 75%, rgba(var(--grund-rgb), 0));
+}
 
-    .leben-karte {
-        flex: none;
-        height: 40vh;
-        margin: 0 4px;
-    }
+:where(:root[data-schmal]) .leben-karte {
+    flex: none;
+    height: 40vh;
+    margin: 0 4px;
+}
 
-    .betrachter-flaeche {
-        padding: 0 .5rem .5rem;
-    }
+:where(:root[data-schmal]) .betrachter-flaeche {
+    padding: 0 .5rem .5rem;
+}
+
+
+/* Große Schrift in der schmalen Ansicht: Fußleiste kompakt (Zähler „1 von 12“ statt Punktleiste), runde Knöpfe nicht
+   breiter als nötig. */
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .dia-punkte {
+    display: none;
+}
+
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) :is(.dia-pfeil, .leben-schliessen) {
+    width: min(3.25rem, 14vw);
+    height: min(3.25rem, 14vw);
+    font-size: min(1.8rem, 8vw) !important;
+}
+
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .dia-titel {
+    overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: reduce) {

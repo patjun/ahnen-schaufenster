@@ -47,6 +47,7 @@
     --rand-60: rgba(var(--gold-rgb), .6);
     --rand-grau-35: rgba(var(--grau-rgb), .35);
     --unterstrich: rgba(var(--gold-hell-rgb), .45);
+    --pflaster: rgba(var(--sepia-rgb), .28);
 
     /* Karte (gelesen von map.js) */
     --karte-linie: #e7c27a;
@@ -105,6 +106,7 @@
     --rand-60: #ffff00;
     --rand-grau-35: #ffffff;
     --unterstrich: #ffff00;
+    --pflaster: transparent;
     --karte-linie: #ffff00;
     --karte-route: #000000;
     --karte-saum: #000000;
@@ -117,6 +119,24 @@
     --karte-jetzt-rand: #000000;
     --karte-jetzt: #ffff00;
 }
+
+/* Kontrastmodus: Text und Bedienelemente nie durchscheinend; deaktivierte Knöpfe gestrichelt statt blass. */
+:root[data-kontrast-aktiv] :is(.gabel-linie, .foto-klein, .karte-leer .bild, form.abmelden button:disabled),
+:root[data-kontrast-aktiv] .dia-punkt::before {
+    opacity: 1;
+}
+
+:root[data-kontrast-aktiv] .dia-pfeil:disabled {
+    border-style: dashed;
+    opacity: 1;
+}
+
+/* Schriftstufen (Liste in Service/Ansicht): rem-Maße wachsen mit. Bei großer Schrift schaltet das Head-Skript über
+   data-schmal auf die schmale Ansicht (Fensterbreite ÷ Schriftfaktor ≤ 760 px), wie beim Browser-Zoom. */
+:root[data-schrift="100"] { font-size: 100%; }
+:root[data-schrift="125"] { font-size: 125%; }
+:root[data-schrift="150"] { font-size: 150%; }
+:root[data-schrift="200"] { font-size: 200%; }
 
 * {
     box-sizing: border-box;
@@ -132,7 +152,7 @@ body.schaufenster {
     background: var(--grund);
     color: var(--text);
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 18px;
+    font-size: 1.125rem;
     line-height: 1.5;
 }
 
@@ -237,7 +257,7 @@ form.abmelden {
 }
 
 form.abmelden button {
-    min-height: 36px;
+    min-height: 2.25rem;
     padding: .2rem .8rem;
     border: 1px solid var(--gedaempft);
     border-radius: 3px;
@@ -278,12 +298,13 @@ form.abmelden button:disabled {
     padding: 2rem 1.25rem;
 }
 
-@media (max-width: 760px) {
-    body.schaufenster {
-        font-size: 17px;
-    }
-
-    .anmeldung {
-        padding-top: 8vh;
-    }
+/* Schmale Ansicht: data-schmal setzt das Head-Skript (Fensterbreite ÷ Schriftfaktor ≤ 760 px). :where() hält die
+   Spezifität wie bei der früheren Media Query, damit spätere Regeln weiter gewinnen. */
+:where(:root[data-schmal]) body.schaufenster {
+    font-size: 1.0625rem;
 }
+
+:where(:root[data-schmal]) .anmeldung {
+    padding-top: 8vh;
+}
+
