@@ -3,3 +3,7 @@
 ahnen-schaufenster*.zip
 node_modules/
 tests/smoke/baum.sh
+.superpowers/
+.DS_Store
+tests/browser/basis/
+tests/browser/ergebnis/
