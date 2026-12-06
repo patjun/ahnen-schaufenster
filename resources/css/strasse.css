@@ -213,12 +213,15 @@ body.schaufenster:has(#strasse.strasse) {
     overscroll-behavior-x: contain;
     scrollbar-color: var(--sepia) transparent;
     scrollbar-width: thin;
+    /* Nachladende Fenster links schieben die Bahn nicht selbst; die Korrektur macht descendants.js/street.js. */
+    overflow-anchor: none;
     /* Pflaster unter den Fenstern */
     background:
         linear-gradient(0deg, var(--pflaster), rgba(var(--sepia-rgb), 0) 5.5rem) bottom / 100% 100% no-repeat;
 }
 
-.station {
+.station,
+.familie {
     flex: 0 0 auto;
     height: 100%;
     padding: clamp(1.25rem, 8vh, 5.5rem) 1.5rem 6rem;
@@ -228,13 +231,32 @@ body.schaufenster:has(#strasse.strasse) {
     transition: opacity var(--dauer) ease-out, transform var(--dauer) ease-out;
 }
 
-.station::-webkit-scrollbar {
+.station::-webkit-scrollbar,
+.familie::-webkit-scrollbar {
     display: none;
 }
 
 .station.kommt {
     opacity: 0;
     transform: translateX(28px);
+}
+
+/* Links vom Startfenster: Fenster der Nachkommen, das jüngste Fenster (Kinder) zuerst am Startfenster. */
+.nachkommen {
+    display: flex;
+    flex-direction: row-reverse;
+    flex: 0 0 auto;
+}
+
+.familie.kommt {
+    opacity: 0;
+    transform: translateX(-28px);
+}
+
+/* Familienfenster haben eine feste Breite (Paar mit zwei Karten): unabhängig von Partner, Kindern und Zweig-Knöpfen
+   bleibt die Behälterbreite stabil. */
+.familie .fenster {
+    width: 26.5rem;
 }
 
 .station-raster {
@@ -548,6 +570,100 @@ button.karte:hover .bild {
     color: var(--grund);
 }
 
+/* Zweig-Knopf an einem Kind und Verweis „Deine Familie“ am Startfenster: Farben und Zustände wie .gabel (gewählt =
+   golden, auch per aria-pressed), der Pfeil ‹ zeigt dorthin, wo die Familie liegt. Statt der Pfeilspitze (clip-path)
+   trägt der Knopf einen Rahmen aus --rand-knopf, damit er auch im hohen Kontrast als Knopf zu erkennen ist. */
+.zweig,
+.familie-verweis {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    min-height: 2.75rem;
+    padding: .35rem .9rem;
+    border: 1px solid var(--rand-knopf);
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--flaeche-gabel-oben), var(--flaeche-tief));
+    color: var(--text);
+    font-size: .9rem;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+    transition: transform .25s, background .25s;
+}
+
+.zweig:hover,
+.zweig:focus-visible,
+.familie-verweis:hover,
+.familie-verweis:focus-visible {
+    background: linear-gradient(180deg, var(--flaeche-gabel-fokus-oben), var(--flaeche-gabel-fokus-unten));
+    transform: translateX(-2px);
+}
+
+.zweig.gewaehlt,
+.zweig[aria-pressed='true'] {
+    background: linear-gradient(180deg, var(--gold-hell), var(--gold));
+    color: var(--grund);
+}
+
+.zweig-pfeil,
+.verweis-pfeil {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.familie-verweis {
+    margin: .9rem auto 0;
+}
+
+.familie-verweis[hidden] {
+    display: none;
+}
+
+/* ── Kinder im Familienfenster ──────────────────────────────────────────── */
+
+.kinder {
+    margin-top: 1rem;
+    padding-top: .2rem;
+    border-top: 1px solid var(--rand-30);
+}
+
+.kinder-titel {
+    margin: .7rem 0 .4rem;
+    color: var(--gedaempft);
+    font-size: .7rem;
+    letter-spacing: .2em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.kinder-liste {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.kind {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+}
+
+.kind > .karte {
+    flex: 1 1 12rem;
+    width: auto;
+}
+
+.kind > .zweig {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
 .gabel-pfeil {
     font-size: 1.35rem;
     line-height: 1;
@@ -671,7 +787,8 @@ button.karte:hover .bild {
 
 /* ── Laden und Ende ─────────────────────────────────────────────────────── */
 
-.station-laden {
+.station-laden,
+.familie-laden {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -701,7 +818,8 @@ button.karte:hover .bild {
     font-style: italic;
 }
 
-.station-ende {
+.station-ende,
+.familie-ende {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -861,11 +979,15 @@ button.karte:hover .bild {
     background: none;
 }
 
-:where(:root[data-schmal]) .station {
+:where(:root[data-schmal]) :is(.station, .familie) {
     width: 88vw;
     padding: 1.25rem .35rem 2rem;
     scroll-snap-align: center;
     scroll-snap-stop: always;
+}
+
+:where(:root[data-schmal]) .familie .fenster {
+    width: auto;
 }
 
 :where(:root[data-schmal]) .station-raster {
@@ -936,7 +1058,7 @@ button.karte:hover .bild {
     grid-template-columns: 1fr;
 }
 
-:where(:root[data-schmal]) .station-laden {
+:where(:root[data-schmal]) :is(.station-laden, .familie-laden) {
     width: 88vw;
 }
 
@@ -952,13 +1074,17 @@ button.karte:hover .bild {
     }
 
     .station,
+    .familie,
     .gabel,
+    .zweig,
+    .familie-verweis,
     .bild,
     .gasse-koerper {
         transition: none;
     }
 
-    .station.kommt {
+    .station.kommt,
+    .familie.kommt {
         opacity: 1;
         transform: none;
     }

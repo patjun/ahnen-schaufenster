@@ -304,5 +304,101 @@
   "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1",
   "eigenschaft": "height",
   "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis>span.verweis-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis>span.verweis-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis>span.verweis-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "height",
+  "grund": "Startfenster wächst um den Verweis „Deine Familie“ (Knopf 2,75 rem + Abstand 0,9 rem; 0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis>span.verweis-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
  }
 ]

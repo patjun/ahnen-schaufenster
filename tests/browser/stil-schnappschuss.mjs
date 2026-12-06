@@ -1,7 +1,9 @@
 // Stil-Schnappschuss: hält die berechneten Stile aller sichtbaren Elemente von Anmeldeseite, Straße und Lebensweg
 // (mit Karte) bei 1440×900 und 390×844 als JSON fest und vergleicht zwei Schnappschüsse.
 //
-//   node tests/browser/stil-schnappschuss.mjs aufnehmen <ordner>        Schnappschuss + Bildschirmfotos
+//   node tests/browser/stil-schnappschuss.mjs aufnehmen <ordner> [--ohne-nachkommen]   Schnappschuss + Bildschirmfotos
+//       --ohne-nachkommen blendet div.nachkommen (linke Seite „Deine Familie“) aus und überspringt es; so bleibt der Vergleich
+//       der rechten Seite mit der 0.2.0-Basis möglich. Ohne die Option wird alles aufgenommen (z. B. für tests/browser/basis-familie).
 //   node tests/browser/stil-schnappschuss.mjs vergleichen <basis> <neu> [erlaubt.json]
 //
 // Läuft gegen die lokale webtrees-Kopie (BASE_URL, Standard https://privat__webtrees.test) mit dem Testkonto aus
@@ -28,7 +30,7 @@ const ANSICHTEN = [{ name: 'breit', width: 1440, height: 900 }, { name: 'schmal'
 const url = (route) => `${BASE_URL}/index.php?route=${encodeURIComponent(route)}`;
 
 // Läuft im Browser: sammelt je sichtbarem Element (und ::before/::after) die Eigenschaften unter einem stabilen Schlüssel.
-function sammeln({ eigenschaften, groessen }) {
+function sammeln({ eigenschaften, groessen, ohneNachkommen = false }) {
     const schluessel = (el) => {
         const teile = [];
         for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) {
@@ -49,6 +51,7 @@ function sammeln({ eigenschaften, groessen }) {
     const ergebnis = {};
     for (const el of document.querySelectorAll('body *')) {
         if (el.closest('.leaflet-tile-pane, script, style') || !sichtbar(el)) continue;
+        if (ohneNachkommen && el.closest('.nachkommen')) continue;
         const key = schluessel(el);
         const inKarte = !!el.closest('.leaflet-container');
         for (const pseudo of [null, '::before', '::after']) {
@@ -80,7 +83,7 @@ async function anmelden(page) {
     await page.waitForSelector('.station .karte');
 }
 
-export async function aufnehmen(ordner) {
+export async function aufnehmen(ordner, { ohneNachkommen = false } = {}) {
     await mkdir(ordner, { recursive: true });
     const browser = await chromium.launch();
     const ergebnis = {};
@@ -93,11 +96,24 @@ export async function aufnehmen(ordner) {
                 locale: 'de-DE',
             });
             const page = await context.newPage();
+            if (ohneNachkommen) {
+                // Die linke Seite nimmt keinen Platz ein, damit Scroll-Lage, Stationen und Teilpixel der rechten Seite genau
+                // wie in 0.2.0 sind (sonst entscheidet ein Bruchteil eines Pixels, wie viele Stationen nachgeladen sind).
+                await page.addInitScript(() => {
+                    const einfuegen = () => {
+                        const stil = document.createElement('style');
+                        stil.textContent = '.nachkommen { display: none !important; }';
+                        document.documentElement.appendChild(stil);
+                    };
+                    if (document.documentElement) einfuegen();
+                    else new MutationObserver((_, beobachter) => { beobachter.disconnect(); einfuegen(); }).observe(document, { childList: true });
+                });
+            }
             const erfassen = async (seite) => {
                 await ruhig(page);
                 // Fokus nicht vom Zufall abhängen lassen (autofocus, zuletzt geklickter Knopf).
                 await page.evaluate(() => document.activeElement?.blur());
-                ergebnis[`${seite}@${ansicht.name}`] = await page.evaluate(sammeln, { eigenschaften: EIGENSCHAFTEN, groessen: GROESSEN });
+                ergebnis[`${seite}@${ansicht.name}`] = await page.evaluate(sammeln, { eigenschaften: EIGENSCHAFTEN, groessen: GROESSEN, ohneNachkommen });
                 await page.screenshot({ path: path.join(ordner, `${seite}-${ansicht.name}.png`), fullPage: false });
             };
 
@@ -135,6 +151,14 @@ export async function aufnehmen(ordner) {
     return ergebnis;
 }
 
+// Trennt Optionen (--name) von den Argumenten: { argumente, ohneNachkommen }.
+export function optionen(argv) {
+    return {
+        argumente: argv.filter((a) => !a.startsWith('--')),
+        ohneNachkommen: argv.includes('--ohne-nachkommen'),
+    };
+}
+
 // Vergleicht zwei Schnappschüsse; liefert die Liste der Abweichungen (ohne erlaubte).
 export function abweichungen(basis, neu, erlaubt = []) {
     const frei = new Set(erlaubt.map((e) => `${e.seite}|${e.schluessel}|${e.eigenschaft}`));
@@ -159,10 +183,10 @@ export function abweichungen(basis, neu, erlaubt = []) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-    const [befehl, a, b, c] = process.argv.slice(2);
+    const { argumente: [befehl, a, b, c], ohneNachkommen } = optionen(process.argv.slice(2));
     if (befehl === 'aufnehmen' && a) {
-        const r = await aufnehmen(a);
-        console.log(`Aufgenommen: ${Object.keys(r).length} Seitenansichten nach ${a}`);
+        const r = await aufnehmen(a, { ohneNachkommen });
+        console.log(`Aufgenommen: ${Object.keys(r).length} Seitenansichten nach ${a}${ohneNachkommen ? ' (ohne Nachkommen)' : ''}`);
     } else if (befehl === 'vergleichen' && a && b) {
         const lesen = async (p) => JSON.parse(await readFile(p.endsWith('.json') ? p : path.join(p, 'stile.json'), 'utf8'));
         const liste = abweichungen(await lesen(a), await lesen(b), c ? JSON.parse(await readFile(c, 'utf8')) : []);
@@ -170,7 +194,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.log(`Abweichungen: ${liste.length}`);
         process.exitCode = liste.length ? 1 : 0;
     } else {
-        console.error('Aufruf: aufnehmen <ordner> | vergleichen <basis> <neu> [erlaubt.json]');
+        console.error('Aufruf: aufnehmen <ordner> [--ohne-nachkommen] | vergleichen <basis> <neu> [erlaubt.json]');
         process.exitCode = 2;
     }
 }
