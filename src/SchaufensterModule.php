@@ -29,7 +29,7 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
     public const string TREE_NAME = 'tree1';
 
     /** Modulversion nach Semantic Versioning; muss mit latest-version.txt und CHANGELOG.md übereinstimmen. */
-    public const string VERSION = '0.1.0';
+    public const string VERSION = '0.2.0';
 
     public const string REPOSITORY_URL = 'https://github.com/patjun/ahnen-schaufenster';
 

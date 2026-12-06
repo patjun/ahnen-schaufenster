@@ -6,6 +6,27 @@ Funktionen; **PATCH** für Fehlerbehebungen.
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-12-06
+
+Ansicht für schwächeres Sehen.
+
+### Neu
+- Knopf „Ansicht“ oben rechts neben „Abmelden“ (auch im Lebensweg und auf Hinweisseiten) mit einem Menü:
+  - **Hoher Kontrast:** weiß auf Schwarz mit gelben Akzenten, Texte mindestens 7:1, alle Rahmen mindestens 3:1;
+    die Karte zeichnet Linie und Punkte in Gelb mit schwarzem Saum.
+  - **Schriftgröße** in vier Stufen: Normal, Groß (125 %), Sehr groß (150 %), Riesig (200 %). Bei großer Schrift
+    rückt die Straße zusammen wie auf dem Handy, Elternpaare stehen untereinander.
+- Die Wahl wird am webtrees-Konto gespeichert und gilt auf jedem Gerät; der Browser merkt sie sich zusätzlich, sodass
+  schon die Anmeldeseite in der gewählten Ansicht erscheint.
+- Ohne eigene Wahl folgt der Kontrast der Systemeinstellung „Mehr Kontrast“.
+- Ist die Anmeldung beim Umstellen abgelaufen, gilt die Ansicht für die geöffnete Seite, und ein Hinweis führt zur
+  neuen Anmeldung.
+
+### Geändert
+- Rahmen von drei Knöpfen im normalen Farbschema auf mindestens 3:1 angehoben (Gasse-Knopf, „zurück“ im Lebensweg,
+  externe Verweise); alle übrigen Farben bleiben unverändert.
+- Schriftgrößen im Lebensweg und in der Straße in `rem`, damit sie mit der gewählten Stufe wachsen.
+
 ## [0.1.0] – 2026-11-08
 
 Erste Fassung.
@@ -22,5 +43,6 @@ Erste Fassung.
 - Tastatur: Straße und Lebensweg vollständig per Tab, Enter, Pfeiltasten und Escape bedienbar; Dia-Punkte als eine Gruppe (ein Tab-Halt), Kartenpunkte benannt und per Enter wählbar.
 - Abmelden, „Passwort vergessen?“, deutsche Oberfläche unabhängig von der Kontosprache.
 
-[Unveröffentlicht]: https://github.com/patjun/ahnen-schaufenster/compare/v0.1.0...HEAD
+[Unveröffentlicht]: https://github.com/patjun/ahnen-schaufenster/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/patjun/ahnen-schaufenster/releases/tag/v0.1.0
