@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     signpost, StreetState, slideGroups, escapeHtml, defaultSide, signpostChoices, surname, firstName, generationLabel,
     eventLine, halfSiblingNote, slideOrder, routeProgress, safeHttpUrl, swipeDirection, relationText, slideSymbol,
+    DescendantState,
 } from '../../resources/js/model.js';
 
 const card = (xref, name, visible = true) => (visible ? { xref, visible: true, name } : { xref, visible: false });
@@ -246,4 +247,103 @@ test('slideSymbol nach Titel', () => {
     assert.equal(slideSymbol('Geburt eines Sohns'), '✻');
     assert.equal(slideSymbol('Beruf'), '❧');
     assert.equal(slideSymbol(undefined), '❧');
+});
+
+// --- DescendantState („Deine Familie“) ---
+
+const apiFamily = (...families) => ({ family: { person: card('P0', 'Hans /Müller/'), families } });
+const ehe = (family, ...children) => ({ family, spouse: card(`S-${family}`, 'Anna /Schmidt/'), marriage: null, children });
+const kind = (xref) => ({ xref, name: `${xref} /Müller/`, hasFamily: true });
+
+test('choose lädt die nächste Generation', () => {
+    const d = new DescendantState();
+    d.families = [apiFamily(ehe('F1', kind('K1')))];
+    assert.deepEqual(d.choose(0, 'F1', 'K1'), { action: 'load', index: 1, xref: 'K1', epoch: 1 });
+    assert.equal(d.epoch, 1);
+    assert.equal(d.families.length, 1);
+    assert.deepEqual(d.chosen[0], { family: 'F1', child: 'K1' });
+});
+
+test('choose in einem Fenster ersetzt den Zweig: Fenster jenseits und spätere Wahlen fallen weg', () => {
+    const d = new DescendantState();
+    d.families = [apiFamily(ehe('F1', kind('K1'), kind('K2')))];
+    d.choose(0, 'F1', 'K1');
+    d.receive(1, 1, apiFamily(ehe('F2', kind('K3'))));
+    d.choose(1, 'F2', 'K3');
+    d.receive(2, 2, apiFamily(ehe('F3', kind('K4'))));
+    assert.equal(d.families.length, 3);
+    assert.equal(d.chosen.length, 2);
+
+    assert.deepEqual(d.choose(0, 'F1', 'K2'), { action: 'load', index: 1, xref: 'K2', epoch: 3 });
+    assert.equal(d.families.length, 1);
+    assert.equal(d.chosen[1], undefined);
+    assert.deepEqual(d.chosen[0], { family: 'F1', child: 'K2' });
+});
+
+test('zweiter Druck auf dasselbe Kind (D6): reveal, nichts ändert sich', () => {
+    const d = new DescendantState();
+    d.families = [apiFamily(ehe('F1', kind('K1')))];
+    d.choose(0, 'F1', 'K1');
+    d.receive(1, 1, apiFamily(ehe('F2', kind('K3'))));
+    const before = structuredClone({ families: d.families, chosen: d.chosen, epoch: d.epoch });
+
+    assert.deepEqual(d.choose(0, 'F1', 'K1'), { action: 'reveal', index: 1 });
+    assert.deepEqual({ families: d.families, chosen: d.chosen, epoch: d.epoch }, before);
+});
+
+test('Epoch verwirft Antwort auf einen verlassenen Zweig', () => {
+    const d = new DescendantState();
+    d.families = [apiFamily(ehe('F1', kind('K1'), kind('K2')))];
+    const e1 = d.choose(0, 'F1', 'K1').epoch;
+    const e2 = d.choose(0, 'F1', 'K2').epoch;
+
+    assert.equal(d.receive(e1, 1, apiFamily(ehe('F2'))), false);
+    assert.equal(d.families[1], undefined);
+    assert.equal(d.receive(e2, 1, apiFamily(ehe('F3'))), true);
+    assert.equal(d.families[1].family.families[0].family, 'F3');
+});
+
+test('reset verwirft eine laufende Ladung', () => {
+    const d = new DescendantState();
+    d.families = [apiFamily(ehe('F1', kind('K1')))];
+    const e1 = d.choose(0, 'F1', 'K1').epoch;
+    const e2 = d.reset();
+
+    assert.equal(e2, e1 + 1);
+    assert.equal(d.epoch, e2);
+    assert.deepEqual(d.families, []);
+    assert.deepEqual(d.chosen, []);
+    assert.equal(d.receive(e1, 1, apiFamily(ehe('F2'))), false);
+    assert.equal(d.families.length, 0);
+    assert.equal(d.receive(e2, 0, apiFamily(ehe('F9'))), true);
+    assert.equal(d.families[0].family.families[0].family, 'F9');
+});
+
+test('initialPane (D5): Ehe der Wahl, sonst erste Scheibe', () => {
+    const d = new DescendantState();
+    d.families = [apiFamily(ehe('F1', kind('K1')), ehe('F2', kind('K2')))];
+    assert.equal(d.initialPane(0), 0);
+    assert.equal(d.initialPane(3), 0);
+
+    d.choose(0, 'F2', 'K2');
+    assert.equal(d.initialPane(0), 1);
+
+    // Blättern ist reine Anzeige: der Zustand bleibt, auch wenn die Anzeige eine andere Scheibe zeigt.
+    const before = structuredClone({ families: d.families, chosen: d.chosen });
+    d.families[0].family.families.reverse();
+    assert.equal(d.initialPane(0), 0);
+    d.families[0].family.families.reverse();
+    assert.equal(d.initialPane(0), 1);
+    assert.deepEqual({ families: d.families, chosen: d.chosen }, before);
+});
+
+test('isChosen', () => {
+    const d = new DescendantState();
+    d.families = [apiFamily(ehe('F1', kind('K1'), kind('K2')))];
+    assert.equal(d.isChosen(0, 'K1'), false);
+    d.choose(0, 'F1', 'K1');
+    assert.equal(d.isChosen(0, 'K1'), true);
+    assert.equal(d.isChosen(0, 'K2'), false);
+    assert.equal(d.isChosen(1, 'K1'), false);
+    assert.equal(d.isChosen(0, undefined), false);
 });

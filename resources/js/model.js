@@ -90,6 +90,84 @@ export class StreetState {
 }
 
 /**
+ * Zustand des Fensterstapels „Deine Familie“ (DOM-frei). Index 0 = Familie der Startperson, Index i+1 = Familie
+ * des in Fenster i gewählten Kindes. Je Fenster ist höchstens ein Kind gewählt.
+ */
+export class DescendantState {
+    constructor() {
+        /** Rohe API-Antworten je Fensterindex. */
+        this.families = [];
+        /** Wahl je Fensterindex: {family, child} oder undefined. */
+        this.chosen = [];
+        /** Zähler gegen späte Antworten; erhöht sich bei jeder Wahl mit Ladung und bei jedem Neustart. */
+        this.epoch = 0;
+    }
+
+    /** Neustart (neue Startperson): verwirft alle Fenster und Wahlen; gibt die neue Epoch zurück. */
+    reset() {
+        this.epoch += 1;
+        this.families = [];
+        this.chosen = [];
+
+        return this.epoch;
+    }
+
+    /**
+     * Wahl eines Kindes in Fenster `index`. Dasselbe Kind noch einmal gewählt (zweiter Druck) ändert nichts und
+     * zeigt nur das Folgefenster. Sonst wird der Zweig jenseits von `index` verworfen und die nächste Generation
+     * geladen.
+     *
+     * @returns {{action:'reveal', index:number} | {action:'load', index:number, xref:string, epoch:number}}
+     */
+    choose(index, familyXref, childXref) {
+        const current = this.chosen[index];
+        if (current && current.family === familyXref && current.child === childXref) {
+            return { action: 'reveal', index: index + 1 };
+        }
+        this.chosen = this.chosen.slice(0, index);
+        this.chosen[index] = { family: familyXref, child: childXref };
+        this.families = this.families.slice(0, index + 1);
+        this.epoch += 1;
+
+        return { action: 'load', index: index + 1, xref: childXref, epoch: this.epoch };
+    }
+
+    /**
+     * Übernimmt die Antwort einer Ladung, sofern sie zur aktuellen Epoch gehört; sonst verworfen (false).
+     */
+    receive(epoch, index, response) {
+        if (epoch !== this.epoch) {
+            return false;
+        }
+        this.families = this.families.slice(0, index);
+        this.families[index] = response;
+
+        return true;
+    }
+
+    /** Ist `childXref` in Fenster `index` gewählt? */
+    isChosen(index, childXref) {
+        const current = this.chosen[index];
+
+        return Boolean(current) && current.child === childXref;
+    }
+
+    /**
+     * Scheibe, auf der das Fenster öffnet (D5): die Ehe der Wahl, sonst die erste (0). Blättern ändert den Zustand nicht.
+     */
+    initialPane(index) {
+        const current = this.chosen[index];
+        if (!current) {
+            return 0;
+        }
+        const marriages = this.families[index]?.family?.families ?? [];
+        const position = marriages.findIndex((marriage) => marriage.family === current.family);
+
+        return position < 0 ? 0 : position;
+    }
+}
+
+/**
  * Seite, der die Straße ohne Wahl folgt: der sichtbare Vater, sonst die sichtbare Mutter, sonst ein vorhandener
  * (verborgener) Elternteil; null ohne Eltern.
  *
