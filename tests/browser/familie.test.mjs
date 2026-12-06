@@ -110,8 +110,10 @@ async function lauf(optionen, ablauf) {
     const { page, context, fehler } = await seite(optionen);
     try {
         await ablauf(page, context);
+        assert.deepEqual(synthFehler, [], 'synthetische Antworten ließen sich bauen');
         assert.deepEqual(fehler, [], 'Konsole ohne Seitenfehler');
     } finally {
+        synthFehler.length = 0;
         await context.close();
     }
 }
@@ -211,6 +213,8 @@ async function ansicht(page, { kontrast, schrift }) {
 // ── Synthetische Zweige für Bäume ohne Kind mit Familie ──────────────────────
 
 const KIND2 = 'X900001';
+/** Gründe, aus denen die synthetischen Antworten nicht gebaut werden konnten (lauf() lässt den Test dann scheitern). */
+const synthFehler = [];
 
 /**
  * Schreibt die Antworten der Familien-API um, damit ICH zwei Kinder mit eigener Familie hat (KIND und KIND2). Die
@@ -229,15 +233,28 @@ async function synthetischeZweige(context, { verzoegere = 0 } = {}) {
         if (xref === ICH) {
             const antwort = await route.fetch();
             const json = await antwort.json();
-            const ehe = json.family.families[0];
-            const kind = ehe.children.find((c) => c.xref === KIND);
+            const ehe = json.family?.families?.[0];
+            const kind = ehe?.children?.find((c) => c.xref === KIND);
+            if (!kind) {
+                // Klar scheitern statt hängen: Antwort mit Fehler, der Test meldet den Grund.
+                synthFehler.push(`Familie von ${ICH} ohne Kind ${KIND}: Antwort nicht umschreibbar`);
+                await route.fulfill({ status: 500, body: 'synthetische Zweige: Vorlage fehlt' });
+
+                return;
+            }
             vorlage = { kind, partner: ehe.spouse };
             ehe.children = [{ ...kind, hasFamily: true }, { ...kind, xref: KIND2, hasFamily: true }];
             await route.fulfill({ response: antwort, json });
 
             return;
         }
-        if ((xref === KIND || xref === KIND2) && vorlage) {
+        if (xref === KIND || xref === KIND2) {
+            if (!vorlage) {
+                synthFehler.push(`Familie von ${xref} vor der Familie von ${ICH} angefragt`);
+                await route.fulfill({ status: 500, body: 'synthetische Zweige: Vorlage fehlt' });
+
+                return;
+            }
             await new Promise((r) => setTimeout(r, verzoegere));
             const nr = xref === KIND ? 2 : 4;
             await route.fulfill({
@@ -522,7 +539,7 @@ test('Familie kommt vor der rechten Seite (Stationen 1,5 s verzögert): Kante bl
 //   Ersetzen stehen; fails_when=aendern()/korrigieren() fehlt bei Einfügen oder Entfernen, State-Übergang falsch;
 //   why_new=nur von Hand gemessen; seam=none; no_claim=Blättern der Ehen
 for (const [name, breite, hoehe] of [['breit', 1440, 900], ['schmal', 390, 844]]) {
-    test(`Kind wählen, nochmal wählen, anderes Kind wählen (${name}): Fenster rechts bleiben stehen`, { skip: SKIP }, async (t) => {
+    test(`Kind wählen, nochmal wählen, anderes Kind wählen (${name}, synthetisch): Fenster rechts bleiben stehen`, { skip: SKIP }, async (t) => {
         let anfragen = {};
         const einrichten = async (c) => { ({ anfragen } = await synthetischeZweige(c, { verzoegere: 700 })); };
         await lauf({ breite, hoehe, einrichten }, async (p) => {
@@ -571,22 +588,35 @@ for (const [name, breite, hoehe] of [['breit', 1440, 900], ['schmal', 390, 844]]
                 t.diagnostic('nur ein Kind mit Familie: Ersetzen nicht geprüft');
                 return;
             }
-            // Ersetzen aus der Einstiegslage (Startfenster am linken Rand, genug Platz zum Ausgleichen; ein Klick mit der
-            // Maus würde die Bahn erst zum Knopf scrollen). Der Platzhalter ist schmaler als das Enkel-Fenster.
-            await zumStart(p);
-            await setzen(p);
+            // Ersetzen mit der Maus aus der Lage „Fenster 0 im Bild“ (kleiner scrollLeft, kein Platz zum Ausgleichen, wenn der
+            // Platzhalter schmaler wäre als das Fenster): Fenster 0 und Startfenster bleiben stehen.
+            await zurFamilie(p);
+            const f0b = await familienKante(p, 0);
             const s0b = await kante(p);
-            assert.ok((await bahn(p)).links > 200, 'Einstiegslage hat Platz zum Ausgleichen');
-            await zweig(zweiteKind).evaluate((knopf) => knopf.click());
+            await zweig(zweiteKind).click();
             assert.equal(await zweig(zweiteKind).getAttribute('aria-pressed'), 'true');
             assert.equal(await zweig(ersteKind).getAttribute('aria-pressed'), 'false');
             await p.waitForSelector('section.familie-laden[data-index="1"]');
+            nahe(await familienKante(p, 0), f0b, 1, 'Fenster 0 beim Ersetzen (Platzhalter)');
             nahe(await kante(p), s0b, 1, 'Startfenster beim Ersetzen (Platzhalter)');
+            const platzhalter = await p.locator('section.familie-laden[data-index="1"]').boundingBox();
+            const fenster = await p.locator('section.familie[data-index="0"]').boundingBox();
+            nahe(platzhalter.width, fenster.width, 1, 'Platzhalter so breit wie ein Familienfenster');
             await p.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
             await setzen(p);
             assert.equal(await p.locator('section.familie').count(), 2, 'ersetzt, nicht angehängt');
             assert.equal(await p.locator('section.familie[data-index="1"]').getAttribute('data-xref'), zweiteKind);
             assert.equal(await p.locator('button.zweig[aria-pressed="true"]').count(), 1);
+
+            // 4. Zurück zum ersten Kind, diesmal aus der Einstiegslage (Startfenster am Rand, viel Platz zum Ausgleichen).
+            await zumStart(p);
+            await setzen(p);
+            const s0c = await kante(p);
+            await zweig(ersteKind).evaluate((knopf) => knopf.click());
+            await p.waitForSelector('section.familie-laden[data-index="1"]');
+            nahe(await kante(p), s0c, 1, 'Startfenster beim Ersetzen aus der Einstiegslage');
+            await p.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
+            assert.equal(await p.locator('section.familie[data-index="1"]').getAttribute('data-xref'), ersteKind);
         });
     });
 }
@@ -594,7 +624,7 @@ for (const [name, breite, hoehe] of [['breit', 1440, 900], ['schmal', 390, 844]]
 // Value: protects=Neustart über den Lebensweg baut links neu auf (Fenster der neuen Startperson, alte Wahl und Fenster
 //   entfernt, auch Enkel-Fenster); fails_when=neustart() lässt Fenster der alten Wahl stehen; why_new=State-Reset nur im
 //   Unit-Test; seam=none; no_claim=Zustand nach Rückkehr mit „Zurück zu dir“
-test('Neustart über den Lebensweg: links nur noch die Fenster der neuen Startperson', { skip: SKIP }, async (t) => {
+test('Neustart über den Lebensweg (synthetisch): links nur noch die Fenster der neuen Startperson', { skip: SKIP }, async (t) => {
     await lauf({ einrichten: (c) => synthetischeZweige(c) }, async (page) => {
         if (await page.locator('button.zweig').count() === 0) {
             t.skip('kein Kind mit eigener Familie');
@@ -672,7 +702,7 @@ test('Hoher Kontrast und Schriftstufen: linke Seite rendert ohne Überlappung, d
 // Value: protects=Tastatur: „Deine Familie“ am Startfenster und „‹ Familie“ unter einem Kind sind per Tab erreichbar und
 //   mit Enter auslösbar; fails_when=die Knöpfe sind keine fokussierbaren Elemente oder Enter löst nichts aus;
 //   why_new=T6 hat die Tastatur nur angenommen (button); seam=none; no_claim=sichtbarer Fokusring
-test('Tastatur: Verweis am Startfenster und Zweig-Knopf per Tab erreichbar, mit Enter auslösbar', { skip: SKIP }, async (t) => {
+test('Tastatur: Verweis am Startfenster und Zweig-Knopf (synthetisch) per Tab erreichbar, mit Enter auslösbar', { skip: SKIP }, async (t) => {
     await lauf({ einrichten: (c) => synthetischeZweige(c) }, async (page) => {
 
         const perTab = async (selektor) => {

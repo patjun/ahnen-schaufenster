@@ -798,6 +798,13 @@ button.karte:hover .bild {
     padding-top: calc(clamp(1.25rem, 8vh, 5.5rem) + 8rem);
 }
 
+/* Platzhalter links: genau so breit wie ein Familienfenster (26.5rem + 2 × 1.5rem Polster + 2 × 7px Rand des Fensters),
+   damit das Ersetzen durch das fertige Fenster die Bahn nicht verschiebt (in der schmalen Ansicht gilt 88vw wie bei
+   den Fenstern, s. u.). */
+.familie-laden {
+    width: calc(29.5rem + 14px);
+}
+
 .laterne {
     width: 2.75rem;
     height: 2.75rem;
