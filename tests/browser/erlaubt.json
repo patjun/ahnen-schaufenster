@@ -1,1 +1,26 @@
-[]
+[
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-top-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (Freigabe T7)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-right-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (Freigabe T7)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-bottom-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (Freigabe T7)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-left-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (Freigabe T7)"
+ }
+]

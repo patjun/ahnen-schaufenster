@@ -1,11 +1,121 @@
 /* Ahnen-Schaufenster: Grundfarben und Schrift. Keine externen Schriften oder CDNs. */
 :root {
+    /* Grundpalette. Halbtransparente Varianten über die *-rgb-Tokens: rgba(var(--gold-rgb), .3). */
     --grund: #1f1a14;
+    --grund-rgb: 31, 26, 20;
     --gold: #c8a96a;
+    --gold-rgb: 200, 169, 106;
     --gold-hell: #e7c27a;
+    --gold-hell-rgb: 231, 194, 122;
     --sepia: #5a4a38;
+    --sepia-rgb: 90, 74, 56;
     --text: #f3e9d8;
+    --text-rgb: 243, 233, 216;
     --gedaempft: #bcad8f;  /* ≥ 5,5:1 auf den Fensterflächen (WCAG AA mit Reserve) */
+    --text-hell: #dccfb6;
+    --text-notiz: #e6dbc6;
+    --grau-rgb: 168, 152, 120;
+    --schatten-rgb: 0, 0, 0;
+
+    /* Flächen */
+    --holz: #3a2f24;
+    --scheibe: #2a2219;
+    --scheibe-rgb: 42, 34, 25;
+    --papier: #2d251c;
+    --creme: #efe4cf;
+    --nacht: #17130e;
+    --nacht-rgb: 23, 19, 14;
+    --schleier-rgb: 14, 11, 8;
+    --betrachter-rgb: 12, 10, 7;
+    --flaeche-schild-oben: #3b3025;
+    --flaeche-schild-unten: #30271d;
+    --flaeche-gabel-oben: #3a2f23;
+    --flaeche-tief: #2e251b;
+    --flaeche-gabel-fokus-oben: #4d3f2f;
+    --flaeche-gabel-fokus-unten: #3e3226;
+    --foto-schatten: #1b1611;
+    --pdf-rot: #8c3b2a;
+    --pdf-papier: #fff;
+
+    /* Rahmen und Linien (im Kontrastmodus deckend) */
+    --rand-22: rgba(var(--gold-rgb), .22);
+    --rand-25: rgba(var(--gold-rgb), .25);
+    --rand-30: rgba(var(--gold-rgb), .3);
+    --rand-35: rgba(var(--gold-rgb), .35);
+    --rand-50: rgba(var(--gold-rgb), .5);
+    --rand-knopf: rgba(var(--gold-rgb), .55);  /* Knöpfe: ≥ 3:1 (WCAG 1.4.11) */
+    --rand-60: rgba(var(--gold-rgb), .6);
+    --rand-grau-35: rgba(var(--grau-rgb), .35);
+    --unterstrich: rgba(var(--gold-hell-rgb), .45);
+
+    /* Karte (gelesen von map.js) */
+    --karte-linie: #e7c27a;
+    --karte-route: #5a4a38;
+    --karte-saum: transparent;
+    --karte-punkt: #2a2219;
+    --karte-punkt-rand: #a89878;
+    --karte-punkt-besucht: #c8a96a;
+    --karte-punkt-besucht-rand: #e7c27a;
+    --karte-familie-rand: #f3e9d8;
+    --karte-familie: #a89878;
+    --karte-jetzt-rand: #fff6e0;
+    --karte-jetzt: #e7c27a;
+}
+
+/* Kontrastmodus: weiß auf Schwarz, Akzente gelb. Das Head-Skript setzt data-kontrast-aktiv, wenn der Kontrast gewählt
+   ist oder (ohne eigene Wahl) das System „mehr Kontrast“ meldet. */
+:root[data-kontrast-aktiv] {
+    --grund: #000000;
+    --grund-rgb: 0, 0, 0;
+    --gold: #ffff00;
+    --gold-rgb: 255, 255, 0;
+    --gold-hell: #ffff00;
+    --gold-hell-rgb: 255, 255, 0;
+    --sepia: #ffffff;
+    --sepia-rgb: 255, 255, 255;
+    --text: #ffffff;
+    --text-rgb: 255, 255, 255;
+    --gedaempft: #ffffff;
+    --text-hell: #ffffff;
+    --text-notiz: #ffffff;
+    --grau-rgb: 255, 255, 255;
+    --holz: #ffffff;
+    --scheibe: #000000;
+    --scheibe-rgb: 0, 0, 0;
+    --papier: #000000;
+    --creme: #ffffff;
+    --nacht: #000000;
+    --nacht-rgb: 0, 0, 0;
+    --schleier-rgb: 0, 0, 0;
+    --betrachter-rgb: 0, 0, 0;
+    --flaeche-schild-oben: #000000;
+    --flaeche-schild-unten: #000000;
+    --flaeche-gabel-oben: #000000;
+    --flaeche-tief: #000000;
+    --flaeche-gabel-fokus-oben: #000000;
+    --flaeche-gabel-fokus-unten: #000000;
+    --foto-schatten: #000000;
+    --pdf-rot: #000000;
+    --rand-22: #ffff00;
+    --rand-25: #ffff00;
+    --rand-30: #ffff00;
+    --rand-35: #ffff00;
+    --rand-50: #ffff00;
+    --rand-knopf: #ffff00;
+    --rand-60: #ffff00;
+    --rand-grau-35: #ffffff;
+    --unterstrich: #ffff00;
+    --karte-linie: #ffff00;
+    --karte-route: #000000;
+    --karte-saum: #000000;
+    --karte-punkt: #000000;
+    --karte-punkt-rand: #000000;
+    --karte-punkt-besucht: #ffff00;
+    --karte-punkt-besucht-rand: #000000;
+    --karte-familie-rand: #000000;
+    --karte-familie: #ffffff;
+    --karte-jetzt-rand: #000000;
+    --karte-jetzt: #ffff00;
 }
 
 * {
@@ -44,7 +154,7 @@ body.schaufenster {
     padding: .6rem .9rem;
     border: 1px solid var(--gold);
     border-left-width: 4px;
-    background: rgba(200, 169, 106, .08);
+    background: rgba(var(--gold-rgb), .08);
 }
 
 /* Anmeldeseite */
@@ -70,7 +180,7 @@ body.schaufenster {
     padding: .6rem .7rem;
     border: 1px solid var(--sepia);
     border-radius: 2px;
-    background: rgba(243, 233, 216, .06);
+    background: rgba(var(--text-rgb), .06);
     color: var(--text);
     font: inherit;
 }

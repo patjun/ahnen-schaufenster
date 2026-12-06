@@ -3,13 +3,11 @@
 body.schaufenster:has(#strasse.strasse) {
     overflow: hidden;
     background:
-        radial-gradient(ellipse 120% 80% at 50% 35%, #2a2219 0%, var(--grund) 70%),
+        radial-gradient(ellipse 120% 80% at 50% 35%, var(--scheibe) 0%, var(--grund) 70%),
         var(--grund);
 }
 
 #strasse.strasse {
-    --holz: #3a2f24;
-    --scheibe: #2a2219;
     --bild-b: 150px;
     --bild-h: 188px;
     --karte-b: 176px;
@@ -42,8 +40,8 @@ body.schaufenster:has(#strasse.strasse) {
     align-items: center;
     gap: 1rem;
     padding: .75rem 1.5rem;
-    border-bottom: 1px solid rgba(200, 169, 106, .22);
-    background: linear-gradient(180deg, #17130e, rgba(23, 19, 14, .6));
+    border-bottom: 1px solid var(--rand-22);
+    background: linear-gradient(180deg, var(--nacht), rgba(var(--nacht-rgb), .6));
 }
 
 .kopf p {
@@ -60,16 +58,16 @@ body.schaufenster:has(#strasse.strasse) {
 .heimweg {
     min-height: 40px;
     padding: .25rem .8rem;
-    border: 1px solid rgba(200, 169, 106, .55);
+    border: 1px solid var(--rand-knopf);
     border-radius: 3px;
-    background: rgba(42, 34, 25, .8);
+    background: rgba(var(--scheibe-rgb), .8);
     color: var(--gold-hell) !important;
     font-size: .86rem !important;
     cursor: pointer;
 }
 
 .heimweg:hover {
-    background: rgba(200, 169, 106, .16);
+    background: rgba(var(--gold-rgb), .16);
 }
 
 .kopf-titel {
@@ -85,10 +83,10 @@ body.schaufenster:has(#strasse.strasse) {
     align-items: center;
     min-width: 14rem;
     padding: .3rem 1.4rem .35rem;
-    border: 1px solid rgba(200, 169, 106, .5);
+    border: 1px solid var(--rand-50);
     border-radius: 3px;
     background: var(--scheibe);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+    box-shadow: 0 2px 10px rgba(var(--schatten-rgb), .35);
     text-align: center;
 }
 
@@ -127,7 +125,7 @@ body.schaufenster:has(#strasse.strasse) {
     position: relative;
     width: 5.5rem;
     height: 1px;
-    background: linear-gradient(90deg, rgba(168, 152, 120, .3), var(--gold));
+    background: linear-gradient(90deg, rgba(var(--grau-rgb), .3), var(--gold));
 }
 
 .richtung-linie::after {
@@ -155,7 +153,7 @@ body.schaufenster:has(#strasse.strasse) {
     scrollbar-width: thin;
     /* Pflaster unter den Fenstern */
     background:
-        linear-gradient(0deg, rgba(90, 74, 56, .28), rgba(90, 74, 56, 0) 5.5rem) bottom / 100% 100% no-repeat;
+        linear-gradient(0deg, rgba(var(--sepia-rgb), .28), rgba(var(--sepia-rgb), 0) 5.5rem) bottom / 100% 100% no-repeat;
 }
 
 .station {
@@ -196,12 +194,12 @@ body.schaufenster:has(#strasse.strasse) {
     border: 1px solid var(--sepia);
     border-radius: 5px;
     background:
-        linear-gradient(165deg, rgba(243, 233, 216, .07) 0%, rgba(243, 233, 216, 0) 38%),
+        linear-gradient(165deg, rgba(var(--text-rgb), .07) 0%, rgba(var(--text-rgb), 0) 38%),
         var(--scheibe);
     box-shadow:
         0 0 0 6px var(--holz),
-        0 0 0 7px rgba(200, 169, 106, .3),
-        0 22px 44px rgba(0, 0, 0, .5);
+        0 0 0 7px var(--rand-30),
+        0 22px 44px rgba(var(--schatten-rgb), .5);
 }
 
 .schild {
@@ -210,9 +208,9 @@ body.schaufenster:has(#strasse.strasse) {
     align-items: center;
     margin: 0 -1.25rem 1.1rem;
     padding: .6rem 1rem .5rem;
-    border-bottom: 1px solid rgba(200, 169, 106, .3);
+    border-bottom: 1px solid var(--rand-30);
     border-radius: 4px 4px 0 0;
-    background: linear-gradient(180deg, #3b3025, #30271d);
+    background: linear-gradient(180deg, var(--flaeche-schild-oben), var(--flaeche-schild-unten));
     text-align: center;
 }
 
@@ -298,7 +296,7 @@ body.schaufenster:has(#strasse.strasse) {
 }
 
 .scheiben-knopf:hover {
-    background: rgba(200, 169, 106, .14);
+    background: rgba(var(--gold-rgb), .14);
 }
 
 .abzweig {
@@ -339,7 +337,7 @@ button.karte {
 }
 
 button.karte:hover {
-    background: rgba(243, 233, 216, .05);
+    background: rgba(var(--text-rgb), .05);
 }
 
 .bild {
@@ -351,7 +349,7 @@ button.karte:hover {
     border: 3px solid var(--gedaempft);
     border-radius: 2px;
     background: var(--holz);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, .4);
+    box-shadow: 0 6px 14px rgba(var(--schatten-rgb), .4);
     transition: transform .25s ease, box-shadow .25s ease;
 }
 
@@ -368,12 +366,12 @@ button.karte:hover {
 
 button.karte:hover .bild {
     transform: translateY(-2px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, .45);
+    box-shadow: 0 10px 20px rgba(var(--schatten-rgb), .45);
 }
 
 .karte.direkt .bild {
     border-color: var(--gold-hell);
-    box-shadow: 0 0 0 1px rgba(231, 194, 122, .25), 0 0 18px rgba(231, 194, 122, .22), 0 6px 14px rgba(0, 0, 0, .4);
+    box-shadow: 0 0 0 1px rgba(var(--gold-hell-rgb), .25), 0 0 18px rgba(var(--gold-hell-rgb), .22), 0 6px 14px rgba(var(--schatten-rgb), .4);
 }
 
 .karte-text {
@@ -396,7 +394,7 @@ button.karte:hover .bild {
     display: flex;
     flex-direction: column;
     margin-top: .3rem;
-    color: #dccfb6;
+    color: var(--text-hell);
     font-size: .84rem;
     line-height: 1.4;
 }
@@ -456,7 +454,7 @@ button.karte:hover .bild {
     left: 1.4rem;
     width: 6px;
     border-radius: 2px;
-    background: linear-gradient(90deg, #2e251b, var(--sepia), #2e251b);
+    background: linear-gradient(90deg, var(--flaeche-tief), var(--sepia), var(--flaeche-tief));
 }
 
 .gabel {
@@ -469,7 +467,7 @@ button.karte:hover .bild {
     padding: .45rem 2rem .45rem .9rem;
     border: 0;
     /* Nicht gewählte Linie: dunkle Tafel, Schrift voll lesbar (WCAG AA); die gewählte ist golden. */
-    background: linear-gradient(180deg, #3a2f23, #2e251b);
+    background: linear-gradient(180deg, var(--flaeche-gabel-oben), var(--flaeche-tief));
     color: var(--text);
     text-align: left;
     clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
@@ -479,7 +477,7 @@ button.karte:hover .bild {
 
 .gabel:hover,
 .gabel:focus-visible {
-    background: linear-gradient(180deg, #4d3f2f, #3e3226);
+    background: linear-gradient(180deg, var(--flaeche-gabel-fokus-oben), var(--flaeche-gabel-fokus-unten));
     transform: translateX(3px);
 }
 
@@ -524,9 +522,9 @@ button.karte:hover .bild {
     gap: .5rem;
     width: 100%;
     min-height: 48px;
-    border: 1px solid rgba(90, 74, 56, .9);
+    border: 1px solid var(--rand-knopf);
     border-radius: 3px;
-    background: rgba(42, 34, 25, .7);
+    background: rgba(var(--scheibe-rgb), .7);
     color: var(--gold) !important;
     cursor: pointer;
 }
@@ -586,7 +584,7 @@ button.karte:hover .bild {
     width: 100%;
     padding: .55rem;
     border-left: 2px solid transparent;
-    background: rgba(42, 34, 25, .75);
+    background: rgba(var(--scheibe-rgb), .75);
     text-align: left;
 }
 
@@ -623,7 +621,7 @@ button.karte:hover .bild {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(231, 194, 122, .85), rgba(231, 194, 122, 0) 70%);
+    background: radial-gradient(circle, rgba(var(--gold-hell-rgb), .85), rgba(var(--gold-hell-rgb), 0) 70%);
     animation: laterne 1.6s ease-in-out infinite;
 }
 
@@ -654,7 +652,7 @@ button.karte:hover .bild {
     border: 1px solid var(--sepia);
     border-radius: 4px;
     background: var(--scheibe);
-    box-shadow: 0 0 0 6px var(--holz), 0 18px 36px rgba(0, 0, 0, .45);
+    box-shadow: 0 0 0 6px var(--holz), 0 18px 36px rgba(var(--schatten-rgb), .45);
     text-align: center;
 }
 
@@ -709,9 +707,9 @@ button.karte:hover .bild {
     display: none;
     width: 52px;
     height: 52px;
-    border: 1px solid rgba(200, 169, 106, .6);
+    border: 1px solid var(--rand-60);
     border-radius: 50%;
-    background: rgba(31, 26, 20, .88);
+    background: rgba(var(--grund-rgb), .88);
     color: var(--gold-hell) !important;
     font-size: 1.8rem !important;
     line-height: 1;
