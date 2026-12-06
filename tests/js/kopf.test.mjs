@@ -98,7 +98,7 @@ test('schmale Ansicht bei Fensterbreite ÷ Schriftfaktor ≤ 760 px', () => {
     assert.ok(umgebung({ breite: 1100, attribute: { 'data-schrift': '150' } }).attrs.has('data-schmal'));
 });
 
-test('Größen- und Schriftwechsel rechnen neu und spiegeln die Wahl', () => {
+test('Größenwechsel des Fensters rechnet die schmale Ansicht neu', () => {
     const u = umgebung({ breite: 1440 });
     u.groesse(700);
     assert.ok(u.attrs.has('data-schmal'));
@@ -120,4 +120,30 @@ test('Wechsel über das Menü (Attribut) leitet ab und speichert im Browser', ()
 test('gesperrter Browserspeicher bricht nichts', () => {
     const u = umgebung({ speicherWirft: true, attribute: { 'data-schrift': '200' }, breite: 1440 });
     assert.ok(u.attrs.has('data-schmal'));
+});
+
+test('Browserwert außerhalb der erlaubten Stufen wird ignoriert', () => {
+    const u = umgebung({ speicher: { [SCHLUESSEL]: '{"schrift":"175"}' } });
+    assert.equal(u.attrs.has('data-schrift'), false);
+    assert.equal(u.attrs.has('data-schmal'), false);
+});
+
+test('Schriftstufen in kopf.js = Service/Ansicht::SCHRIFT', () => {
+    const php = readFileSync(new URL('../../src/Service/Ansicht.php', import.meta.url), 'utf8');
+    const block = php.match(/SCHRIFT = \[([\s\S]*?)\];/)[1];
+    const server = [...block.matchAll(/'(\d+)'\s*=>/g)].map((m) => m[1]);
+    const kopf = JSON.parse(QUELLE.match(/var SCHRIFTSTUFEN = (\[[^\]]*\])/)[1].replaceAll("'", '"'));
+    assert.deepEqual(kopf, server);
+});
+
+// Value: protects=Kopfskript übersteht unlesbaren Browserspeicher; fails_when=try/catch oder Objektprüfung in lesen()
+//   fällt weg und JSON.parse wirft oder null wird gelesen, dann fehlen Kontrast und schmale Ansicht ab dem ersten Bild;
+//   why_new=bisher nur werfender Speicher getestet, nicht kaputter Inhalt; seam=none; no_claim=voller Speicher (Quota)
+test('kaputter Inhalt im Browserspeicher bricht nichts', () => {
+    for (const inhalt of ['{kaputt', 'null', '[]', '"200"']) {
+        const u = umgebung({ speicher: { [SCHLUESSEL]: inhalt }, breite: 700 });
+        assert.equal(u.attrs.has('data-schrift'), false, inhalt);
+        assert.ok(u.attrs.has('data-schmal'), `Ableitung läuft trotz ${inhalt}`);
+        assert.deepEqual(u.gespeichert(), {}, inhalt);
+    }
 });

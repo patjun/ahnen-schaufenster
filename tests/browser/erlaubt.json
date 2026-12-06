@@ -208,5 +208,101 @@
   "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>div.ansicht>button.ansicht-knopf",
   "eigenschaft": "(Element)",
   "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-laden:3",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-laden:3",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
  }
 ]

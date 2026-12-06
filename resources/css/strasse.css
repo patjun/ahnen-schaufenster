@@ -780,7 +780,7 @@ button.karte:hover .bild {
 }
 
 .blaettern:hover {
-    background: var(--sepia);
+    background: var(--flaeche-knopf);
 }
 
 .blaettern:disabled {
@@ -836,8 +836,7 @@ button.karte:hover .bild {
     transform: translateY(-50%);
 }
 
-:where(:root[data-schmal]) .kopf-rechts form.abmelden button,
-:where(:root[data-schmal]) .kopf-rechts .ansicht button.ansicht-knopf {
+:where(:root[data-schmal]) .kopf-rechts form.abmelden button {
     min-height: 32px;
     padding: .15rem .5rem;
     font-size: .72rem;

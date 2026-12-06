@@ -103,6 +103,7 @@ const PAARE = [
         name: `${text} auf ${name}`, vorne: `var(${text})`, hinten: schichten, min: 4.5, minKontrast: 7,
     }))),
     { name: 'Lebensdaten in Familien-Dia', vorne: 'var(--text-hell)', hinten: ['rgba(var(--scheibe-rgb), .55)', 'var(--papier)'], min: 4.5, minKontrast: 7 },
+    { name: 'Anmeldeknopf / Blättern beim Überfahren', vorne: 'var(--gold-hell)', hinten: ['var(--flaeche-knopf)'], min: 4.5, minKontrast: 7 },
     { name: 'PDF-Schild', vorne: 'var(--creme)', hinten: ['var(--pdf-rot)'], min: 4.5, minKontrast: 7 },
     // Bedienelement-Grenzen und Zustände (WCAG 1.4.11): in beiden Modi ≥ 3:1.
     { name: 'Fokusring', vorne: 'var(--gold-hell)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },

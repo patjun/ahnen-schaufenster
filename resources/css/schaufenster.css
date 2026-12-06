@@ -31,6 +31,7 @@
     --flaeche-schild-unten: #30271d;
     --flaeche-gabel-oben: #3a2f23;
     --flaeche-tief: #2e251b;
+    --flaeche-knopf: #5a4a38;  /* gefüllte Knöpfe (Anmelden, Blättern beim Überfahren); wie --sepia */
     --flaeche-gabel-fokus-oben: #4d3f2f;
     --flaeche-gabel-fokus-unten: #3e3226;
     --foto-schatten: #1b1611;
@@ -74,6 +75,7 @@
     --gold-hell-rgb: 255, 255, 0;
     --sepia: #ffffff;
     --sepia-rgb: 255, 255, 255;
+    --flaeche-knopf: #000000;  /* --sepia ist hier weiß (Linien), gelbe Schrift braucht Schwarz */
     --text: #ffffff;
     --text-rgb: 255, 255, 255;
     --gedaempft: #ffffff;
@@ -215,7 +217,7 @@ body.schaufenster {
     padding: .7rem 1rem;
     border: 1px solid var(--gold-hell);
     border-radius: 2px;
-    background: var(--sepia);
+    background: var(--flaeche-knopf);
     color: var(--gold-hell);
     font: inherit;
     letter-spacing: .05em;
@@ -301,14 +303,14 @@ form.abmelden button:disabled {
 
 /* .ansicht davor: schlägt die Knopf-Grundregeln .strasse button / .leben button (sonst große Schrift, helle Farbe). */
 .ansicht button.ansicht-knopf {
-    min-height: 2.25rem;
-    padding: .2rem .8rem;
+    min-height: 44px;  /* Weg zur größeren Schrift, gut zu treffen; wächst nicht mit der Schriftstufe */
+    padding: .2rem min(.8rem, 14px);
     border: 1px solid var(--gedaempft);
     border-radius: 3px;
     background: transparent;
     color: var(--gedaempft);
     font: inherit;
-    font-size: .8rem;
+    font-size: min(1.125rem, 24px);  /* wie der Fließtext, bei großen Stufen gedeckelt (Kopfzeile) */
     font-style: normal;
     letter-spacing: .06em;
     cursor: pointer;

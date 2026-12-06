@@ -52,31 +52,80 @@ function melden(text, link = null) {
     }
 }
 
-async function speichern(werte) {
+// Speichern nacheinander: Bei schnellen Wechseln darf eine ältere Anfrage nicht als letzte ankommen. Was während einer
+// laufenden Anfrage gewählt wird, sammelt sich (je Wert nur der neueste) und geht danach in einer Anfrage hinaus.
+let ausstehend = null;
+let laeuft = false;
+
+function speichern(werte) {
+    ausstehend = { ...ausstehend, ...werte };
+    if (!laeuft) {
+        abarbeiten();
+    }
+}
+
+async function abarbeiten() {
+    laeuft = true;
+    while (ausstehend) {
+        const werte = ausstehend;
+        ausstehend = null;
+        try {
+            await senden(werte);
+        } catch {
+            // Ein unerwarteter Fehler darf die Schlange nicht anhalten.
+        }
+    }
+    laeuft = false;
+}
+
+const formular = (werte) => new URLSearchParams({ ...werte, _csrf: root.dataset.csrf ?? '' });
+
+// Seite wird verlassen (Neuladen, Weiterklicken), während noch etwas wartet: zuletzt gewählte Werte als Beacon senden.
+window.addEventListener('pagehide', () => {
+    if (ausstehend && vorlage()) {
+        navigator.sendBeacon(vorlage().dataset.api, formular(ausstehend));
+        ausstehend = null;
+    }
+});
+
+function meldungAus() {
+    for (const menue of kopienIm()) {
+        menue.querySelector('.ansicht-meldung').hidden = true;
+    }
+}
+
+async function senden(werte) {
     const t = vorlage();
-    const daten = new URLSearchParams({ ...werte, _csrf: root.dataset.csrf ?? '' });
     let antwort;
     try {
         // redirect: 'manual' – webtrees leitet bei ungültigem Token (abgelaufene Sitzung) um, statt zu antworten.
-        antwort = await fetch(t.dataset.api, { method: 'POST', body: daten, credentials: 'same-origin', redirect: 'manual' });
+        // keepalive – überlebt ein Neuladen direkt nach dem Wechsel; Zeitlimit – eine hängende Anfrage hält nichts auf.
+        antwort = await fetch(t.dataset.api, {
+            method: 'POST',
+            body: formular(werte),
+            credentials: 'same-origin',
+            redirect: 'manual',
+            keepalive: true,
+            signal: AbortSignal.timeout?.(10000), // Safari < 16 kennt timeout() nicht: dann ohne Zeitlimit
+        });
     } catch {
         antwort = null;
     }
     if (antwort?.status === 204) {
+        meldungAus();
         return;
     }
     // Umleitung (CheckCsrf), 401 oder webtrees' Cookie-Prüfung (406, Sitzungscookie fehlt): Anmeldung abgelaufen.
     if (antwort && (antwort.type === 'opaqueredirect' || antwort.status === 401 || antwort.status === 406)) {
-        melden('Deine Anmeldung ist abgelaufen. Die Ansicht gilt nur für diese Seite.', { href: t.dataset.anmeldung, text: 'Neu anmelden' });
+        melden('Deine Anmeldung ist abgelaufen, die Ansicht wurde nicht im Konto gespeichert.', { href: t.dataset.anmeldung, text: 'Neu anmelden' });
     } else {
-        melden('Die Ansicht ließ sich nicht speichern. Sie gilt nur für diese Seite.');
+        melden('Die Ansicht ließ sich nicht speichern. Bitte später noch einmal wählen.');
     }
 }
 
 function aendern(name, wert) {
     root.setAttribute(`data-${name}`, wert);
     abgleichen();
-    document.dispatchEvent(new CustomEvent('schaufenster:ansicht', { detail: { [name]: wert } }));
     speichern({ [name]: wert });
 }
 

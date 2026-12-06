@@ -279,9 +279,8 @@ export function createRouteMap(el, route, options = {}) {
         // Kontrastmodus an/aus (Head-Skript oder Ansicht-Menü setzen data-kontrast-aktiv): alles neu einfärben.
         attributeObserver = new MutationObserver(recolor);
         attributeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kontrast-aktiv'] });
-        if (hasSeam(colors)) {
-            recolor();
-        }
+        // Die Farben stammen vom Aufruf; wurde der Kontrast umgeschaltet, während Leaflet lud, jetzt nachziehen.
+        recolor();
 
         if (wanted.play !== undefined) {
             drawn = -1;

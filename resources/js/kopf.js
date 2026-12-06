@@ -11,9 +11,11 @@
     var root = document.documentElement;
     var SPEICHER = 'schaufenster-ansicht';
     var SCHMAL_BIS = 760;
+    // Wie Service/Ansicht::SCHRIFT (ein Test vergleicht beide); andere Browserwerte gelten als keine Wahl.
+    var SCHRIFTSTUFEN = ['100', '125', '150', '200'];
     var GUELTIG = {
         kontrast: function (w) { return w === 'an' || w === 'aus'; },
-        schrift: function (w) { return /^\d{3}$/.test(w) && +w >= 100 && +w <= 300; },
+        schrift: function (w) { return SCHRIFTSTUFEN.indexOf(w) !== -1; },
     };
 
     function lesen() {
