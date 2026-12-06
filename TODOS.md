@@ -21,4 +21,14 @@
     Einstieg: `resources/js/ansicht.js` (`speichern`, `pagehide`), `src/Http/AnsichtApi.php`, `src/Service/Ansicht.php`.
   - **Depends on:** 0.2.0 ist veröffentlicht.
 
+## Nachkommen
+
+- **P3 – Wegweiser für die linke Seite (0.3.x)**
+  - **What:** Wegweiser-Text im Kopf auch für die gewählten Nachkommen, z. B. „Deine Familie → Anna → Ben“.
+  - **Why:** Orientierung, wenn links mehrere Generationen offen sind.
+  - **Pros:** man sieht jederzeit, in welchem Zweig man steht.
+  - **Cons:** zweite Wegweiser-Logik; Platz im Kopf bei Schrift 200 %.
+  - **Context:** in 0.3.0 bewusst zurückgestellt (Eng-Review D10, Designdokument `docs/designs/nachkommen-familie.md`). Einstieg: `resources/js/model.js` (`signpost`), `resources/js/street.js` (`updateSignpost`), `resources/js/descendants.js`.
+  - **Depends on:** 0.3.0 ist fertig.
+
 ## Completed
