@@ -28,9 +28,11 @@ const SIDES = {
  *
  * @param {HTMLElement} root
  * @param {{apiBase: string, start: object, onOpenPerson: (xref: string) => void,
- *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
+ *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string,
+ *          familie?: {element: HTMLElement, neustart: (card: object) => void}}} opts
  *        apiBase: Station-API mit dem Platzhalter "XREF-PLATZHALTER" für die XREF des Kindes
  *        logoutUrl: Logout-Route von webtrees; dann trägt der Kopf „Abmelden“
+ *        familie: Baustein „Deine Familie“ (descendants.js) für die linke Seite; ohne ihn nur die Vorfahren
  */
 export function mountStreet(root, opts) {
     const street = new Street(root, opts);
@@ -51,6 +53,8 @@ class Street {
         this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson });
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
+        /** Linke Seite „Deine Familie“ (descendants.js) oder null. */
+        this.familie = opts.familie ?? null;
         this.state = new StreetState();
         /** Erhöht sich bei jeder Wahl; ältere Antworten werden verworfen. */
         this.epoch = 0;
@@ -78,7 +82,11 @@ class Street {
         // Ansicht-Menü vor „Abmelden“.
         mountAnsicht(this.headerRight, this.headerRight.firstChild);
 
-        this.lane = el('main', { class: 'bahn', tabindex: '0', 'aria-label': 'Straße der Vorfahren, nach rechts in die Vergangenheit' });
+        this.lane = el('main', {
+            class: 'bahn',
+            tabindex: '0',
+            'aria-label': this.familie ? 'Straße: links Nachkommen, rechts Vorfahren' : 'Straße der Vorfahren, nach rechts in die Vergangenheit',
+        });
         this.root.append(header, this.lane,
             el('button', { type: 'button', class: 'blaettern zurueck', 'aria-label': 'Zurück in die Gegenwart', onclick: () => this.page(-1) }, '‹'),
             el('button', { type: 'button', class: 'blaettern vor', 'aria-label': 'Weiter in die Vergangenheit', onclick: () => this.page(1) }, '›'),
@@ -96,7 +104,14 @@ class Street {
         this.lane.addEventListener('scroll', () => this.updateArrows(), { passive: true });
         window.addEventListener('resize', () => this.updateArrows());
 
-        this.lane.append(this.startStation());
+        const start = this.startStation();
+        this.lane.append(start);
+        if (this.familie) {
+            this.lane.prepend(this.familie.element);
+            this.familie.verbinden?.({ lane: this.lane, onFamilie: (vorhanden) => this.showFamilyLink(vorhanden) });
+            this.familie.neustart(this.start);
+            this.scrollToStart(start);
+        }
         this.continueAfter(-1);
         this.updateSignpost();
         this.updateArrows();
@@ -154,8 +169,14 @@ class Street {
         this.start = card;
         this.state = new StreetState();
         const first = this.startStation();
-        this.lane.replaceChildren(first);
-        this.lane.scrollTo({ left: 0 });
+        if (this.familie) {
+            this.lane.replaceChildren(this.familie.element, first);
+            this.familie.neustart(card);
+            this.scrollToStart(first);
+        } else {
+            this.lane.replaceChildren(first);
+            this.lane.scrollTo({ left: 0 });
+        }
         this.enter(first);
         this.continueAfter(-1);
         this.updateSignpost();
@@ -357,6 +378,19 @@ class Street {
                 el('span', { class: 'schild-gen' }, card.xref === this.home.xref ? 'Heute' : 'Neuer Ausgangspunkt')),
             el('div', { class: 'paar paar-allein' }, this.karten.card(card)),
         );
+        this.familyLink = null;
+        if (this.familie) {
+            // Verweis zur Familie links; sichtbar erst, wenn die Startperson eine Familie hat (showFamilyLink).
+            const own = card.relation === 'du';
+            this.familyLink = el('button', {
+                type: 'button',
+                class: 'familie-verweis',
+                hidden: true,
+                'aria-label': own ? 'Zu deiner Familie' : (firstName(card) ? `Zur Familie von ${firstName(card)}` : 'Zur Familie'),
+                onclick: () => this.familie.zeigen?.(),
+            }, el('span', { class: 'verweis-pfeil', 'aria-hidden': 'true' }, '‹ '), own ? 'Deine Familie' : 'Familie');
+            frame.append(this.familyLink);
+        }
 
         return el('section', { class: 'station station-start', 'data-index': '-1' },
             el('div', { class: 'station-raster' },
@@ -543,7 +577,7 @@ class Street {
         if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
             return;
         }
-        const column = event.target.closest?.('.station');
+        const column = event.target.closest?.('.station, .familie');
         if (column && column.scrollHeight > column.clientHeight + 1) {
             const atTop = column.scrollTop <= 0;
             const atBottom = column.scrollTop + column.clientHeight >= column.scrollHeight - 1;
@@ -553,6 +587,18 @@ class Street {
         }
         event.preventDefault();
         this.lane.scrollLeft += event.deltaY;
+    }
+
+    /** Einstiegs-Offset: das Startfenster steht am linken Rand, die Familie liegt links außer Sicht. */
+    scrollToStart(start) {
+        this.lane.scrollLeft = start.getBoundingClientRect().left - this.lane.getBoundingClientRect().left
+            + this.lane.scrollLeft - parseFloat(getComputedStyle(this.lane).paddingLeft);
+    }
+
+    showFamilyLink(vorhanden) {
+        if (this.familyLink) {
+            this.familyLink.hidden = !vorhanden;
+        }
     }
 
     updateArrows() {
