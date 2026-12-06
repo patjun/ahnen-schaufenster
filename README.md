@@ -7,7 +7,7 @@ Aktuelle Version: siehe `latest-version.txt` und [CHANGELOG.md](CHANGELOG.md). L
 ## Installation auf dem Server
 
 Das Paket `ahnen-schaufenster-<version>.zip` (auch als Anhang jedes GitHub-Releases) enthält nur, was im Betrieb gebraucht wird: kein Composer-`vendor/`, keine Tests,
-keine `composer.*`/`phpunit.xml`/`package.json`. Leaflet liegt unter `resources/vendor/leaflet/` und gehört dazu.
+keine `composer.*`/`phpunit.xml`/`package.json`, kein `docs/` und keine `TODOS.md`. Leaflet liegt unter `resources/vendor/leaflet/` und gehört dazu.
 
 1. Paket bauen (lokal, aus dem letzten Commit): `bin/paket.sh` → `ahnen-schaufenster-<version>.zip`. Das Archiv entpackt zu einem
    Ordner `ahnen-schaufenster/` mit `module.php` an oberster Stelle.
@@ -34,6 +34,12 @@ Das Ausrollen entscheidet Patrick; dieses Repository berührt die Produktion nic
   webtrees-Startseite.
 - **Passwort vergessen?** auf der Anmeldeseite führt auf webtrees' Seite „Neues Passwort anfordern“ (webtrees-Layout,
   E-Mail-Versand durch webtrees).
+- **Ansicht** (seit 0.2.0): Knopf „Ansicht“ neben „Abmelden“ in der Straße, im Lebensweg und auf den Hinweisseiten.
+  Das Menü schaltet **hohen Kontrast** (weiß auf Schwarz, gelbe Akzente) und die **Schriftgröße** in vier Stufen
+  (Normal, Groß 125 %, Sehr groß 150 %, Riesig 200 %). Die Wahl wird am webtrees-Konto gespeichert
+  (Benutzereinstellungen `schaufenster_kontrast`, `schaufenster_schrift`) und zusätzlich im Browser gemerkt; ohne eigene
+  Wahl folgt der Kontrast der Systemeinstellung „Mehr Kontrast“. Die Anmeldeseite hat noch kein Menü (geplant für
+  0.2.1), zeigt aber die zuletzt im Browser gemerkte Ansicht.
 - Die Oberfläche ist immer deutsch, auch wenn die Kontosprache eine andere ist: Verwandte mit englischem oder
   französischem Konto sehen trotzdem Deutsch (Texte, Beziehungsnamen, Ereignisbezeichnungen); die übrige
   webtrees-Oberfläche folgt weiterhin der Kontosprache.
@@ -98,8 +104,20 @@ tests/smoke/setup-testkonten.sh   # legt die Testkonten an (idempotent)
 tests/smoke/test-anmeldung.sh     # Anmeldung und Startperson
 tests/smoke/test-station.sh       # Station-Endpunkt, Verwandtschaft, verborgene Personen (braucht jq)
 tests/smoke/test-leben.sh         # Lebensweg-Endpunkt (Diaschau + Karte), verborgene Personen (braucht jq)
+tests/smoke/test-ansicht.sh       # Ansicht speichern (204/400/401, Umleitung bei falschem Token), Seitenkopf, ?abgelaufen=1
 source tests/smoke/lib.sh         # login, get, get_json, get_status, assert_eq
 ```
+
+Browser-Tests mit Playwright (Entwicklungsabhängigkeit, `npm install`), ebenfalls gegen die lokale Instanz mit dem
+Testkonto `test-patrick` (`BASE_URL`, `KONTO`, `PASSWORT` überschreibbar):
+
+```bash
+node --test tests/browser/ansicht.test.mjs   # Abläufe des Ansicht-Menüs; setzt das Konto am Ende auf aus/100 zurück
+npm run stil:aufnehmen                       # Stil-Schnappschuss nach tests/browser/ergebnis/
+npm run stil:vergleichen                     # vergleicht tests/browser/basis/ mit ergebnis/, Ausnahmen in erlaubt.json
+```
+
+Die Schnappschuss-Ordner `tests/browser/basis/` und `tests/browser/ergebnis/` werden nicht eingecheckt.
 
 Testkonten (Passwort `schaufenster-test`): `test-patrick` (Mitglied, `ICH`),
 `test-ohne-person` (Mitglied, keine Person), `test-ohne-rolle` (keine Rolle, `ICH`),
@@ -126,6 +144,10 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   Medientitel, die wie Dateinamen aussehen, werden zu `""` (das Frontend zeigt dann „Foto“/„Dokument“).
   `route`: Punkte der eigenen Dias, gleiche aufeinanderfolgende Punkte einmal. Unbekannt oder verborgen:
   `{person:null, hidden:true}`. Nicht angemeldet: 401 `{error:"anmeldung"}`.
+- `POST /tree/tree1/schaufenster/api/ansicht` (Formularfelder `kontrast=an|aus`, `schrift=100|125|150|200`, `_csrf`)
+  → 204 ohne Inhalt, speichert die genannten Werte am Konto. Ungültige oder fehlende Werte: 400, es wird nichts
+  gespeichert. Nicht angemeldet: 401. Einen falschen CSRF-Token fängt webtrees vorher ab (Umleitung). Die erlaubten
+  Werte stehen nur in `Service/Ansicht`.
 
 ## Frontend (Straße und Lebensweg)
 
@@ -138,6 +160,12 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   `dom.js` (`el()`, `reducedMotion()`, `narrowScreen()`), `model.js` (DOM-freie Logik, `npm test`).
   Die Asset-Route von webtrees trägt den Dateipfad als Query-Parameter, relative ES-Importe lösen dort nicht auf: Die
   Module importieren einander über die Import-Map der Seite (`schaufenster/*.js`), die `StreetPage` mit `assetUrl()` füllt.
+- Ansicht: `layout.phtml` setzt am `<html>` die Kontowerte `data-kontrast`/`data-schrift` und `data-csrf` (nur
+  angemeldet) und lädt `resources/js/kopf.js` als klassisches Skript im Kopf: Es nimmt ohne Kontowert den
+  Browserwert, leitet `data-kontrast-aktiv` und `data-schmal` (Fensterbreite ÷ Schriftfaktor ≤ 760 px) ab und setzt die
+  `theme-color`. `resources/js/ansicht.js` (ohne Importe, `mountAnsicht(platz, vor)`) klont die vom Server gerenderte
+  Schablone `<template id="ansicht-menue">` in Kopfzeile, Lebensweg-Werkzeugleiste und Hinweisseiten und speichert
+  über `api/ansicht`; bei abgelaufener Anmeldung führt die Meldung auf `/schaufenster?abgelaufen=1`.
 - `StreetPage` legt in `#strasse` ab: `data-start-card` (PersonCard der Startperson, JSON), `data-api` (Station-API mit
   `XREF-PLATZHALTER`), `data-leben` (Lebensweg-API, ebenso), `data-leaflet` (`{js, css}`), `data-login`, `data-abmelden` (Logout-Route), `data-silhouetten`.
 - Straße: `isOnStreet(xref)`, `navigateTo(xref)` (gleitet zum Fenster, hebt die Karte kurz hervor),

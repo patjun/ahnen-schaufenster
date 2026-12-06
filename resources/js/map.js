@@ -7,8 +7,27 @@ import { reducedMotion, narrowScreen } from 'schaufenster/dom.js';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>';
 
-const GOLD = '#e7c27a';
-const SEPIA = '#5a4a38';
+/** Kartenfarben aus den CSS-Tokens (schaufenster.css); der Kontrastmodus belegt sie neu. */
+export function mapColors(root = document.documentElement) {
+    const style = getComputedStyle(root);
+    const token = (name) => style.getPropertyValue(`--karte-${name}`).trim();
+
+    return {
+        line: token('linie'),
+        route: token('route'),
+        seam: token('saum'),
+        point: token('punkt'),
+        pointBorder: token('punkt-rand'),
+        visited: token('punkt-besucht'),
+        visitedBorder: token('punkt-besucht-rand'),
+        family: token('familie'),
+        familyBorder: token('familie-rand'),
+        now: token('jetzt'),
+        nowBorder: token('jetzt-rand'),
+    };
+}
+
+const hasSeam = (colors) => colors.seam !== '' && colors.seam !== 'transparent';
 
 let assets = { js: '', css: '' };
 let loading = null;
@@ -72,6 +91,10 @@ export function createRouteMap(el, route, options = {}) {
     let line = null;
     let head = null;
     let extra = null;
+    let routeLine = null;
+    let seams = [];
+    let colors = mapColors();
+    let attributeObserver = null;
     const markers = [];
     let destroyed = false;
     let observer = null;
@@ -84,6 +107,7 @@ export function createRouteMap(el, route, options = {}) {
     function lineTo(progress) {
         if (progress < 0) {
             line.setLatLngs([]);
+            seams[1]?.setLatLngs([]);
             head.setStyle({ opacity: 0, fillOpacity: 0 });
 
             return;
@@ -98,6 +122,7 @@ export function createRouteMap(el, route, options = {}) {
             latlngs.push(tip);
         }
         line.setLatLngs(latlngs);
+        seams[1]?.setLatLngs(latlngs);
         head.setLatLng(tip).setStyle({ opacity: 1, fillOpacity: 1 });
     }
 
@@ -105,8 +130,8 @@ export function createRouteMap(el, route, options = {}) {
         markers.forEach((marker, index) => {
             const visited = index <= progress;
             marker.setStyle({
-                color: visited ? GOLD : '#a89878',
-                fillColor: visited ? '#c8a96a' : '#2a2219',
+                color: visited ? (hasSeam(colors) ? colors.visitedBorder : colors.line) : colors.pointBorder,
+                fillColor: visited ? colors.visited : colors.point,
                 fillOpacity: visited ? 0.9 : 0.85,
             });
         });
@@ -195,14 +220,14 @@ export function createRouteMap(el, route, options = {}) {
         }).addTo(map);
 
         // Der ganze Weg blass gestrichelt, darüber die wachsende goldene Linie.
-        L.polyline(points, { color: SEPIA, weight: 2, opacity: 0.9, dashArray: '4 6', interactive: false }).addTo(map);
-        line = L.polyline([], { color: GOLD, weight: 4, opacity: 0.95, lineCap: 'round', interactive: false }).addTo(map);
+        routeLine = L.polyline(points, { color: colors.route, weight: 2, opacity: 0.9, dashArray: '4 6', interactive: false }).addTo(map);
+        line = L.polyline([], { color: colors.line, weight: 4, opacity: 0.95, lineCap: 'round', interactive: false }).addTo(map);
 
         route.forEach((point, index) => {
             const tooltip = document.createElement('span');
             tooltip.textContent = point.place ?? '';
             const marker = L.circleMarker(points[index], {
-                radius: 6, weight: 2, color: '#a89878', fillColor: '#2a2219', fillOpacity: 0.85, className: 'karte-punkt',
+                radius: 6, weight: 2, color: colors.pointBorder, fillColor: colors.point, fillOpacity: 0.85, className: 'karte-punkt',
             }).addTo(map);
             if (point.place) {
                 marker.bindTooltip(tooltip, { direction: 'top', offset: [0, -6], className: 'karte-hinweis' });
@@ -234,11 +259,11 @@ export function createRouteMap(el, route, options = {}) {
         });
 
         extra = L.circleMarker(points[0], {
-            radius: 8, weight: 2, color: '#f3e9d8', dashArray: '3 3', fillColor: '#a89878', opacity: 0, fillOpacity: 0,
+            radius: 8, weight: 2, color: colors.familyBorder, dashArray: '3 3', fillColor: colors.family, opacity: 0, fillOpacity: 0,
             interactive: false, className: 'karte-familie',
         }).addTo(map);
         head = L.circleMarker(points[0], {
-            radius: 9, weight: 3, color: '#fff6e0', fillColor: GOLD, opacity: 0, fillOpacity: 0,
+            radius: 9, weight: 3, color: colors.nowBorder, fillColor: colors.now, opacity: 0, fillOpacity: 0,
             interactive: false, className: 'karte-jetzt',
         }).addTo(map);
 
@@ -251,6 +276,12 @@ export function createRouteMap(el, route, options = {}) {
         observer = new ResizeObserver(() => map?.invalidateSize({ pan: false }));
         observer.observe(el);
 
+        // Kontrastmodus an/aus (Head-Skript oder Ansicht-Menü setzen data-kontrast-aktiv): alles neu einfärben.
+        attributeObserver = new MutationObserver(recolor);
+        attributeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kontrast-aktiv'] });
+        // Die Farben stammen vom Aufruf; wurde der Kontrast umgeschaltet, während Leaflet lud, jetzt nachziehen.
+        recolor();
+
         if (wanted.play !== undefined) {
             drawn = -1;
             applyPlay(wanted.play);
@@ -258,6 +289,32 @@ export function createRouteMap(el, route, options = {}) {
         if (wanted.highlight !== undefined) {
             applyHighlight(...wanted.highlight);
         }
+    }
+
+    /**
+     * Farben neu aus den Tokens lesen und auf Linien, Punkte, Kopf- und Zusatzpunkt anwenden, ohne deren per setStyle
+     * gesetzte Deckkraft (sichtbar/unsichtbar) anzutasten. Im Kontrastmodus liegt unter beiden Linien ein Saum.
+     */
+    function recolor() {
+        if (!map) {
+            return;
+        }
+        colors = mapColors();
+        seams.forEach((seam) => seam.remove());
+        seams = [];
+        if (hasSeam(colors)) {
+            const seamStyle = { color: colors.seam, opacity: 1, interactive: false };
+            seams = [
+                L.polyline(points, { ...seamStyle, weight: 4 }).addTo(map),
+                L.polyline(line.getLatLngs(), { ...seamStyle, weight: 6, lineCap: 'round' }).addTo(map),
+            ];
+            seams.forEach((seam) => seam.bringToBack());
+        }
+        routeLine.setStyle({ color: hasSeam(colors) ? colors.line : colors.route });
+        line.setStyle({ color: colors.line });
+        markVisited(Math.floor(drawn + 1e-6));
+        extra.setStyle({ color: colors.familyBorder, fillColor: colors.family });
+        head.setStyle({ color: colors.nowBorder, fillColor: colors.now });
     }
 
     loadLeaflet().then(build, () => {
@@ -286,6 +343,7 @@ export function createRouteMap(el, route, options = {}) {
             destroyed = true;
             cancelAnimationFrame(frame);
             observer?.disconnect();
+            attributeObserver?.disconnect();
             map?.remove();
             map = null;
             wanted = { play: undefined, highlight: undefined };

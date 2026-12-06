@@ -6,6 +6,12 @@ declare(strict_types=1);
  * Eigenes HTML-Gerüst des Ahnen-Schaufensters (bewusst nicht das webtrees-Layout).
  *
  * @var string               $title
+ * @var string               $kopf_url    Kopf-Skript (Ansicht vor dem ersten Zeichnen)
+ * @var string               $kontrast    Kontowert 'an'/'aus' ('' = keiner, Kopf-Skript nimmt den Browserwert)
+ * @var string               $schrift     Kontowert '100'…'200' ('' = keiner)
+ * @var string               $csrf        CSRF-Token für die Speicher-Route ('' = nicht angemeldet)
+ * @var string               $menue       Schablone des Ansicht-Menüs ('' = keins)
+ * @var string               $ansicht_url ansicht.js (nur mit Menü geladen)
  * @var list<string>         $css_urls
  * @var array<string,string> $import_map  Modulname → URL (leer = keine Import-Map)
  * @var string               $script_url  Einstiegsskript als ES-Modul ('' = keins)
@@ -13,7 +19,7 @@ declare(strict_types=1);
  */
 ?>
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de"<?php if ($kontrast !== '') : ?> data-kontrast="<?= e($kontrast) ?>"<?php endif ?><?php if ($schrift !== '') : ?> data-schrift="<?= e($schrift) ?>"<?php endif ?><?php if ($csrf !== '') : ?> data-csrf="<?= e($csrf) ?>"<?php endif ?>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,14 +29,19 @@ declare(strict_types=1);
     <?php foreach ($css_urls as $css_url) : ?>
         <link rel="stylesheet" href="<?= e($css_url) ?>">
     <?php endforeach ?>
+    <script src="<?= e($kopf_url) ?>"></script>
     <?php if ($import_map !== []) : ?>
         <script type="importmap"><?= json_encode(['imports' => $import_map], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
+    <?php endif ?>
+    <?php if ($menue !== '') : ?>
+        <script type="module" src="<?= e($ansicht_url) ?>"></script>
     <?php endif ?>
     <?php if ($script_url !== '') : ?>
         <script type="module" src="<?= e($script_url) ?>"></script>
     <?php endif ?>
 </head>
 <body class="schaufenster">
+<?= $menue ?>
 <?= $content ?>
 </body>
 </html>

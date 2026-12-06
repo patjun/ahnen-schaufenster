@@ -26,6 +26,8 @@ git archive --format=zip --prefix=ahnen-schaufenster/ -o "$ziel" HEAD -- . \
   ':(exclude)phpunit.xml' \
   ':(exclude)package.json' \
   ':(exclude)package-lock.json' \
+  ':(exclude)docs' \
+  ':(exclude)TODOS.md' \
   ':(exclude).gitignore' \
   ':(exclude).github' \
   ':(exclude).phpunit.result.cache'

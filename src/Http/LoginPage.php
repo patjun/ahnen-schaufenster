@@ -43,12 +43,21 @@ class LoginPage implements RequestHandlerInterface
         // Nach dem Abmelden (abmelden.js): webtrees' eigene Meldung („You have signed out.“, in der Kontosprache)
         // durch eine ruhige deutsche ersetzen.
         $abgemeldet = Validator::queryParams($request)->string('abgemeldet', '') === '1';
+        // Nach gescheitertem Speichern der Ansicht (ansicht.js): webtrees' CSRF-Meldung („Formular abgelaufen“) durch
+        // eine verständliche ersetzen. Ohne Parameter bleiben webtrees-Hinweise wie bisher sichtbar.
+        $abgelaufen = Validator::queryParams($request)->string('abgelaufen', '') === '1';
+
+        $hinweis = match (true) {
+            $abgemeldet => 'Du bist abgemeldet.',
+            $abgelaufen => 'Deine Anmeldung war abgelaufen. Bitte melde dich neu an.',
+            default     => '',
+        };
 
         return $this->pageResponse($this->module, 'login', self::data(
-            fehler: $abgemeldet || $hinweise === [] ? '' : implode(' ', $hinweise),
+            fehler: $hinweis !== '' || $hinweise === [] ? '' : implode(' ', $hinweise),
             username: '',
             action: route(LoginAction::class),
-            hinweis: $abgemeldet ? 'Du bist abgemeldet.' : '',
+            hinweis: $hinweis,
         ));
     }
 

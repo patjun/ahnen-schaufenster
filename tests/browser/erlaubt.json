@@ -1,0 +1,308 @@
+[
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-top-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (freigegeben T7, 2026-12-06)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-right-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (freigegeben T7, 2026-12-06)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-bottom-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (freigegeben T7, 2026-12-06)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>div.gasse>button.gasse-knopf",
+  "eigenschaft": "border-left-color",
+  "grund": "Knopfrahmen auf 3:1 angehoben (freigegeben T7, 2026-12-06)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>p.richtung",
+  "eigenschaft": "width",
+  "grund": "Kopf rechts als Flex-Zeile, Richtungszeile volle Breite (T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>div.ansicht",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>div.ansicht>button.ansicht-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>p.richtung",
+  "eigenschaft": "width",
+  "grund": "Kopf rechts als Flex-Zeile, Richtungszeile volle Breite (T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>div.ansicht",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>div.ansicht>button.ansicht-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>div.ansicht",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>div.ansicht>button.ansicht-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>p.wegweiser",
+  "eigenschaft": "width",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "width",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-laden:3",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>div.ansicht",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>div.ansicht>button.ansicht-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>p.wegweiser",
+  "eigenschaft": "width",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "width",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-laden:4",
+  "eigenschaft": "height",
+  "grund": "Schmale Ansicht: Ansicht/Abmelden in eigener Zeile über dem Wegweiser (T6, Plan)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>div.ansicht",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>div.ansicht>button.ansicht-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>div.ansicht",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>div.ansicht>button.ansicht-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Ansicht-Menü neu (T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-laden:3",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-laden:3",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1",
+  "eigenschaft": "height",
+  "grund": "Größerer Ansicht-Knopf (Review, freigegeben 2026-12-06): Kopf höher"
+ }
+]

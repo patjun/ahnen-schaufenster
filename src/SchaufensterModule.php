@@ -9,6 +9,7 @@ use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\View;
+use Jungbluth\AhnenSchaufenster\Http\AnsichtApi;
 use Jungbluth\AhnenSchaufenster\Http\LifeApi;
 use Jungbluth\AhnenSchaufenster\Http\LoginAction;
 use Jungbluth\AhnenSchaufenster\Http\LoginPage;
@@ -28,7 +29,7 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
     public const string TREE_NAME = 'tree1';
 
     /** Modulversion nach Semantic Versioning; muss mit latest-version.txt und CHANGELOG.md übereinstimmen. */
-    public const string VERSION = '0.1.0';
+    public const string VERSION = '0.2.0';
 
     public const string REPOSITORY_URL = 'https://github.com/patjun/ahnen-schaufenster';
 
@@ -90,6 +91,9 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
             ->defaults(['tree' => self::TREE_NAME]);
         // Lebensweg einer Person (Diaschau + Karte), gleiches Muster.
         $routes->get(LifeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/leben/{xref}', LifeApi::class)
+            ->defaults(['tree' => self::TREE_NAME]);
+        // Ansicht (Kontrast, Schrift) am Konto speichern; gleiches Muster.
+        $routes->post(AnsichtApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/ansicht', AnsichtApi::class)
             ->defaults(['tree' => self::TREE_NAME]);
     }
 }

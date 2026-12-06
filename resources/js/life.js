@@ -8,6 +8,7 @@ import { el, reducedMotion, narrowScreen } from 'schaufenster/dom.js';
 import { slideOrder, routeProgress, safeHttpUrl, swipeDirection, relationText, eventLine, firstName, slideSymbol } from 'schaufenster/model.js';
 import { createRouteMap } from 'schaufenster/map.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
+import { mountAnsicht } from 'schaufenster/ansicht.js';
 
 const ZOOM_MS = 400;
 
@@ -68,6 +69,8 @@ class LifeView {
                 this.restartButton,
                 this.closeButton),
             this.content);
+        // Ansicht-Menü links neben dem Schließen-Knopf (das Blatt verdeckt die Kopfzeile der Straße).
+        mountAnsicht(this.closeButton.parentElement, this.closeButton);
         this.backdrop = el('div', { class: 'leben-schleier', onclick: () => this.close() });
         this.overlay = el('div', { class: 'leben', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lebensweg' },
             this.backdrop, this.sheet);

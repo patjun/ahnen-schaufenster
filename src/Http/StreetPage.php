@@ -43,6 +43,7 @@ class StreetPage implements RequestHandlerInterface
             'schaufenster/life.js'   => 'js/life.js',
             'schaufenster/map.js'    => 'js/map.js',
             'schaufenster/abmelden.js' => 'js/abmelden.js',
+            'schaufenster/ansicht.js'  => 'js/ansicht.js',
         ],
         'script'     => 'js/main.js',
     ];

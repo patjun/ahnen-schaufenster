@@ -3,16 +3,14 @@
 body.schaufenster:has(#strasse.strasse) {
     overflow: hidden;
     background:
-        radial-gradient(ellipse 120% 80% at 50% 35%, #2a2219 0%, var(--grund) 70%),
+        radial-gradient(ellipse 120% 80% at 50% 35%, var(--scheibe) 0%, var(--grund) 70%),
         var(--grund);
 }
 
 #strasse.strasse {
-    --holz: #3a2f24;
-    --scheibe: #2a2219;
     --bild-b: 150px;
     --bild-h: 188px;
-    --karte-b: 176px;
+    --karte-b: 11rem;
     --dauer: 350ms;
 
     display: flex;
@@ -42,8 +40,8 @@ body.schaufenster:has(#strasse.strasse) {
     align-items: center;
     gap: 1rem;
     padding: .75rem 1.5rem;
-    border-bottom: 1px solid rgba(200, 169, 106, .22);
-    background: linear-gradient(180deg, #17130e, rgba(23, 19, 14, .6));
+    border-bottom: 1px solid var(--rand-22);
+    background: linear-gradient(180deg, var(--nacht), rgba(var(--nacht-rgb), .6));
 }
 
 .kopf p {
@@ -58,18 +56,18 @@ body.schaufenster:has(#strasse.strasse) {
 }
 
 .heimweg {
-    min-height: 40px;
+    min-height: 2.5rem;
     padding: .25rem .8rem;
-    border: 1px solid rgba(200, 169, 106, .55);
+    border: 1px solid var(--rand-knopf);
     border-radius: 3px;
-    background: rgba(42, 34, 25, .8);
+    background: rgba(var(--scheibe-rgb), .8);
     color: var(--gold-hell) !important;
     font-size: .86rem !important;
     cursor: pointer;
 }
 
 .heimweg:hover {
-    background: rgba(200, 169, 106, .16);
+    background: rgba(var(--gold-rgb), .16);
 }
 
 .kopf-titel {
@@ -85,10 +83,10 @@ body.schaufenster:has(#strasse.strasse) {
     align-items: center;
     min-width: 14rem;
     padding: .3rem 1.4rem .35rem;
-    border: 1px solid rgba(200, 169, 106, .5);
+    border: 1px solid var(--rand-50);
     border-radius: 3px;
     background: var(--scheibe);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+    box-shadow: 0 2px 10px rgba(var(--schatten-rgb), .35);
     text-align: center;
 }
 
@@ -107,9 +105,14 @@ body.schaufenster:has(#strasse.strasse) {
 
 .kopf-rechts {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: .4rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: .4rem .5rem;
+}
+
+.kopf-rechts .richtung {
+    flex-basis: 100%;
 }
 
 .richtung {
@@ -127,7 +130,7 @@ body.schaufenster:has(#strasse.strasse) {
     position: relative;
     width: 5.5rem;
     height: 1px;
-    background: linear-gradient(90deg, rgba(168, 152, 120, .3), var(--gold));
+    background: linear-gradient(90deg, rgba(var(--grau-rgb), .3), var(--gold));
 }
 
 .richtung-linie::after {
@@ -138,6 +141,63 @@ body.schaufenster:has(#strasse.strasse) {
     border: 4.5px solid transparent;
     border-left: 7px solid var(--gold);
     border-right: 0;
+}
+
+/* ── Große Schrift (150 % und 200 %) ───────────────────────────────────── */
+
+/* Kopfzeile schmal und ab 150 %: „Ansicht“ und „Abmelden“ als eigene, rechtsbündige Zeile über dem Wegweiser. */
+:is(:root[data-schmal], :root[data-schrift="150"], :root[data-schrift="200"]) .kopf {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-right: 1rem;
+}
+
+:is(:root[data-schmal], :root[data-schrift="150"], :root[data-schrift="200"]) .kopf-rechts {
+    position: static;
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+    transform: none;
+}
+
+:root:is([data-schrift="150"], [data-schrift="200"]) .kopf-titel,
+:root:is([data-schrift="150"], [data-schrift="200"]) .richtung {
+    display: none;
+}
+
+:root:is([data-schrift="150"], [data-schrift="200"]) .wegweiser {
+    min-width: 0;
+    width: 100%;
+}
+
+/* Schmale Ansicht: Paar-Karten untereinander, jede so breit wie das Fenster; nur das Bild behält seine Größe. */
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .station-raster {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .fenster {
+    min-width: 0;
+}
+
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .paar {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .karte {
+    width: 100%;
+}
+
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .ehe-zeichen {
+    align-self: center;
+    margin-top: 0;
+}
+
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) :is(.schild-name, .name, .lebensdaten, .beziehung, .gabel-name) {
+    overflow-wrap: anywhere;
 }
 
 /* ── Die Bahn ───────────────────────────────────────────────────────────── */
@@ -155,7 +215,7 @@ body.schaufenster:has(#strasse.strasse) {
     scrollbar-width: thin;
     /* Pflaster unter den Fenstern */
     background:
-        linear-gradient(0deg, rgba(90, 74, 56, .28), rgba(90, 74, 56, 0) 5.5rem) bottom / 100% 100% no-repeat;
+        linear-gradient(0deg, var(--pflaster), rgba(var(--sepia-rgb), 0) 5.5rem) bottom / 100% 100% no-repeat;
 }
 
 .station {
@@ -196,12 +256,12 @@ body.schaufenster:has(#strasse.strasse) {
     border: 1px solid var(--sepia);
     border-radius: 5px;
     background:
-        linear-gradient(165deg, rgba(243, 233, 216, .07) 0%, rgba(243, 233, 216, 0) 38%),
+        linear-gradient(165deg, rgba(var(--text-rgb), .07) 0%, rgba(var(--text-rgb), 0) 38%),
         var(--scheibe);
     box-shadow:
         0 0 0 6px var(--holz),
-        0 0 0 7px rgba(200, 169, 106, .3),
-        0 22px 44px rgba(0, 0, 0, .5);
+        0 0 0 7px var(--rand-30),
+        0 22px 44px rgba(var(--schatten-rgb), .5);
 }
 
 .schild {
@@ -210,9 +270,9 @@ body.schaufenster:has(#strasse.strasse) {
     align-items: center;
     margin: 0 -1.25rem 1.1rem;
     padding: .6rem 1rem .5rem;
-    border-bottom: 1px solid rgba(200, 169, 106, .3);
+    border-bottom: 1px solid var(--rand-30);
     border-radius: 4px 4px 0 0;
-    background: linear-gradient(180deg, #3b3025, #30271d);
+    background: linear-gradient(180deg, var(--flaeche-schild-oben), var(--flaeche-schild-unten));
     text-align: center;
 }
 
@@ -286,8 +346,8 @@ body.schaufenster:has(#strasse.strasse) {
 }
 
 .scheiben-knopf {
-    width: 44px;
-    height: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
     border: 1px solid var(--gold);
     border-radius: 50%;
     background: transparent;
@@ -298,13 +358,13 @@ body.schaufenster:has(#strasse.strasse) {
 }
 
 .scheiben-knopf:hover {
-    background: rgba(200, 169, 106, .14);
+    background: rgba(var(--gold-rgb), .14);
 }
 
 .abzweig {
     display: block;
     width: 100%;
-    min-height: 44px;
+    min-height: 2.75rem;
     margin-top: .75rem;
     padding: .4rem .8rem;
     border: 1px dashed var(--sepia);
@@ -339,7 +399,7 @@ button.karte {
 }
 
 button.karte:hover {
-    background: rgba(243, 233, 216, .05);
+    background: rgba(var(--text-rgb), .05);
 }
 
 .bild {
@@ -351,7 +411,7 @@ button.karte:hover {
     border: 3px solid var(--gedaempft);
     border-radius: 2px;
     background: var(--holz);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, .4);
+    box-shadow: 0 6px 14px rgba(var(--schatten-rgb), .4);
     transition: transform .25s ease, box-shadow .25s ease;
 }
 
@@ -368,12 +428,12 @@ button.karte:hover {
 
 button.karte:hover .bild {
     transform: translateY(-2px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, .45);
+    box-shadow: 0 10px 20px rgba(var(--schatten-rgb), .45);
 }
 
 .karte.direkt .bild {
     border-color: var(--gold-hell);
-    box-shadow: 0 0 0 1px rgba(231, 194, 122, .25), 0 0 18px rgba(231, 194, 122, .22), 0 6px 14px rgba(0, 0, 0, .4);
+    box-shadow: 0 0 0 1px rgba(var(--gold-hell-rgb), .25), 0 0 18px rgba(var(--gold-hell-rgb), .22), 0 6px 14px rgba(var(--schatten-rgb), .4);
 }
 
 .karte-text {
@@ -396,7 +456,7 @@ button.karte:hover .bild {
     display: flex;
     flex-direction: column;
     margin-top: .3rem;
-    color: #dccfb6;
+    color: var(--text-hell);
     font-size: .84rem;
     line-height: 1.4;
 }
@@ -456,7 +516,7 @@ button.karte:hover .bild {
     left: 1.4rem;
     width: 6px;
     border-radius: 2px;
-    background: linear-gradient(90deg, #2e251b, var(--sepia), #2e251b);
+    background: linear-gradient(90deg, var(--flaeche-tief), var(--sepia), var(--flaeche-tief));
 }
 
 .gabel {
@@ -465,11 +525,11 @@ button.karte:hover .bild {
     align-items: center;
     gap: .7rem;
     min-width: 11.5rem;
-    min-height: 56px;
+    min-height: 3.5rem;
     padding: .45rem 2rem .45rem .9rem;
     border: 0;
     /* Nicht gewählte Linie: dunkle Tafel, Schrift voll lesbar (WCAG AA); die gewählte ist golden. */
-    background: linear-gradient(180deg, #3a2f23, #2e251b);
+    background: linear-gradient(180deg, var(--flaeche-gabel-oben), var(--flaeche-tief));
     color: var(--text);
     text-align: left;
     clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
@@ -479,7 +539,7 @@ button.karte:hover .bild {
 
 .gabel:hover,
 .gabel:focus-visible {
-    background: linear-gradient(180deg, #4d3f2f, #3e3226);
+    background: linear-gradient(180deg, var(--flaeche-gabel-fokus-oben), var(--flaeche-gabel-fokus-unten));
     transform: translateX(3px);
 }
 
@@ -523,10 +583,10 @@ button.karte:hover .bild {
     justify-content: center;
     gap: .5rem;
     width: 100%;
-    min-height: 48px;
-    border: 1px solid rgba(90, 74, 56, .9);
+    min-height: 3rem;
+    border: 1px solid var(--rand-knopf);
     border-radius: 3px;
-    background: rgba(42, 34, 25, .7);
+    background: rgba(var(--scheibe-rgb), .7);
     color: var(--gold) !important;
     cursor: pointer;
 }
@@ -586,7 +646,7 @@ button.karte:hover .bild {
     width: 100%;
     padding: .55rem;
     border-left: 2px solid transparent;
-    background: rgba(42, 34, 25, .75);
+    background: rgba(var(--scheibe-rgb), .75);
     text-align: left;
 }
 
@@ -620,10 +680,10 @@ button.karte:hover .bild {
 }
 
 .laterne {
-    width: 44px;
-    height: 44px;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(231, 194, 122, .85), rgba(231, 194, 122, 0) 70%);
+    background: radial-gradient(circle, rgba(var(--gold-hell-rgb), .85), rgba(var(--gold-hell-rgb), 0) 70%);
     animation: laterne 1.6s ease-in-out infinite;
 }
 
@@ -654,7 +714,7 @@ button.karte:hover .bild {
     border: 1px solid var(--sepia);
     border-radius: 4px;
     background: var(--scheibe);
-    box-shadow: 0 0 0 6px var(--holz), 0 18px 36px rgba(0, 0, 0, .45);
+    box-shadow: 0 0 0 6px var(--holz), 0 18px 36px rgba(var(--schatten-rgb), .45);
     text-align: center;
 }
 
@@ -707,11 +767,11 @@ button.karte:hover .bild {
     bottom: 1.5rem;
     z-index: 2;
     display: none;
-    width: 52px;
-    height: 52px;
-    border: 1px solid rgba(200, 169, 106, .6);
+    width: 3.25rem;
+    height: 3.25rem;
+    border: 1px solid var(--rand-60);
     border-radius: 50%;
-    background: rgba(31, 26, 20, .88);
+    background: rgba(var(--grund-rgb), .88);
     color: var(--gold-hell) !important;
     font-size: 1.8rem !important;
     line-height: 1;
@@ -720,7 +780,7 @@ button.karte:hover .bild {
 }
 
 .blaettern:hover {
-    background: var(--sepia);
+    background: var(--flaeche-knopf);
 }
 
 .blaettern:disabled {
@@ -744,146 +804,147 @@ button.karte:hover .bild {
 
 /* ── Mobil ──────────────────────────────────────────────────────────────── */
 
-@media (max-width: 760px) {
-    #strasse.strasse {
-        --bild-b: 116px;
-        --bild-h: 146px;
-        --karte-b: 136px;
-    }
-
-    .kopf {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        padding: .55rem 1rem;
-    }
-
-    .kopf-titel,
-    .richtung {
-        display: none;
-    }
-
-    /* Abmelden mobil: klein rechts neben dem Wegweiser, der dafür Platz lässt. */
-    .kopf {
-        position: relative;
-        padding-right: 6.4rem;
-    }
-
-    .kopf-rechts {
-        position: absolute;
-        top: 50%;
-        right: .75rem;
-        transform: translateY(-50%);
-    }
-
-    .kopf-rechts form.abmelden button {
-        min-height: 32px;
-        padding: .15rem .5rem;
-        font-size: .72rem;
-    }
-
-    .kopf-links:has(.heimweg[hidden]) {
-        display: none;
-    }
-
-    .kopf-links {
-        align-items: center;
-    }
-
-    .wegweiser {
-        min-width: 0;
-        width: 100%;
-    }
-
-    .bahn {
-        padding: 0 6vw;
-        scroll-snap-type: x mandatory;
-        background: none;
-    }
-
-    .station {
-        width: 88vw;
-        padding: 1.25rem .35rem 2rem;
-        scroll-snap-align: center;
-        scroll-snap-stop: always;
-    }
-
-    .station-raster {
-        grid-template-areas:
-            'fenster'
-            'gabel'
-            'gasse';
-        grid-template-columns: 1fr;
-    }
-
-    .fenster {
-        padding: 0 .6rem 1rem;
-    }
-
-    .schild {
-        margin: 0 -.6rem .9rem;
-    }
-
-    .karte {
-        padding-inline: 0;
-    }
-
-    .karte .name {
-        font-size: .96rem;
-    }
-
-    .lebensdaten,
-    .beziehung {
-        font-size: .8rem;
-    }
-
-    .gabelung {
-        flex-direction: row;
-        gap: .5rem;
-        margin: 1.1rem 7px 0;
-        padding: 0;
-    }
-
-    .gabelung::before {
-        display: none;
-    }
-
-    .gabel {
-        flex: 1 1 0;
-        min-width: 0;
-        min-height: 52px;
-        padding: .4rem 1.4rem .4rem .6rem;
-        gap: .45rem;
-        clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
-    }
-
-    .gabel-name {
-        overflow: hidden;
-        font-size: .95rem;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .gabel-text {
-        min-width: 0;
-    }
-
-    .gasse {
-        margin-top: .8rem;
-    }
-
-    .gasse-liste {
-        grid-template-columns: 1fr;
-    }
-
-    .station-laden {
-        width: 88vw;
-    }
-
-    .endschild {
-        width: auto;
-        margin: 6rem .5rem 0;
-    }
+/* Schmale Ansicht: data-schmal setzt das Head-Skript (Fensterbreite ÷ Schriftfaktor ≤ 760 px). :where() hält die
+   Spezifität wie bei der früheren Media Query, damit spätere Regeln weiter gewinnen. */
+:where(:root[data-schmal]) #strasse.strasse {
+    --bild-b: 116px;
+    --bild-h: 146px;
+    --karte-b: 136px;
 }
+
+:where(:root[data-schmal]) .kopf {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: .55rem 1rem;
+}
+
+:where(:root[data-schmal]) .kopf-titel,
+:where(:root[data-schmal]) .richtung {
+    display: none;
+}
+
+/* Abmelden mobil: klein rechts neben dem Wegweiser, der dafür Platz lässt. */
+:where(:root[data-schmal]) .kopf {
+    position: relative;
+    padding-right: 6.4rem;
+}
+
+:where(:root[data-schmal]) .kopf-rechts {
+    position: absolute;
+    top: 50%;
+    right: .75rem;
+    transform: translateY(-50%);
+}
+
+:where(:root[data-schmal]) .kopf-rechts form.abmelden button {
+    min-height: 32px;
+    padding: .15rem .5rem;
+    font-size: .72rem;
+}
+
+:where(:root[data-schmal]) .kopf-links:has(.heimweg[hidden]) {
+    display: none;
+}
+
+:where(:root[data-schmal]) .kopf-links {
+    align-items: center;
+}
+
+:where(:root[data-schmal]) .wegweiser {
+    min-width: 0;
+    width: 100%;
+}
+
+:where(:root[data-schmal]) .bahn {
+    padding: 0 6vw;
+    scroll-snap-type: x mandatory;
+    background: none;
+}
+
+:where(:root[data-schmal]) .station {
+    width: 88vw;
+    padding: 1.25rem .35rem 2rem;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+}
+
+:where(:root[data-schmal]) .station-raster {
+    grid-template-areas:
+        'fenster'
+        'gabel'
+        'gasse';
+    grid-template-columns: 1fr;
+}
+
+:where(:root[data-schmal]) .fenster {
+    padding: 0 .6rem 1rem;
+}
+
+:where(:root[data-schmal]) .schild {
+    margin: 0 -.6rem .9rem;
+}
+
+:where(:root[data-schmal]) .karte {
+    padding-inline: 0;
+}
+
+:where(:root[data-schmal]) .karte .name {
+    font-size: .96rem;
+}
+
+:where(:root[data-schmal]) .lebensdaten,
+:where(:root[data-schmal]) .beziehung {
+    font-size: .8rem;
+}
+
+:where(:root[data-schmal]) .gabelung {
+    flex-direction: row;
+    gap: .5rem;
+    margin: 1.1rem 7px 0;
+    padding: 0;
+}
+
+:where(:root[data-schmal]) .gabelung::before {
+    display: none;
+}
+
+:where(:root[data-schmal]) .gabel {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    padding: .4rem 1.4rem .4rem .6rem;
+    gap: .45rem;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+
+:where(:root[data-schmal]) .gabel-name {
+    overflow: hidden;
+    font-size: .95rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:where(:root[data-schmal]) .gabel-text {
+    min-width: 0;
+}
+
+:where(:root[data-schmal]) .gasse {
+    margin-top: .8rem;
+}
+
+:where(:root[data-schmal]) .gasse-liste {
+    grid-template-columns: 1fr;
+}
+
+:where(:root[data-schmal]) .station-laden {
+    width: 88vw;
+}
+
+:where(:root[data-schmal]) .endschild {
+    width: auto;
+    margin: 6rem .5rem 0;
+}
+
 
 @media (prefers-reduced-motion: reduce) {
     #strasse.strasse {

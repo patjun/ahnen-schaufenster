@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Jungbluth\AhnenSchaufenster\Http;
 
 use Fig\Http\Message\StatusCodeInterface;
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Registry;
+use Jungbluth\AhnenSchaufenster\Service\Ansicht;
 use Jungbluth\AhnenSchaufenster\SchaufensterModule;
 use Psr\Http\Message\ResponseInterface;
 
+use function csrf_token;
+use function route;
 use function view;
 
 /**
@@ -42,8 +46,21 @@ trait PageResponseTrait
             $import_map[$name] = $module->assetUrl($asset);
         }
 
+        // Angemeldet: Kontowerte der Ansicht in den Seitenkopf (kein Aufblitzen); leer = Kopf-Skript nimmt den Browserwert.
+        $ansicht = Auth::check() ? (new Ansicht())->fuerSeite(Auth::user()) : ['kontrast' => '', 'schrift' => ''];
+
         $html = view(SchaufensterModule::VIEW_NAMESPACE . '::layout', [
             'title'      => 'Ahnen-Schaufenster',
+            'kopf_url'   => $module->assetUrl('js/kopf.js'),
+            'kontrast'   => $ansicht['kontrast'],
+            'schrift'    => $ansicht['schrift'],
+            'csrf'       => Auth::check() ? csrf_token() : '',
+            // Ansicht-Menü (Schablone + Skript) nur für Angemeldete; die Anmeldeseite bekommt es erst in 0.2.1.
+            'menue'      => Auth::check() ? view(SchaufensterModule::VIEW_NAMESPACE . '::ansicht-menue', [
+                'api'       => route(AnsichtApi::class, ['tree' => SchaufensterModule::TREE_NAME]),
+                'anmeldung' => route(LoginPage::class, ['abgelaufen' => '1']),
+            ]) : '',
+            'ansicht_url' => $module->assetUrl('js/ansicht.js'),
             'css_urls'   => $css_urls,
             'import_map' => $import_map,
             'script_url' => isset($assets['script']) ? $module->assetUrl($assets['script']) : '',
