@@ -11,10 +11,10 @@ import {
     surname,
     firstName,
     generationLabel,
-    eventLine,
     halfSiblingNote,
 } from 'schaufenster/model.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
+import { karten, panes as buildPanes } from 'schaufenster/karte.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
 import { mountAnsicht } from 'schaufenster/ansicht.js';
 
@@ -47,7 +47,8 @@ class Street {
         /** Die Startperson beim Aufruf (der angemeldete Benutzer); `start` wechselt mit restartFrom(). */
         this.home = opts.start;
         this.onOpenPerson = opts.onOpenPerson ?? (() => {});
-        this.silhouettes = opts.silhouettes ?? {};
+        /** Karten und Scheiben (karte.js) mit den Silhouetten und dem Klick auf eine Person. */
+        this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson });
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
         this.state = new StreetState();
@@ -354,7 +355,7 @@ class Street {
             el('header', { class: 'schild' },
                 el('span', { class: 'schild-name' }, card.relation === 'du' ? 'Hier beginnt dein Weg' : 'Hier beginnt der Weg'),
                 el('span', { class: 'schild-gen' }, card.xref === this.home.xref ? 'Heute' : 'Neuer Ausgangspunkt')),
-            el('div', { class: 'paar paar-allein' }, this.card(card)),
+            el('div', { class: 'paar paar-allein' }, this.karten.card(card)),
         );
 
         return el('section', { class: 'station station-start', 'data-index': '-1' },
@@ -382,7 +383,7 @@ class Street {
         const side = this.state.sides[index];
 
         const shopName = surname(data.father) || surname(data.mother);
-        const panes = this.panes(data);
+        const panes = buildPanes(data);
         const paneHost = el('div', { class: 'scheibe' });
         const frame = el('article', { class: 'fenster', 'aria-label': `${generationLabel(index + 1)}${shopName ? ` – Familie ${shopName}` : ''}` },
             el('header', { class: 'schild' },
@@ -395,7 +396,7 @@ class Street {
         const counter = el('span', { class: 'scheiben-zahl' });
         const showPane = (next) => {
             current = (next + panes.length) % panes.length;
-            paneHost.replaceChildren(this.paneNode(panes[current]));
+            paneHost.replaceChildren(this.karten.paneNode(panes[current]));
             counter.textContent = `${current + 1}/${panes.length}`;
             paneHost.classList.remove('wechsel');
             if (!reducedMotion()) {
@@ -446,30 +447,6 @@ class Street {
         );
     }
 
-    /** Scheiben eines Fensters: zuerst das Elternpaar, dann weitere Ehen von Vater und Mutter. */
-    panes(data) {
-        const panes = [{ left: data.father, right: data.mother, marriage: data.marriage, caption: '' }];
-        for (const other of data.fatherOtherMarriages ?? []) {
-            panes.push({ left: data.father, right: other.spouse, marriage: other.marriage, caption: `Weitere Ehe von ${firstName(data.father) || 'ihm'}` });
-        }
-        for (const other of data.motherOtherMarriages ?? []) {
-            panes.push({ left: other.spouse, right: data.mother, marriage: other.marriage, caption: `Weitere Ehe von ${firstName(data.mother) || 'ihr'}` });
-        }
-
-        return panes;
-    }
-
-    paneNode(pane) {
-        return el('div', { class: 'scheibe-inhalt' },
-            pane.caption ? el('p', { class: 'scheibe-titel' }, pane.caption) : null,
-            el('div', { class: 'paar' },
-                this.card(pane.left, 'M'),
-                el('span', { class: 'ehe-zeichen', 'aria-hidden': 'true' }, '⚭'),
-                this.card(pane.right, 'F')),
-            el('p', { class: 'heirat' }, eventLine('⚭', pane.marriage) || (pane.caption ? '' : ' ')),
-        );
-    }
-
     /** Seitengasse: Geschwister des Kindes dieser Station, nach unten aufklappbar. */
     alley(siblings, child) {
         if (siblings.length === 0) {
@@ -478,7 +455,7 @@ class Street {
         const childName = firstName(child);
         const list = el('ul', { class: 'gasse-liste' });
         for (const sibling of siblings) {
-            list.append(el('li', {}, this.card(sibling, 'U', { small: true, note: halfSiblingNote(sibling, childName) })));
+            list.append(el('li', {}, this.karten.card(sibling, 'U', { small: true, note: halfSiblingNote(sibling, childName) })));
         }
         const body = el('div', { class: 'gasse-koerper', id: `gasse-${Math.random().toString(36).slice(2)}` },
             el('div', { class: 'gasse-innen' },
@@ -501,60 +478,13 @@ class Street {
         return el('div', { class: 'gasse' }, button, body);
     }
 
-    /**
-     * Personenkarte. Sichtbar: Knopf mit Bild/Silhouette, Name, Lebensdaten, Verwandtschaft, Zeichen der direkten Linie.
-     * Verborgen: neutrale Karte „nicht sichtbar“ ohne Daten. Fehlend: „unbekannt“.
-     */
-    card(card, fallbackSex = 'U', { small = false, note = '' } = {}) {
-        const size = small ? ' karte-klein' : '';
-        if (!card || card.visible === false) {
-            const label = card ? 'nicht sichtbar' : 'unbekannt';
-
-            return el('div', { class: `karte karte-leer${size}` },
-                el('span', { class: 'bild' }, el('img', { src: this.silhouettes.U ?? '', alt: '' })),
-                el('span', { class: 'karte-text' }, el('span', { class: 'name' }, label)));
-        }
-
-        const sex = card.sex ?? fallbackSex;
-        const image = el('img', {
-            src: card.image?.thumb ?? this.silhouettes[sex] ?? this.silhouettes.U ?? '',
-            alt: card.image ? `Foto: ${card.name ?? ''}` : '',
-            loading: 'lazy',
-            decoding: 'async',
-        });
-        if (card.image) {
-            image.addEventListener('error', () => {
-                image.src = this.silhouettes[sex] ?? this.silhouettes.U ?? '';
-                image.alt = '';
-            }, { once: true });
-        }
-
-        const relation = card.relation === 'du' ? 'das bist du' : card.relation;
-
-        return el('button', {
-            type: 'button',
-            class: `karte${size}${card.directLine ? ' direkt' : ''}${card.image ? ' mit-foto' : ''}`,
-            'data-xref': card.xref,
-            onclick: (event) => this.onOpenPerson(card.xref, event.currentTarget),
-        },
-        el('span', { class: 'bild' }, image),
-        el('span', { class: 'karte-text' },
-            el('span', { class: 'name' }, card.name ?? 'Name nicht sichtbar'),
-            el('span', { class: 'lebensdaten' },
-                el('span', {}, eventLine('*', card.birth)),
-                el('span', {}, eventLine('†', card.death))),
-            relation ? el('span', { class: 'beziehung' }, relation) : null,
-            note ? el('span', { class: 'halb' }, note) : null,
-            card.directLine ? el('span', { class: 'direkt-zeichen' }, '◆ direkte Linie') : null));
-    }
-
     hiddenStation(index) {
         return el('section', { class: 'station station-ende', 'data-index': index },
             el('article', { class: 'fenster fenster-verborgen' },
                 el('header', { class: 'schild' },
                     el('span', { class: 'schild-name' }, 'nicht sichtbar'),
                     el('span', { class: 'schild-gen' }, generationLabel(index + 1))),
-                el('div', { class: 'paar paar-allein' }, this.card({ visible: false })),
+                el('div', { class: 'paar paar-allein' }, this.karten.card({ visible: false })),
                 el('p', { class: 'fenster-hinweis' }, 'Diese Vorfahren sind für dein Konto nicht sichtbar. Hier endet der Weg.')));
     }
 

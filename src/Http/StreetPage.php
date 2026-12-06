@@ -39,6 +39,7 @@ class StreetPage implements RequestHandlerInterface
         'import_map' => [
             'schaufenster/dom.js'    => 'js/dom.js',
             'schaufenster/model.js'  => 'js/model.js',
+            'schaufenster/karte.js'  => 'js/karte.js',
             'schaufenster/street.js' => 'js/street.js',
             'schaufenster/life.js'   => 'js/life.js',
             'schaufenster/map.js'    => 'js/map.js',
