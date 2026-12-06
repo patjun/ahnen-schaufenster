@@ -10,6 +10,10 @@
 // `scroll-snap-type` rastet der Browser beim erzwungenen Layout (Messen) schon selbst nach – ein `+=` würde doppelt
 // verschieben.
 //
+// Damit die Bahn überhaupt so weit scrollen kann, hält auffuellen() rechts gerade so viel Platz frei, dass das
+// Startfenster an den linken Rand passt (CSS-Variable --nachkommen-rest an der Bahn, fließt in padding-right).
+// Neu berechnet bei jeder Korrektur und wenn sich Inhalt oder Breite der Bahn ändern; 0, sobald rechts genug steht.
+//
 // Alles aus der API wird per textContent bzw. Attribut gesetzt, nie als HTML (el() aus dom.js).
 
 import { DescendantState, firstName, surname } from 'schaufenster/model.js';
@@ -53,6 +57,8 @@ class Nachkommen {
         this.breite = 0;
         /** scrollLeft der Bahn vor der nächsten Breitenänderung (aus dem Scroll-Ereignis bzw. vor jedem Einfügen). */
         this.stand = 0;
+        /** Aktuelle Auffüllung rechts an der Bahn in px (--nachkommen-rest). */
+        this.rest = 0;
         this.onFamilie = () => {};
         this.observer = null;
     }
@@ -72,6 +78,29 @@ class Nachkommen {
         this.observer?.disconnect();
         this.observer = new ResizeObserver(() => this.korrigieren());
         this.observer.observe(this.element);
+
+        // Inhalt rechts (Stationen kommen, gehen, wachsen) oder Breite der Bahn ändert sich: Auffüllung nachführen.
+        const bahnGroesse = new ResizeObserver(() => this.auffuellen());
+        bahnGroesse.observe(lane);
+        for (const child of lane.children) {
+            bahnGroesse.observe(child);
+        }
+        new MutationObserver((records) => {
+            for (const record of records) {
+                for (const node of record.addedNodes) {
+                    if (node.nodeType === Node.ELEMENT_NODE) {
+                        bahnGroesse.observe(node);
+                    }
+                }
+                for (const node of record.removedNodes) {
+                    if (node.nodeType === Node.ELEMENT_NODE) {
+                        bahnGroesse.unobserve(node);
+                    }
+                }
+            }
+            this.auffuellen();
+        }).observe(lane, { childList: true });
+        this.auffuellen();
     }
 
     /** Neue Startperson: alle Fenster verwerfen und die Familie von `card` laden (verborgen → keine linke Seite). */
@@ -380,9 +409,40 @@ class Nachkommen {
         const breite = this.messen();
         const differenz = breite - this.breite;
         this.breite = breite;
+        // Erst Platz schaffen, dann scrollen – sonst klemmt der Browser scrollLeft auf das alte Maximum.
+        this.auffuellen();
         if (differenz !== 0) {
             this.lane.scrollLeft = this.stand + differenz;
             this.stand = this.lane.scrollLeft;
+        }
+    }
+
+    /**
+     * Auffüllung rechts: so viel, dass die Bahn mindestens bis zum Startfenster (= Breite des Behälters) scrollen
+     * kann (scrollWidth ≥ Behälter + clientWidth), und nicht mehr. scrollWidth taugt dafür nicht, solange der Inhalt
+     * schmaler als die Bahn ist (dann ist scrollWidth = clientWidth); deshalb wird das rechte Ende des Inhalts am
+     * letzten Kind gemessen – ohne dessen Einblend-Verschiebung (.kommt, translateX).
+     */
+    auffuellen() {
+        const lane = this.lane;
+        const last = lane?.lastElementChild;
+        if (!last) {
+            return;
+        }
+        const style = getComputedStyle(lane);
+        const verschiebung = new DOMMatrixReadOnly(getComputedStyle(last).transform === 'none' ? undefined : getComputedStyle(last).transform).m41;
+        const ende = last.getBoundingClientRect().right - verschiebung - lane.getBoundingClientRect().left - lane.clientLeft
+            + lane.scrollLeft + parseFloat(style.paddingRight) - this.rest;
+        // Ohne Familie (Breite 0) reicht jede Bahn: scrollWidth ist nie kleiner als clientWidth.
+        const rest = this.breite > 0 ? Math.max(0, Math.ceil(this.breite + lane.clientWidth - ende)) : 0;
+        if (rest === this.rest) {
+            return;
+        }
+        this.rest = rest;
+        if (rest > 0) {
+            lane.style.setProperty('--nachkommen-rest', `${rest}px`);
+        } else {
+            lane.style.removeProperty('--nachkommen-rest');
         }
     }
 
