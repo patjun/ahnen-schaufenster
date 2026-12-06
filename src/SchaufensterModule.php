@@ -10,6 +10,7 @@ use Fisharebest\Webtrees\Module\ModuleCustomTrait;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\View;
 use Jungbluth\AhnenSchaufenster\Http\AnsichtApi;
+use Jungbluth\AhnenSchaufenster\Http\FamilyApi;
 use Jungbluth\AhnenSchaufenster\Http\LifeApi;
 use Jungbluth\AhnenSchaufenster\Http\LoginAction;
 use Jungbluth\AhnenSchaufenster\Http\LoginPage;
@@ -88,6 +89,9 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
             ->defaults(['tree' => self::TREE_NAME]);
         // JSON für das Nachladen der Stationen; gleiches Muster (fester Pfad), damit anonyme Anfragen 401 bekommen.
         $routes->get(StationApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/station/{xref}', StationApi::class)
+            ->defaults(['tree' => self::TREE_NAME]);
+        // Ehefamilien einer Person (linke Seite der Straße, „Deine Familie“), gleiches Muster.
+        $routes->get(FamilyApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/familie/{xref}', FamilyApi::class)
             ->defaults(['tree' => self::TREE_NAME]);
         // Lebensweg einer Person (Diaschau + Karte), gleiches Muster.
         $routes->get(LifeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/leben/{xref}', LifeApi::class)

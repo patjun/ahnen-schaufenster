@@ -43,3 +43,14 @@ DATEINAMEN_PERSON=I10       # Person mit Medien, deren Titel ein Dateiname ist
 DATEINAMEN_MUSTER="_"       # Teil dieses Dateinamens
 FOTO_PERSON=I11             # Vater des Vaters: hat ein Bild vom Typ Foto/Gemälde direkt an der Person
 SCAN_PERSON=I12             # Mutter: hat nur Bilder anderer Typen oder ohne Typ (Scans) -> Silhouette
+
+# Deine Familie (test-familie.sh): ICH hat genau eine Ehefamilie mit PARTNERIN und mindestens einem Kind
+PARTNERIN_RELATION="deine Ehefrau"  # Beziehungsname der PARTNERIN aus Sicht von ICH („deine Ehefrau“ / „dein Ehemann“)
+KIND=I13                    # ein Kind aus dieser Ehe
+KIND_RELATION="deine Tochter" # Beziehungsname des Kindes („deine Tochter“ / „dein Sohn“)
+KIND_HAT_FAMILIE=false      # hat das Kind selbst eine zählende Ehefamilie? (true/false)
+# Optional (Prüfpunkt wird übersprungen, wenn leer):
+#VERBORGEN_KARTE_PERSON=I14 # Person, die test-pfad sieht und in deren Familie ein Partner/Kind für test-pfad verborgen ist
+#PEDI_ELTERNTEIL=I15        # Elternteil, dessen Familie ein adoptiertes/Pflegekind enthält
+#PEDI_KIND=I16              # dieses Kind
+#PEDI_VERMERK="adoptiert"   # erwarteter Vermerk (adoptiert / Pflegekind / gesiegelt / Milchkind)

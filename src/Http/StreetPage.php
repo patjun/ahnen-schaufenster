@@ -117,6 +117,7 @@ class StreetPage implements RequestHandlerInterface
             'hinweis'     => $hinweis,
             'card'        => $card,
             'api'         => route(StationApi::class, ['xref' => self::XREF_PLACEHOLDER]),
+            'familie'     => route(FamilyApi::class, ['xref' => self::XREF_PLACEHOLDER]),
             'leben'       => route(LifeApi::class, ['xref' => self::XREF_PLACEHOLDER]),
             'leaflet'     => [
                 'js'  => $this->module->assetUrl('vendor/leaflet/leaflet.js'),
