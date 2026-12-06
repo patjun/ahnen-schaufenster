@@ -12,6 +12,7 @@ use Jungbluth\AhnenSchaufenster\SchaufensterModule;
 use Psr\Http\Message\ResponseInterface;
 
 use function csrf_token;
+use function route;
 use function view;
 
 /**
@@ -54,6 +55,12 @@ trait PageResponseTrait
             'kontrast'   => $ansicht['kontrast'],
             'schrift'    => $ansicht['schrift'],
             'csrf'       => Auth::check() ? csrf_token() : '',
+            // Ansicht-Menü (Schablone + Skript) nur für Angemeldete; die Anmeldeseite bekommt es erst in 0.2.1.
+            'menue'      => Auth::check() ? view(SchaufensterModule::VIEW_NAMESPACE . '::ansicht-menue', [
+                'api'       => route(AnsichtApi::class, ['tree' => SchaufensterModule::TREE_NAME]),
+                'anmeldung' => route(LoginPage::class, ['abgelaufen' => '1']),
+            ]) : '',
+            'ansicht_url' => $module->assetUrl('js/ansicht.js'),
             'css_urls'   => $css_urls,
             'import_map' => $import_map,
             'script_url' => isset($assets['script']) ? $module->assetUrl($assets['script']) : '',

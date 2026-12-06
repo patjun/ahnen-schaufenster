@@ -7,7 +7,8 @@
 // Läuft gegen die lokale webtrees-Kopie (BASE_URL, Standard https://privat__webtrees.test) mit dem Testkonto aus
 // tests/smoke/setup-testkonten.sh (KONTO/PASSWORT). Erfasst werden nur Darstellungseigenschaften, keine Texte, damit
 // keine Baumdaten in den Dateien landen müssen; die Ordner gehören trotzdem nicht ins Repository (.gitignore).
-// `erlaubt.json` listet bewusst geänderte Werte: [{"seite": "...", "schluessel": "...", "eigenschaft": "..."}].
+// `erlaubt.json` listet bewusst geänderte Werte: [{"seite": "...", "schluessel": "...", "eigenschaft": "..."}];
+// neue oder entfallene Elemente mit "eigenschaft": "(Element)".
 import { chromium } from 'playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -144,7 +145,7 @@ export function abweichungen(basis, neu, erlaubt = []) {
         if (basis[seite]?.html !== neu[seite]?.html) liste.push({ seite, schluessel: 'html', eigenschaft: 'font-size', vorher: basis[seite]?.html, nachher: neu[seite]?.html });
         for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
             if (!(key in a) || !(key in b)) {
-                liste.push({ seite, schluessel: key, eigenschaft: '(Element)', vorher: key in a ? 'da' : 'fehlt', nachher: key in b ? 'da' : 'fehlt' });
+                if (!frei.has(`${seite}|${key}|(Element)`)) liste.push({ seite, schluessel: key, eigenschaft: '(Element)', vorher: key in a ? 'da' : 'fehlt', nachher: key in b ? 'da' : 'fehlt' });
                 continue;
             }
             for (const p of new Set([...Object.keys(a[key]), ...Object.keys(b[key])])) {

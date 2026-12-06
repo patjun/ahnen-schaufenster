@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+use Jungbluth\AhnenSchaufenster\Service\Ansicht;
+
+/**
+ * Schablone des Ansicht-Menüs. ansicht.js klont sie für jede Stelle (Kopfzeile, Lebensweg-Leiste, Hinweisseiten) und
+ * ersetzt §§ durch ein Kürzel je Kopie, damit id, name und for eindeutig bleiben.
+ *
+ * @var string $api        Speicher-Route (POST)
+ * @var string $anmeldung  Anmeldeseite mit ?abgelaufen=1
+ */
+?>
+<template id="ansicht-menue" data-api="<?= e($api) ?>" data-anmeldung="<?= e($anmeldung) ?>">
+    <div class="ansicht">
+        <button type="button" class="ansicht-knopf" aria-expanded="false" aria-controls="ansicht-panel-§§">Ansicht</button>
+        <div class="ansicht-panel" id="ansicht-panel-§§" role="group" aria-label="Ansicht" hidden>
+            <p class="ansicht-schalter">
+                <input type="checkbox" role="switch" id="ansicht-kontrast-§§">
+                <label for="ansicht-kontrast-§§">Hoher Kontrast</label>
+            </p>
+            <fieldset class="ansicht-schrift">
+                <legend>Schriftgröße</legend>
+                <?php foreach (Ansicht::SCHRIFT as $wert => $name) : ?>
+                    <label><input type="radio" name="ansicht-schrift-§§" value="<?= e((string) $wert) ?>"> <?= e($name) ?> <span class="ansicht-prozent">(<?= e((string) $wert) ?> %)</span></label>
+                <?php endforeach ?>
+            </fieldset>
+            <p class="ansicht-meldung" role="status" hidden></p>
+        </div>
+    </div>
+</template>

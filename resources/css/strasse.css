@@ -105,9 +105,14 @@ body.schaufenster:has(#strasse.strasse) {
 
 .kopf-rechts {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: .4rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: .4rem .5rem;
+}
+
+.kopf-rechts .richtung {
+    flex-basis: 100%;
 }
 
 .richtung {
@@ -140,15 +145,15 @@ body.schaufenster:has(#strasse.strasse) {
 
 /* ── Große Schrift (150 % und 200 %) ───────────────────────────────────── */
 
-/* Kopfzeile: „Ansicht“ und „Abmelden“ als eigene, rechtsbündige Zeile über dem Wegweiser statt absolut daneben. */
-:root:is([data-schrift="150"], [data-schrift="200"]) .kopf {
+/* Kopfzeile schmal und ab 150 %: „Ansicht“ und „Abmelden“ als eigene, rechtsbündige Zeile über dem Wegweiser. */
+:is(:root[data-schmal], :root[data-schrift="150"], :root[data-schrift="200"]) .kopf {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     padding-right: 1rem;
 }
 
-:root:is([data-schrift="150"], [data-schrift="200"]) .kopf-rechts {
+:is(:root[data-schmal], :root[data-schrift="150"], :root[data-schrift="200"]) .kopf-rechts {
     position: static;
     order: -1;
     display: flex;
@@ -831,7 +836,8 @@ button.karte:hover .bild {
     transform: translateY(-50%);
 }
 
-:where(:root[data-schmal]) .kopf-rechts form.abmelden button {
+:where(:root[data-schmal]) .kopf-rechts form.abmelden button,
+:where(:root[data-schmal]) .kopf-rechts .ansicht button.ansicht-knopf {
     min-height: 32px;
     padding: .15rem .5rem;
     font-size: .72rem;

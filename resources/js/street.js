@@ -16,6 +16,7 @@ import {
 } from 'schaufenster/model.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
+import { mountAnsicht } from 'schaufenster/ansicht.js';
 
 const SIDES = {
     father: { arrow: '↗', line: 'Vaterlinie', missing: 'Vater unbekannt' },
@@ -67,11 +68,14 @@ class Street {
             el('p', { class: 'wegweiser', 'aria-live': 'polite' },
                 el('span', { class: 'wegweiser-label' }, this.home.relation === 'du' ? 'Dein Weg' : 'Der Weg'),
                 this.signpostText),
-            el('div', { class: 'kopf-rechts' },
+            this.headerRight = el('div', { class: 'kopf-rechts' },
                 this.logoutUrl ? logoutForm(this.logoutUrl, this.loginUrl) : null,
                 el('p', { class: 'richtung', 'aria-hidden': 'true' },
                     el('span', {}, 'Heute'), el('span', { class: 'richtung-linie' }), el('span', {}, 'Vergangenheit'))),
         );
+
+        // Ansicht-Menü vor „Abmelden“.
+        mountAnsicht(this.headerRight, this.headerRight.firstChild);
 
         this.lane = el('main', { class: 'bahn', tabindex: '0', 'aria-label': 'Straße der Vorfahren, nach rechts in die Vergangenheit' });
         this.root.append(header, this.lane,

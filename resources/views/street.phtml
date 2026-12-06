@@ -36,9 +36,11 @@ $json = static fn (mixed $value): string => json_encode($value, JSON_UNESCAPED_U
         <main class="hinweisseite">
             <h1>Ahnen-Schaufenster</h1>
             <p class="meldung"><?= e($hinweis) ?></p>
-            <form class="abmelden" method="post" action="<?= e($abmelden) ?>" data-login="<?= e($login) ?>">
-                <button type="submit">Abmelden</button>
-            </form>
+            <div class="hinweis-knoepfe" data-ansicht-platz>
+                <form class="abmelden" method="post" action="<?= e($abmelden) ?>" data-login="<?= e($login) ?>">
+                    <button type="submit">Abmelden</button>
+                </form>
+            </div>
         </main>
     <?php else : ?>
         <noscript><p class="meldung">Das Schaufenster braucht JavaScript.</p></noscript>

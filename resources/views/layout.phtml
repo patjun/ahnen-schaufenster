@@ -10,6 +10,8 @@ declare(strict_types=1);
  * @var string               $kontrast    Kontowert 'an'/'aus' ('' = keiner, Kopf-Skript nimmt den Browserwert)
  * @var string               $schrift     Kontowert '100'…'200' ('' = keiner)
  * @var string               $csrf        CSRF-Token für die Speicher-Route ('' = nicht angemeldet)
+ * @var string               $menue       Schablone des Ansicht-Menüs ('' = keins)
+ * @var string               $ansicht_url ansicht.js (nur mit Menü geladen)
  * @var list<string>         $css_urls
  * @var array<string,string> $import_map  Modulname → URL (leer = keine Import-Map)
  * @var string               $script_url  Einstiegsskript als ES-Modul ('' = keins)
@@ -31,11 +33,15 @@ declare(strict_types=1);
     <?php if ($import_map !== []) : ?>
         <script type="importmap"><?= json_encode(['imports' => $import_map], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
     <?php endif ?>
+    <?php if ($menue !== '') : ?>
+        <script type="module" src="<?= e($ansicht_url) ?>"></script>
+    <?php endif ?>
     <?php if ($script_url !== '') : ?>
         <script type="module" src="<?= e($script_url) ?>"></script>
     <?php endif ?>
 </head>
 <body class="schaufenster">
+<?= $menue ?>
 <?= $content ?>
 </body>
 </html>

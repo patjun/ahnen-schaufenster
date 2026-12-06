@@ -292,6 +292,125 @@ form.abmelden button:disabled {
     margin-bottom: 1.5rem;
 }
 
+/* Ansicht-Menü (Kontrast, Schriftgröße): Knopf wie „Abmelden“, Menü klappt rechtsbündig darunter auf. */
+.ansicht {
+    position: relative;
+    display: inline-block;
+    pointer-events: auto;
+}
+
+/* .ansicht davor: schlägt die Knopf-Grundregeln .strasse button / .leben button (sonst große Schrift, helle Farbe). */
+.ansicht button.ansicht-knopf {
+    min-height: 2.25rem;
+    padding: .2rem .8rem;
+    border: 1px solid var(--gedaempft);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--gedaempft);
+    font: inherit;
+    font-size: .8rem;
+    font-style: normal;
+    letter-spacing: .06em;
+    cursor: pointer;
+}
+
+.ansicht button.ansicht-knopf:hover,
+.ansicht button.ansicht-knopf[aria-expanded="true"],
+.ansicht button.ansicht-knopf:focus-visible {
+    border-color: var(--gold);
+    color: var(--gold-hell);
+}
+
+.ansicht-panel {
+    position: absolute;
+    top: calc(100% + .4rem);
+    right: 0;
+    z-index: 60;
+    width: max-content;
+    min-width: 14rem;
+    max-width: calc(100vw - 2rem);
+    max-height: var(--menue-max-h, 70vh);
+    overflow-y: auto;
+    padding: .8rem 1rem;
+    border: 1px solid var(--rand-knopf);
+    border-radius: 4px;
+    background: var(--grund);
+    box-shadow: 0 10px 30px rgba(var(--schatten-rgb), .5);
+    color: var(--text);
+    font-size: 1rem;
+    font-style: normal;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+}
+
+.ansicht-panel[hidden] {
+    display: none;
+}
+
+.ansicht-schalter {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin: 0 0 .8rem;
+}
+
+.ansicht-schrift {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ansicht-schrift legend {
+    margin-bottom: .3rem;
+    padding: 0;
+    color: var(--gedaempft);
+    font-size: .85rem;
+}
+
+.ansicht-schrift label,
+.ansicht-schalter label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.25rem;
+    cursor: pointer;
+}
+
+.ansicht-prozent {
+    color: var(--gedaempft);
+    font-size: .85rem;
+}
+
+.ansicht input {
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin: 0;
+    accent-color: var(--gold-hell);
+}
+
+.ansicht :focus-visible {
+    outline: 2px solid var(--gold-hell);
+    outline-offset: 2px;
+}
+
+.ansicht-meldung {
+    margin: .8rem 0 0;
+    font-size: .9rem;
+    white-space: normal;
+}
+
+.ansicht-meldung a {
+    color: var(--gold-hell);
+}
+
+.hinweis-knoepfe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
 /* Straße (Hülle) */
 #strasse {
     min-height: 100vh;
