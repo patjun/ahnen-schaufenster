@@ -53,4 +53,17 @@ assert_contains "$(html_tag "$(get "$STRASSE")")" 'data-kontrast="an"' "falscher
 echo "== Zurücksetzen =="
 assert_eq "$(speichern "$csrf" kontrast=aus schrift=100)" "204" "zurück auf aus/100"
 
+echo "== Abgelaufene Anmeldung: Hinweis auf der Anmeldeseite =="
+neue_sitzung
+speichern "falsch" kontrast=an >/dev/null
+body="$(get "${LOGIN}&abgelaufen=1")"
+assert_contains "$body" "Deine Anmeldung war abgelaufen." "?abgelaufen=1 zeigt die deutsche Meldung"
+assert_not_contains "$body" 'class="meldung"' "?abgelaufen=1 ersetzt die webtrees-Meldung"
+assert_not_contains "$(get "$LOGIN")" 'class="meldung"' "Meldung ist danach verbraucht"
+neue_sitzung
+speichern "falsch" kontrast=an >/dev/null
+body="$(get "$LOGIN")"
+assert_contains "$body" 'class="meldung"' "ohne Parameter: webtrees-Hinweis wie bisher"
+assert_not_contains "$body" "Deine Anmeldung war abgelaufen." "ohne Parameter keine eigene Meldung"
+
 smoke_ende
