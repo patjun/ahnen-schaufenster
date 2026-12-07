@@ -6,6 +6,32 @@ Funktionen; **PATCH** für Fehlerbehebungen.
 
 ## [Unveröffentlicht]
 
+## [0.3.0] – 2026-12-06
+
+„Deine Familie“: die Nachkommen links vom Startfenster.
+
+### Neu
+- **Deine Familie** links vom Startfenster: oben das Paar, darunter die Kinder. Mehrere Ehen erscheinen als weitere
+  Scheiben, Kinder ohne gemeinsamen Partner stehen für sich.
+- Unter einem Kind mit eigener Familie führt der Knopf „‹ Familie“ eine Generation weiter nach links; so geht es über
+  Enkel und Urenkel immer weiter. Ein anderes Kind zu wählen schließt den bisherigen Zweig.
+- Am Startfenster verweist „‹ Deine Familie“ nach links (bei anderen Startpersonen „‹ Familie“); er erscheint nur,
+  wenn es dort etwas zu sehen gibt.
+- Adoptiv- und Pflegekinder tragen einen Vermerk („adoptiert“, „Pflegekind“, „gesiegelt“, „Milchkind“).
+- Gilt für jede Startperson, auch nach „Von hier aus weiterbummeln“: Die Straße beginnt neu, und links steht die
+  Familie der neuen Startperson.
+- Hoher Kontrast, große Schrift und schmale Ansicht gelten auch auf der linken Seite; die Bedienung per Tastatur ist
+  dieselbe wie rechts.
+- Wer etwas links nicht sieht: Es gelten die Datenschutzregeln von webtrees (Lebende sind für Mitglieder sichtbar;
+  die Einstellung „Beschränken auf Personen in der Nähe“ am Konto kann sie einschränken). Verborgene Personen
+  erscheinen als „nicht sichtbar“, ohne Namen, Daten und Bild.
+- Verwandtschaftsnamen („deine Tochter“, „dein Enkel“) gibt es für Personen bis 16 Schritte Abstand; bei entfernten
+  Nachkommen eines sehr frühen Vorfahren zeigt das Fenster Name und Daten, aber keine Verwandtschaftsbezeichnung.
+
+### Geändert
+- Karten und Scheiben werden für beide Seiten gemeinsam gebaut (`resources/js/karte.js`); keine sichtbare Änderung
+  rechts.
+
 ## [0.2.0] – 2026-12-06
 
 Ansicht für schwächeres Sehen.
@@ -43,6 +69,7 @@ Erste Fassung.
 - Tastatur: Straße und Lebensweg vollständig per Tab, Enter, Pfeiltasten und Escape bedienbar; Dia-Punkte als eine Gruppe (ein Tab-Halt), Kartenpunkte benannt und per Enter wählbar.
 - Abmelden, „Passwort vergessen?“, deutsche Oberfläche unabhängig von der Kontosprache.
 
-[Unveröffentlicht]: https://github.com/patjun/ahnen-schaufenster/compare/v0.2.0...HEAD
+[Unveröffentlicht]: https://github.com/patjun/ahnen-schaufenster/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/patjun/ahnen-schaufenster/releases/tag/v0.1.0

@@ -1,0 +1,99 @@
+// Karten und Scheiben: die Personenkarte und der Inhalt eines Fensters (Elternpaar samt Hochzeitszeile),
+// gemeinsam genutzt von der Straße der Vorfahren (street.js) und der Familie links davon (descendants.js).
+//
+// Alles aus der API wird per textContent bzw. Attribut gesetzt, nie als HTML (el() aus dom.js).
+
+import { firstName, eventLine } from 'schaufenster/model.js';
+import { el } from 'schaufenster/dom.js';
+
+/**
+ * Scheiben eines Fensters: zuerst das Elternpaar, dann weitere Ehen von Vater und Mutter.
+ * Reine Funktion der Stationsdaten, braucht keinen Kontext.
+ *
+ * @param {{father?: object, mother?: object, marriage?: object, fatherOtherMarriages?: Array, motherOtherMarriages?: Array}} data
+ * @returns {{left: object, right: object, marriage: object, caption: string}[]}
+ */
+export function panes(data) {
+    const result = [{ left: data.father, right: data.mother, marriage: data.marriage, caption: '' }];
+    for (const other of data.fatherOtherMarriages ?? []) {
+        result.push({ left: data.father, right: other.spouse, marriage: other.marriage, caption: `Weitere Ehe von ${firstName(data.father) || 'ihm'}` });
+    }
+    for (const other of data.motherOtherMarriages ?? []) {
+        result.push({ left: other.spouse, right: data.mother, marriage: other.marriage, caption: `Weitere Ehe von ${firstName(data.mother) || 'ihr'}` });
+    }
+
+    return result;
+}
+
+/**
+ * Fabrik für die Bausteine, die Silhouetten und den Klick auf eine Karte brauchen.
+ *
+ * @param {{silhouettes?: {M?: string, F?: string, U?: string},
+ *          onOpenPerson?: (xref: string, trigger: HTMLElement) => void}} [context]
+ *        silhouettes: Bild-URLs für fehlende Fotos (nach Geschlecht M/F/U)
+ *        onOpenPerson: wird mit der XREF und dem angeklickten Knopf aufgerufen
+ * @returns {{card: (card: ?object, fallbackSex?: string, options?: {small?: boolean, note?: string}) => HTMLElement,
+ *            paneNode: (pane: {left: object, right: object, marriage: object, caption: string}) => HTMLElement}}
+ */
+export function karten({ silhouettes = {}, onOpenPerson = () => {} } = {}) {
+    /**
+     * Personenkarte. Sichtbar: Knopf mit Bild/Silhouette, Name, Lebensdaten, Verwandtschaft, Zeichen der direkten Linie.
+     * Verborgen: neutrale Karte „nicht sichtbar“ ohne Daten. Fehlend: „unbekannt“.
+     */
+    function card(card, fallbackSex = 'U', { small = false, note = '' } = {}) {
+        const size = small ? ' karte-klein' : '';
+        if (!card || card.visible === false) {
+            const label = card ? 'nicht sichtbar' : 'unbekannt';
+
+            return el('div', { class: `karte karte-leer${size}` },
+                el('span', { class: 'bild' }, el('img', { src: silhouettes.U ?? '', alt: '' })),
+                el('span', { class: 'karte-text' }, el('span', { class: 'name' }, label)));
+        }
+
+        const sex = card.sex ?? fallbackSex;
+        const image = el('img', {
+            src: card.image?.thumb ?? silhouettes[sex] ?? silhouettes.U ?? '',
+            alt: card.image ? `Foto: ${card.name ?? ''}` : '',
+            loading: 'lazy',
+            decoding: 'async',
+        });
+        if (card.image) {
+            image.addEventListener('error', () => {
+                image.src = silhouettes[sex] ?? silhouettes.U ?? '';
+                image.alt = '';
+            }, { once: true });
+        }
+
+        const relation = card.relation === 'du' ? 'das bist du' : card.relation;
+
+        return el('button', {
+            type: 'button',
+            class: `karte${size}${card.directLine ? ' direkt' : ''}${card.image ? ' mit-foto' : ''}`,
+            'data-xref': card.xref,
+            onclick: (event) => onOpenPerson(card.xref, event.currentTarget),
+        },
+        el('span', { class: 'bild' }, image),
+        el('span', { class: 'karte-text' },
+            el('span', { class: 'name' }, card.name ?? 'Name nicht sichtbar'),
+            el('span', { class: 'lebensdaten' },
+                el('span', {}, eventLine('*', card.birth)),
+                el('span', {}, eventLine('†', card.death))),
+            relation ? el('span', { class: 'beziehung' }, relation) : null,
+            note ? el('span', { class: 'halb' }, note) : null,
+            card.directLine ? el('span', { class: 'direkt-zeichen' }, '◆ direkte Linie') : null));
+    }
+
+    /** Inhalt einer Scheibe: Titel (nur bei weiteren Ehen), das Paar mit Ehezeichen und die Hochzeitszeile. */
+    function paneNode(pane) {
+        return el('div', { class: 'scheibe-inhalt' },
+            pane.caption ? el('p', { class: 'scheibe-titel' }, pane.caption) : null,
+            el('div', { class: 'paar' },
+                card(pane.left, 'M'),
+                el('span', { class: 'ehe-zeichen', 'aria-hidden': 'true' }, '⚭'),
+                card(pane.right, 'F')),
+            el('p', { class: 'heirat' }, eventLine('⚭', pane.marriage) || (pane.caption ? '' : ' ')),
+        );
+    }
+
+    return { card, paneNode };
+}

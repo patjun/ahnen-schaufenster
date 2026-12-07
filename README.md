@@ -45,6 +45,11 @@ Das Ausrollen entscheidet Patrick; dieses Repository berührt die Produktion nic
   webtrees-Oberfläche folgt weiterhin der Kontosprache.
 - Was jemand sieht, bestimmen die Datenschutzregeln von webtrees (Rolle, Beziehungs-Datenschutz, Lebende); verborgene
   Personen erscheinen als Fenster „nicht sichtbar“ ohne Namen, Daten und Bild.
+- **Datenschutz-Voraussetzung für „Deine Familie“** (seit 0.3.0): Die linke Seite zeigt nur, was webtrees dem Benutzer
+  zeigt. Damit Verwandte ihre Familie wirklich sehen, muss in den Baumeinstellungen (Datenschutz) „Lebende Personen
+  zeigen“ auf **Mitglieder** stehen (ebenso „Den Stammbaum zeigen“), und am Konto des Verwandten darf „Beschränken auf
+  Personen in der Nähe“ (Beziehungs-Datenschutz) nicht gesetzt sein. Sonst erscheinen die Lebenden links als „nicht
+  sichtbar“. Zu ändern ist dann die webtrees-Einstellung, nicht das Modul.
 - Die Testkonten (`test-…`, siehe unten) gibt es **nur lokal**; auf der Produktion werden sie nicht angelegt.
 
 ### Bilder im Fenster
@@ -99,11 +104,19 @@ Die Smoke-Tests prüfen gegen echte Baumdaten. Kennungen und Namen dafür stehen
 eingecheckt wird. Vorlage mit der Beschreibung jedes Werts: `tests/smoke/baum.beispiel.sh` nach `baum.sh` kopieren und
 mit Personen aus dem eigenen Baum füllen. Echte Namen gehören nie ins Repository.
 
+Für „Deine Familie“ (`test-familie.sh`, `familie.test.mjs`) braucht `baum.sh` zusätzlich: `PARTNERIN_RELATION` (Beziehungsname
+der Partnerin der Testperson, z. B. „deine Ehefrau“), `KIND`, `KIND_RELATION` (ein Kind aus dieser Ehe und sein
+Beziehungsname) und `KIND_HAT_FAMILIE` (`true`/`false`: hat dieses Kind selbst eine zählende Familie?). Optional, der
+jeweilige Prüfpunkt entfällt sonst: `VERBORGEN_KARTE_PERSON` (eine Person, in deren Familie für `test-pfad` jemand
+verborgen ist) sowie `PEDI_ELTERNTEIL`, `PEDI_KIND`, `PEDI_VERMERK` (adoptiertes oder Pflegekind mit erwartetem
+Vermerk). Die Bedeutung jedes Werts steht in `tests/smoke/baum.beispiel.sh`.
+
 ```bash
 tests/smoke/setup-testkonten.sh   # legt die Testkonten an (idempotent)
 tests/smoke/test-anmeldung.sh     # Anmeldung und Startperson
 tests/smoke/test-station.sh       # Station-Endpunkt, Verwandtschaft, verborgene Personen (braucht jq)
 tests/smoke/test-leben.sh         # Lebensweg-Endpunkt (Diaschau + Karte), verborgene Personen (braucht jq)
+tests/smoke/test-familie.sh       # Familien-Endpunkt: Partner und Kinder, Heirat, Beziehungsnamen, Konto ohne Person, verborgene Personen, Vermerk (braucht jq)
 tests/smoke/test-ansicht.sh       # Ansicht speichern (204/400/401, Umleitung bei falschem Token), Seitenkopf, ?abgelaufen=1
 source tests/smoke/lib.sh         # login, get, get_json, get_status, assert_eq
 ```
@@ -113,11 +126,18 @@ Testkonto `test-patrick` (`BASE_URL`, `KONTO`, `PASSWORT` überschreibbar):
 
 ```bash
 node --test tests/browser/ansicht.test.mjs   # Abläufe des Ansicht-Menüs; setzt das Konto am Ende auf aus/100 zurück
-npm run stil:aufnehmen                       # Stil-Schnappschuss nach tests/browser/ergebnis/
+node --test tests/browser/familie.test.mjs   # „Deine Familie“: linke Seite, Kante beim Laden/Wählen, Neustart, Kontrast/Schrift, Tastatur, Fehlerfälle (401/403/5xx)
+npm run stil:aufnehmen                       # Stil-Schnappschuss nach tests/browser/ergebnis/ (mit --ohne-nachkommen, siehe unten)
 npm run stil:vergleichen                     # vergleicht tests/browser/basis/ mit ergebnis/, Ausnahmen in erlaubt.json
+npm run stil:aufnehmen-voll                  # Schnappschuss mit linker Seite nach tests/browser/basis-familie/ (Basis für spätere Versionen)
 ```
 
-Die Schnappschuss-Ordner `tests/browser/basis/` und `tests/browser/ergebnis/` werden nicht eingecheckt.
+`familie.test.mjs` liest seine Testdaten zur Laufzeit aus `tests/smoke/baum.sh` (fehlt die Datei, werden die Tests mit
+Grund übersprungen) und schreibt die Ansicht nie ins Konto. Der Stil-Schnappschuss `stil:aufnehmen` läuft mit
+`--ohne-nachkommen`: Das blendet `div.nachkommen` (die linke Seite, die es in 0.2.0 nicht gab) aus, damit sich die
+rechte Seite weiter mit der 0.2.0-Basis vergleichen lässt; gewollte Abweichungen rechts stehen in `erlaubt.json`.
+
+Die Schnappschuss-Ordner `tests/browser/basis/`, `tests/browser/basis-familie/` und `tests/browser/ergebnis/` werden nicht eingecheckt.
 
 Testkonten (Passwort `schaufenster-test`): `test-patrick` (Mitglied, `ICH`),
 `test-ohne-person` (Mitglied, keine Person), `test-ohne-rolle` (keine Rolle, `ICH`),
@@ -144,6 +164,19 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   Medientitel, die wie Dateinamen aussehen, werden zu `""` (das Frontend zeigt dann „Foto“/„Dokument“).
   `route`: Punkte der eigenen Dias, gleiche aufeinanderfolgende Punkte einmal. Unbekannt oder verborgen:
   `{person:null, hidden:true}`. Nicht angemeldet: 401 `{error:"anmeldung"}`.
+- `GET /tree/tree1/schaufenster/api/familie/{xref}` → `{family: {person, families: [{family, spouse|null, marriage|null,
+  children: […]}]}|null}`: die linke Seite („Deine Familie“). `person` ist die Karte der Person `{xref}`; `families` sind
+  ihre Ehefamilien (`family` = Kennung der Familie), je Familie der Partner (`spouse`, `null` bei unbekanntem Partner),
+  die Heirat (`marriage` mit `date`, `place`, sonst `null`) und die Kinder. Jedes sichtbare Kind ist eine Personenkarte
+  mit `hasFamily` (zählt eine eigene Familie des Kindes? Dann bietet das Frontend „‹ Familie“ an) und bei
+  Adoptiv-/Pflegekindern mit `note` („adoptiert“, „Pflegekind“, „gesiegelt“, „Milchkind“; leibliche Kinder ohne `note`).
+  **Regel „Familie zählt“:** Eine Ehefamilie erscheint nur, wenn sie für den Benutzer sichtbar ist **und** einen
+  sichtbaren Partner oder mindestens ein sichtbares Kind hat; zählt keine Familie, ist `family` `null`. Verborgene
+  Personen (Partner oder Kinder) stehen als `{xref, visible:false}` da und zählen für die Regel nicht. Verwandtschaft
+  (`relation`, deutsch) und `directLine` beziehen sich wie bei `station` auf die mit dem Konto verknüpfte Person. Ein
+  unbekanntes oder verborgenes `{xref}` ergibt `{family:null, hidden:true}` (dieselbe Antwort, damit nichts über die
+  Existenz verraten wird); eine sichtbare Person ohne zählende Familie `{family:null}`. Nicht angemeldet: 401
+  `{error:"anmeldung"}`; angemeldet ohne Zugang zum Baum oder ohne sichtbare Startperson: 403 (wie bei `station`).
 - `POST /tree/tree1/schaufenster/api/ansicht` (Formularfelder `kontrast=an|aus`, `schrift=100|125|150|200`, `_csrf`)
   → 204 ohne Inhalt, speichert die genannten Werte am Konto. Ungültige oder fehlende Werte: 400, es wird nichts
   gespeichert. Nicht angemeldet: 401. Einen falschen CSRF-Token fängt webtrees vorher ab (Umleitung). Die erlaubten
@@ -160,6 +193,30 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   `dom.js` (`el()`, `reducedMotion()`, `narrowScreen()`), `model.js` (DOM-freie Logik, `npm test`).
   Die Asset-Route von webtrees trägt den Dateipfad als Query-Parameter, relative ES-Importe lösen dort nicht auf: Die
   Module importieren einander über die Import-Map der Seite (`schaufenster/*.js`), die `StreetPage` mit `assetUrl()` füllt.
+- Linke Seite „Deine Familie“ (seit 0.3.0): `resources/js/descendants.js` (`nachkommen({api, silhouettes, onOpenPerson, …})`
+  → `{element, neustart, verbinden, zeigen}`) baut den Behälter `div.nachkommen` als erstes Kind der Bahn: je Generation ein
+  Fenster (`section.familie`) mit dem Paar (eine Scheibe je Ehe) und den Kindern; unter einem Kind mit eigener Familie
+  steht der Zweig-Knopf `button.zweig` („‹ Familie“, `aria-pressed`, Klasse `gewaehlt`), der die Familie dieses Kindes als
+  nächstes Fenster weiter links lädt. Je Fenster ist höchstens ein Kind gewählt; eine andere Wahl verwirft den Zweig.
+  `karte.js` (`panes()`, `karten()`) liefert Personenkarte und Scheiben gemeinsam für beide Seiten (`street.js` und
+  `descendants.js`). `DescendantState` in `model.js` ist der DOM-freie Zustand (Antworten und Wahl je Fensterindex,
+  Zähler `epoch` gegen späte Antworten). Weil Inhalt links vom Startfenster die Bahn verschiebt, gibt es genau eine
+  **Scroll-Korrektur** (`korrigieren()`): Sie setzt `scrollLeft` auf den Stand vor der Änderung plus die Differenz der
+  Behälterbreite, synchron nach jedem Einfügen/Entfernen und aus einem `ResizeObserver` (Schriftstufe, schmale Ansicht).
+  Damit die Bahn so weit scrollen kann, hält die **Endpolsterung** `--nachkommen-rest` (CSS-Variable an der Bahn, fließt in
+  `padding-right`) rechts gerade so viel Platz frei, dass das Startfenster an den linken Rand passt. Ohne `opts.familie`
+  verhält sich `Street` wie in 0.2.0. Der Verweis „‹ Deine Familie“ (bei anderen Startpersonen „‹ Familie“) am
+  Startfenster erscheint erst, wenn die Familie der Startperson da ist, oder wenn ihr Laden scheitert (dann führt er zur
+  Fehlermeldung, ggf. mit „Nochmal versuchen“, die sonst außer Sicht links läge). Zugängliche Namen: der Verweis heißt
+  „Deine Familie zeigen“ bzw. „Familie von *Vorname* zeigen“ (ohne Vornamen „Familie zeigen“), der Zweig-Knopf „Familie von
+  *Vorname* zeigen“; mit linker Seite heißt der Pfeil ‹ „Nach links, Richtung Gegenwart und Familie“ (sonst „Zurück in die
+  Gegenwart“). `StreetPage` legt die Familien-API als
+  `data-familie` ab. Hoher Kontrast, Schriftstufen und die schmale Ansicht gelten über dieselben Farb-Tokens und `rem`-Größen
+  wie rechts.
+- Verwandtschaftsnamen (`Kinship`) werden nur bis **16 Schritte** (`Kinship::MAX_STEPS`) Abstand vom angemeldeten
+  Benutzer gesucht. Beginnt die Straße neu bei einem sehr frühen Vorfahren (z. B. zehn Generationen zurück), liegen viele
+  seiner Nachkommen weiter weg: Sie erscheinen mit Name und Daten, aber ohne Verwandtschaftsnamen (`relation` leer). Das
+  ist so entschieden (Eng-Review D9), die Grenze gilt rechts genauso.
 - Ansicht: `layout.phtml` setzt am `<html>` die Kontowerte `data-kontrast`/`data-schrift` und `data-csrf` (nur
   angemeldet) und lädt `resources/js/kopf.js` als klassisches Skript im Kopf: Es nimmt ohne Kontowert den
   Browserwert, leitet `data-kontrast-aktiv` und `data-schmal` (Fensterbreite ÷ Schriftfaktor ≤ 760 px) ab und setzt die

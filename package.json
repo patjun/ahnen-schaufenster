@@ -3,7 +3,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/js/*.test.mjs",
-    "stil:aufnehmen": "node tests/browser/stil-schnappschuss.mjs aufnehmen tests/browser/ergebnis",
+    "stil:aufnehmen": "node tests/browser/stil-schnappschuss.mjs aufnehmen tests/browser/ergebnis --ohne-nachkommen",
+    "stil:aufnehmen-voll": "node tests/browser/stil-schnappschuss.mjs aufnehmen tests/browser/basis-familie",
     "stil:vergleichen": "node tests/browser/stil-schnappschuss.mjs vergleichen tests/browser/basis tests/browser/ergebnis tests/browser/erlaubt.json"
   },
   "devDependencies": {

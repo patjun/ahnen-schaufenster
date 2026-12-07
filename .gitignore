@@ -7,3 +7,4 @@ tests/smoke/baum.sh
 .DS_Store
 tests/browser/basis/
 tests/browser/ergebnis/
+tests/browser/basis-familie/

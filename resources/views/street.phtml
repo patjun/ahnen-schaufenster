@@ -10,6 +10,7 @@ declare(strict_types=1);
  * @var string                    $hinweis      Meldung für den Besucher (leer = keine)
  * @var array<string,mixed>|null  $card         Karte der Startperson (PersonCard)
  * @var string                    $api          Station-API mit Platzhalter für die XREF
+ * @var string                    $familie      Familien-API (linke Seite) mit Platzhalter für die XREF
  * @var string                    $leben        Lebensweg-API mit Platzhalter für die XREF
  * @var array<string,string>      $leaflet      Leaflet-Assets (js, css), lädt map.js bei Bedarf
  * @var string                    $login        Schaufenster-Anmeldeseite
@@ -25,6 +26,7 @@ $json = static fn (mixed $value): string => json_encode($value, JSON_UNESCAPED_U
     <?php if ($card !== null) : ?>
      data-start-card="<?= e($json($card)) ?>"
      data-api="<?= e($api) ?>"
+     data-familie="<?= e($familie) ?>"
      data-leben="<?= e($leben) ?>"
      data-leaflet="<?= e($json($leaflet)) ?>"
      data-login="<?= e($login) ?>"

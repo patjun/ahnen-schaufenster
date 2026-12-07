@@ -11,10 +11,10 @@ import {
     surname,
     firstName,
     generationLabel,
-    eventLine,
     halfSiblingNote,
 } from 'schaufenster/model.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
+import { karten, panes as buildPanes } from 'schaufenster/karte.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
 import { mountAnsicht } from 'schaufenster/ansicht.js';
 
@@ -28,9 +28,11 @@ const SIDES = {
  *
  * @param {HTMLElement} root
  * @param {{apiBase: string, start: object, onOpenPerson: (xref: string) => void,
- *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
+ *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string,
+ *          familie?: {element: HTMLElement, neustart: (card: object) => void}}} opts
  *        apiBase: Station-API mit dem Platzhalter "XREF-PLATZHALTER" für die XREF des Kindes
  *        logoutUrl: Logout-Route von webtrees; dann trägt der Kopf „Abmelden“
+ *        familie: Baustein „Deine Familie“ (descendants.js) für die linke Seite; ohne ihn nur die Vorfahren
  */
 export function mountStreet(root, opts) {
     const street = new Street(root, opts);
@@ -47,9 +49,12 @@ class Street {
         /** Die Startperson beim Aufruf (der angemeldete Benutzer); `start` wechselt mit restartFrom(). */
         this.home = opts.start;
         this.onOpenPerson = opts.onOpenPerson ?? (() => {});
-        this.silhouettes = opts.silhouettes ?? {};
+        /** Karten und Scheiben (karte.js) mit den Silhouetten und dem Klick auf eine Person. */
+        this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson });
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
+        /** Linke Seite „Deine Familie“ (descendants.js) oder null. */
+        this.familie = opts.familie ?? null;
         this.state = new StreetState();
         /** Erhöht sich bei jeder Wahl; ältere Antworten werden verworfen. */
         this.epoch = 0;
@@ -77,9 +82,13 @@ class Street {
         // Ansicht-Menü vor „Abmelden“.
         mountAnsicht(this.headerRight, this.headerRight.firstChild);
 
-        this.lane = el('main', { class: 'bahn', tabindex: '0', 'aria-label': 'Straße der Vorfahren, nach rechts in die Vergangenheit' });
+        this.lane = el('main', {
+            class: 'bahn',
+            tabindex: '0',
+            'aria-label': this.familie ? 'Straße: links Nachkommen, rechts Vorfahren' : 'Straße der Vorfahren, nach rechts in die Vergangenheit',
+        });
         this.root.append(header, this.lane,
-            el('button', { type: 'button', class: 'blaettern zurueck', 'aria-label': 'Zurück in die Gegenwart', onclick: () => this.page(-1) }, '‹'),
+            el('button', { type: 'button', class: 'blaettern zurueck', 'aria-label': this.familie ? 'Nach links, Richtung Gegenwart und Familie' : 'Zurück in die Gegenwart', onclick: () => this.page(-1) }, '‹'),
             el('button', { type: 'button', class: 'blaettern vor', 'aria-label': 'Weiter in die Vergangenheit', onclick: () => this.page(1) }, '›'),
         );
 
@@ -95,7 +104,14 @@ class Street {
         this.lane.addEventListener('scroll', () => this.updateArrows(), { passive: true });
         window.addEventListener('resize', () => this.updateArrows());
 
-        this.lane.append(this.startStation());
+        const start = this.startStation();
+        this.lane.append(start);
+        if (this.familie) {
+            this.lane.prepend(this.familie.element);
+            this.familie.verbinden?.({ lane: this.lane, onFamilie: (vorhanden) => this.showFamilyLink(vorhanden) });
+            this.familie.neustart(this.start);
+            this.scrollToStart(start);
+        }
         this.continueAfter(-1);
         this.updateSignpost();
         this.updateArrows();
@@ -153,8 +169,14 @@ class Street {
         this.start = card;
         this.state = new StreetState();
         const first = this.startStation();
-        this.lane.replaceChildren(first);
-        this.lane.scrollTo({ left: 0 });
+        if (this.familie) {
+            this.lane.replaceChildren(this.familie.element, first);
+            this.familie.neustart(card);
+            this.scrollToStart(first);
+        } else {
+            this.lane.replaceChildren(first);
+            this.lane.scrollTo({ left: 0 });
+        }
         this.enter(first);
         this.continueAfter(-1);
         this.updateSignpost();
@@ -354,8 +376,21 @@ class Street {
             el('header', { class: 'schild' },
                 el('span', { class: 'schild-name' }, card.relation === 'du' ? 'Hier beginnt dein Weg' : 'Hier beginnt der Weg'),
                 el('span', { class: 'schild-gen' }, card.xref === this.home.xref ? 'Heute' : 'Neuer Ausgangspunkt')),
-            el('div', { class: 'paar paar-allein' }, this.card(card)),
+            el('div', { class: 'paar paar-allein' }, this.karten.card(card)),
         );
+        this.familyLink = null;
+        if (this.familie) {
+            // Verweis zur Familie links; sichtbar erst, wenn die Startperson eine Familie hat oder ihr Laden scheitert (showFamilyLink).
+            const own = card.relation === 'du';
+            this.familyLink = el('button', {
+                type: 'button',
+                class: 'familie-verweis',
+                hidden: true,
+                'aria-label': own ? 'Deine Familie zeigen' : (firstName(card) ? `Familie von ${firstName(card)} zeigen` : 'Familie zeigen'),
+                onclick: () => this.familie.zeigen?.(),
+            }, el('span', { class: 'verweis-pfeil', 'aria-hidden': 'true' }, '‹ '), own ? 'Deine Familie' : 'Familie');
+            frame.append(this.familyLink);
+        }
 
         return el('section', { class: 'station station-start', 'data-index': '-1' },
             el('div', { class: 'station-raster' },
@@ -382,7 +417,7 @@ class Street {
         const side = this.state.sides[index];
 
         const shopName = surname(data.father) || surname(data.mother);
-        const panes = this.panes(data);
+        const panes = buildPanes(data);
         const paneHost = el('div', { class: 'scheibe' });
         const frame = el('article', { class: 'fenster', 'aria-label': `${generationLabel(index + 1)}${shopName ? ` – Familie ${shopName}` : ''}` },
             el('header', { class: 'schild' },
@@ -395,7 +430,7 @@ class Street {
         const counter = el('span', { class: 'scheiben-zahl' });
         const showPane = (next) => {
             current = (next + panes.length) % panes.length;
-            paneHost.replaceChildren(this.paneNode(panes[current]));
+            paneHost.replaceChildren(this.karten.paneNode(panes[current]));
             counter.textContent = `${current + 1}/${panes.length}`;
             paneHost.classList.remove('wechsel');
             if (!reducedMotion()) {
@@ -446,30 +481,6 @@ class Street {
         );
     }
 
-    /** Scheiben eines Fensters: zuerst das Elternpaar, dann weitere Ehen von Vater und Mutter. */
-    panes(data) {
-        const panes = [{ left: data.father, right: data.mother, marriage: data.marriage, caption: '' }];
-        for (const other of data.fatherOtherMarriages ?? []) {
-            panes.push({ left: data.father, right: other.spouse, marriage: other.marriage, caption: `Weitere Ehe von ${firstName(data.father) || 'ihm'}` });
-        }
-        for (const other of data.motherOtherMarriages ?? []) {
-            panes.push({ left: other.spouse, right: data.mother, marriage: other.marriage, caption: `Weitere Ehe von ${firstName(data.mother) || 'ihr'}` });
-        }
-
-        return panes;
-    }
-
-    paneNode(pane) {
-        return el('div', { class: 'scheibe-inhalt' },
-            pane.caption ? el('p', { class: 'scheibe-titel' }, pane.caption) : null,
-            el('div', { class: 'paar' },
-                this.card(pane.left, 'M'),
-                el('span', { class: 'ehe-zeichen', 'aria-hidden': 'true' }, '⚭'),
-                this.card(pane.right, 'F')),
-            el('p', { class: 'heirat' }, eventLine('⚭', pane.marriage) || (pane.caption ? '' : ' ')),
-        );
-    }
-
     /** Seitengasse: Geschwister des Kindes dieser Station, nach unten aufklappbar. */
     alley(siblings, child) {
         if (siblings.length === 0) {
@@ -478,7 +489,7 @@ class Street {
         const childName = firstName(child);
         const list = el('ul', { class: 'gasse-liste' });
         for (const sibling of siblings) {
-            list.append(el('li', {}, this.card(sibling, 'U', { small: true, note: halfSiblingNote(sibling, childName) })));
+            list.append(el('li', {}, this.karten.card(sibling, 'U', { small: true, note: halfSiblingNote(sibling, childName) })));
         }
         const body = el('div', { class: 'gasse-koerper', id: `gasse-${Math.random().toString(36).slice(2)}` },
             el('div', { class: 'gasse-innen' },
@@ -501,60 +512,13 @@ class Street {
         return el('div', { class: 'gasse' }, button, body);
     }
 
-    /**
-     * Personenkarte. Sichtbar: Knopf mit Bild/Silhouette, Name, Lebensdaten, Verwandtschaft, Zeichen der direkten Linie.
-     * Verborgen: neutrale Karte „nicht sichtbar“ ohne Daten. Fehlend: „unbekannt“.
-     */
-    card(card, fallbackSex = 'U', { small = false, note = '' } = {}) {
-        const size = small ? ' karte-klein' : '';
-        if (!card || card.visible === false) {
-            const label = card ? 'nicht sichtbar' : 'unbekannt';
-
-            return el('div', { class: `karte karte-leer${size}` },
-                el('span', { class: 'bild' }, el('img', { src: this.silhouettes.U ?? '', alt: '' })),
-                el('span', { class: 'karte-text' }, el('span', { class: 'name' }, label)));
-        }
-
-        const sex = card.sex ?? fallbackSex;
-        const image = el('img', {
-            src: card.image?.thumb ?? this.silhouettes[sex] ?? this.silhouettes.U ?? '',
-            alt: card.image ? `Foto: ${card.name ?? ''}` : '',
-            loading: 'lazy',
-            decoding: 'async',
-        });
-        if (card.image) {
-            image.addEventListener('error', () => {
-                image.src = this.silhouettes[sex] ?? this.silhouettes.U ?? '';
-                image.alt = '';
-            }, { once: true });
-        }
-
-        const relation = card.relation === 'du' ? 'das bist du' : card.relation;
-
-        return el('button', {
-            type: 'button',
-            class: `karte${size}${card.directLine ? ' direkt' : ''}${card.image ? ' mit-foto' : ''}`,
-            'data-xref': card.xref,
-            onclick: (event) => this.onOpenPerson(card.xref, event.currentTarget),
-        },
-        el('span', { class: 'bild' }, image),
-        el('span', { class: 'karte-text' },
-            el('span', { class: 'name' }, card.name ?? 'Name nicht sichtbar'),
-            el('span', { class: 'lebensdaten' },
-                el('span', {}, eventLine('*', card.birth)),
-                el('span', {}, eventLine('†', card.death))),
-            relation ? el('span', { class: 'beziehung' }, relation) : null,
-            note ? el('span', { class: 'halb' }, note) : null,
-            card.directLine ? el('span', { class: 'direkt-zeichen' }, '◆ direkte Linie') : null));
-    }
-
     hiddenStation(index) {
         return el('section', { class: 'station station-ende', 'data-index': index },
             el('article', { class: 'fenster fenster-verborgen' },
                 el('header', { class: 'schild' },
                     el('span', { class: 'schild-name' }, 'nicht sichtbar'),
                     el('span', { class: 'schild-gen' }, generationLabel(index + 1))),
-                el('div', { class: 'paar paar-allein' }, this.card({ visible: false })),
+                el('div', { class: 'paar paar-allein' }, this.karten.card({ visible: false })),
                 el('p', { class: 'fenster-hinweis' }, 'Diese Vorfahren sind für dein Konto nicht sichtbar. Hier endet der Weg.')));
     }
 
@@ -613,7 +577,7 @@ class Street {
         if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
             return;
         }
-        const column = event.target.closest?.('.station');
+        const column = event.target.closest?.('.station, .familie');
         if (column && column.scrollHeight > column.clientHeight + 1) {
             const atTop = column.scrollTop <= 0;
             const atBottom = column.scrollTop + column.clientHeight >= column.scrollHeight - 1;
@@ -623,6 +587,18 @@ class Street {
         }
         event.preventDefault();
         this.lane.scrollLeft += event.deltaY;
+    }
+
+    /** Einstiegs-Offset: das Startfenster steht am linken Rand, die Familie liegt links außer Sicht. */
+    scrollToStart(start) {
+        this.lane.scrollLeft = start.getBoundingClientRect().left - this.lane.getBoundingClientRect().left
+            + this.lane.scrollLeft - parseFloat(getComputedStyle(this.lane).paddingLeft);
+    }
+
+    showFamilyLink(vorhanden) {
+        if (this.familyLink) {
+            this.familyLink.hidden = !vorhanden;
+        }
     }
 
     updateArrows() {

@@ -39,7 +39,9 @@ class StreetPage implements RequestHandlerInterface
         'import_map' => [
             'schaufenster/dom.js'    => 'js/dom.js',
             'schaufenster/model.js'  => 'js/model.js',
+            'schaufenster/karte.js'  => 'js/karte.js',
             'schaufenster/street.js' => 'js/street.js',
+            'schaufenster/descendants.js' => 'js/descendants.js',
             'schaufenster/life.js'   => 'js/life.js',
             'schaufenster/map.js'    => 'js/map.js',
             'schaufenster/abmelden.js' => 'js/abmelden.js',
@@ -116,6 +118,7 @@ class StreetPage implements RequestHandlerInterface
             'hinweis'     => $hinweis,
             'card'        => $card,
             'api'         => route(StationApi::class, ['xref' => self::XREF_PLACEHOLDER]),
+            'familie'     => route(FamilyApi::class, ['xref' => self::XREF_PLACEHOLDER]),
             'leben'       => route(LifeApi::class, ['xref' => self::XREF_PLACEHOLDER]),
             'leaflet'     => [
                 'js'  => $this->module->assetUrl('vendor/leaflet/leaflet.js'),
