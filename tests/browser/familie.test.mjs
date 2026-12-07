@@ -449,7 +449,7 @@ test('D8 (d) Partner im Familienfenster: „Von hier aus weiterbummeln“ ersche
         assert.equal(await page.locator('section.familie[data-index="0"] .karte-klein').first().getAttribute('data-xref'), KIND);
         assert.equal(await page.locator('.familie-verweis').isVisible(), true);
         nahe(await kante(page), einstieg, 1, 'Kante wie beim Einstieg');
-        assert.match(await page.locator('.familie-verweis').getAttribute('aria-label'), /^Zur Familie/);
+        assert.match(await page.locator('.familie-verweis').getAttribute('aria-label'), /^Familie( von .+)? zeigen$/);
     });
 });
 
@@ -464,7 +464,7 @@ test('Familienfenster liegt links vom Startfenster und zeigt Partner und Kind mi
     await lauf({}, async (page) => {
         const verweis = page.locator('.familie-verweis');
         assert.equal(await verweis.isVisible(), true, 'Verweis am Startfenster');
-        assert.equal(await verweis.getAttribute('aria-label'), 'Zu deiner Familie');
+        assert.equal(await verweis.getAttribute('aria-label'), 'Deine Familie zeigen');
         // Beim Einstieg liegt die Familie links außer Sicht (höchstens ein Streifen in der Polsterung der Bahn).
         await assertAusserSicht(page);
 
@@ -739,5 +739,198 @@ test('Tastatur: Verweis am Startfenster und Zweig-Knopf (synthetisch) per Tab er
         await page.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
         assert.equal(await page.locator(`button.zweig[data-xref="${xref}"]`).getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('section.familie[data-index="1"]').getAttribute('data-xref'), xref);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Fehlerzustände der linken Seite und Darstellung der Familie (synthetische Antworten der Familien-API)
+// ═════════════════════════════════════════════════════════════════════════════
+
+/** Die Anfrage nach der Familie von `xref` aus der URL der Route. */
+const familienXref = (route) => decodeURIComponent(route.request().url()).split('/api/familie/')[1];
+
+/**
+ * Antwortet auf die Familien-API der Startperson mit `antwort(anfrageNr, route)`: gibt sie nicht `true` zurück (hat also
+ * die Route nicht beantwortet), geht die Anfrage echt durch (route.continue). Andere Personen laufen immer echt. Gilt nur im Browser dieses Tests.
+ */
+async function familieAntworten(context, antwort) {
+    const state = { anfragen: 0 };
+    await context.route(istFamilie, async (route) => {
+        if (familienXref(route) !== ICH) {
+            await route.continue();
+
+            return;
+        }
+        state.anfragen += 1;
+        if (await antwort(state.anfragen, route) !== true) {
+            await route.continue();
+        }
+    });
+
+    return state;
+}
+
+// Value: protects=401 der Familien-API (Sitzung abgelaufen): links erscheint ein ruhiger Hinweis mit „Neu anmelden“, der
+//   zur Anmeldeseite führt, der Verweis am Startfenster erscheint und führt zur Meldung, die Vorfahren rechts laden weiter;
+//   fails_when=die 401-Antwort wird wie ein Netzfehler behandelt (Nochmal versuchen), bleibt stumm oder lässt den Verweis
+//   verbergen; why_new=401/403/5xx der linken Seite hat kein Test erreicht (nur die API-Status im Smoke-Test);
+//   seam=none; no_claim=echter Ablauf der Sitzung (Antwort wird im Browser des Tests ersetzt)
+test('Familien-API 401 (synthetisch): Hinweis „Deine Anmeldung ist abgelaufen“ mit „Neu anmelden“', { skip: SKIP }, async () => {
+    await lauf({
+        einrichten: (c) => familieAntworten(c, async (nr, route) => { await route.fulfill({ status: 401, json: { error: 'anmeldung' } }); return true; }),
+    }, async (page) => {
+        const meldung = page.locator('section.familie.familie-ende[data-index="0"]');
+        assert.equal(await meldung.count(), 1);
+        assert.equal(await meldung.locator('.endschild-text').textContent(), 'Deine Anmeldung ist abgelaufen.');
+        const knopf = meldung.locator('button');
+        assert.equal(await knopf.count(), 1);
+        assert.equal(await knopf.textContent(), 'Neu anmelden');
+        assert.equal(await page.locator('.familie-verweis').isVisible(), true, 'Verweis führt zur Meldung');
+        assert.ok((await stationKarten(page, 0)).length > 0, 'die Vorfahren rechts laden weiter');
+        await page.click('.familie-verweis');
+        await meldung.locator('button').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => {
+            const r = document.querySelector('section.familie-ende[data-index="0"] button').getBoundingClientRect();
+            return r.left >= 0 && r.right <= window.innerWidth;
+        });
+
+        const login = await page.evaluate(() => document.getElementById('strasse').dataset.login);
+        assert.ok(login, 'Anmeldeseite bekannt');
+        const anfrage = page.waitForRequest((r) => r.url().startsWith(login));
+        await knopf.click();
+        await anfrage;
+    });
+});
+
+// Value: protects=403 der Familien-API (kein Zugang mehr): links steht „kein Zugang“ mit Abmelden, aber ohne „Nochmal
+//   versuchen“ und ohne „Neu anmelden“ (Wiederholen hilft nicht); fails_when=403 fällt in den allgemeinen Fehlerzweig oder
+//   verliert das Abmelden-Formular; why_new=siehe 401; seam=none; no_claim=echter Entzug des Baumzugangs
+test('Familien-API 403 (synthetisch): „keinen Zugang“ mit Abmelden, ohne Wiederholen', { skip: SKIP }, async () => {
+    await lauf({
+        einrichten: (c) => familieAntworten(c, async (nr, route) => { await route.fulfill({ status: 403, json: { error: 'kein-zugang' } }); return true; }),
+    }, async (page) => {
+        const meldung = page.locator('section.familie.familie-ende[data-index="0"]');
+        assert.equal(await meldung.count(), 1);
+        assert.equal(await meldung.locator('.endschild-text').textContent(), 'Dein Konto hat im Moment keinen Zugang zu diesen Daten.');
+        assert.equal(await meldung.locator('form.abmelden').count(), 1, 'Abmelden möglich');
+        const texte = await meldung.locator('button').allTextContents();
+        assert.ok(!texte.some((t) => /Nochmal versuchen|Neu anmelden/.test(t)), `kein Wiederholen (${texte})`);
+        assert.equal(await page.locator('.familie-verweis').isVisible(), true, 'Verweis führt zur Meldung');
+    });
+});
+
+// Value: protects=5xx der Familien-API: „Diese Familie ließ sich nicht laden.“, „Nochmal versuchen“ ersetzt die Meldung
+//   durch den Platzhalter und lädt neu; die zweite Antwort baut das Familienfenster (im Bild), der Verweis erscheint;
+//   fails_when=Wiederholen lädt nicht neu, hängt am Platzhalter oder zeigt die Meldung weiter;
+//   why_new=siehe 401; seam=none; no_claim=Verhalten bei Netzabbruch (hier HTTP 500)
+test('Familien-API 5xx (synthetisch): „Nochmal versuchen“ lädt die Familie nach', { skip: SKIP }, async () => {
+    let state;
+    await lauf({
+        einrichten: async (c) => { state = await familieAntworten(c, async (nr, route) => {
+            if (nr === 1) {
+                await route.fulfill({ status: 500, body: 'synthetischer Fehler' });
+
+                return true;
+            }
+        }); },
+    }, async (page) => {
+        const meldung = page.locator('section.familie.familie-ende[data-index="0"]');
+        assert.equal(await meldung.locator('.endschild-text').textContent(), 'Diese Familie ließ sich nicht laden.');
+        assert.equal(await page.locator('.familie-verweis').isVisible(), true, 'Verweis führt zur Meldung');
+
+        await meldung.locator('button').click();
+        await page.waitForSelector('section.familie[data-index="0"]:not(.familie-laden):not(.familie-ende) .fenster');
+        await setzen(page);
+        assert.equal(state.anfragen, 2, 'genau eine Wiederholung');
+        assert.equal(await page.locator('section.familie').count(), 1, 'Meldung ersetzt, nicht angehängt');
+        assert.equal(await page.locator('section.familie-ende').count(), 0);
+        assert.equal(await page.locator('.familie-verweis').isVisible(), true, 'Verweis nach dem Nachladen');
+        const f = await page.locator('section.familie[data-index="0"] .fenster').boundingBox();
+        assert.ok(f.x >= -1 && f.x + f.width <= 1440 + 1, 'die nachgeladene Familie liegt im Bild (Hinscrollen)');
+    });
+});
+
+// Value: protects=Familienfenster mit drei Scheiben (Ehe, weitere Ehe mit Hochzeitszeile, weitere Familie ohne Partner):
+//   Blättern in beide Richtungen mit Umbruch und Zähler, Titel „Weitere Ehe von …“/„Weitere Familie von …“, Scheibe ohne
+//   Partner als paar-allein; Kinder: Vermerk „adoptiert“, verborgenes Kind als Karte „nicht sichtbar“ ohne Zweig-Knopf;
+//   fails_when=Zähler/Umbruch falsch, ein Titel fehlt, die Person ohne Partner bricht das Fenster, ein verborgenes Kind
+//   bekommt einen Zweig-Knopf oder zeigt Daten, das Blättern verschiebt das Startfenster;
+//   why_new=der Baum hat nur eine Ehe pro Person, der Pfad blieb ungeprüft; seam=none;
+//   no_claim=echte Ehen und PEDI-Daten (die Antwort der API wird im Browser des Tests umgeschrieben)
+test('Mehrere Ehen, Ehe ohne Partner, Kind mit Vermerk und verborgenes Kind (synthetisch)', { skip: SKIP }, async () => {
+    await lauf({
+        einrichten: (c) => familieAntworten(c, async (nr, route) => {
+            const antwort = await route.fetch();
+            const json = await antwort.json();
+            const ehe = json.family?.families?.[0];
+            const kind = ehe?.children?.find((x) => x.xref === KIND);
+            if (!kind || !ehe.spouse) {
+                synthFehler.push(`Familie von ${ICH} ohne Kind ${KIND} oder Partner: Antwort nicht umschreibbar`);
+                await route.fulfill({ status: 500, body: 'synthetisch: Vorlage fehlt' });
+
+                return true;
+            }
+            ehe.children = [
+                kind,
+                { ...kind, xref: 'X900010', hasFamily: false, note: 'adoptiert' },
+                { xref: 'X900011', visible: false },
+            ];
+            json.family.families = [
+                ehe,
+                { family: 'F900002', spouse: { ...ehe.spouse, xref: 'X900012' }, marriage: { date: '1. Januar 1990', place: 'Beispielstadt' }, children: [] },
+                { family: 'F900003', spouse: null, marriage: null, children: [{ ...kind, xref: 'X900013', hasFamily: false }] },
+            ];
+            await route.fulfill({ response: antwort, json });
+
+            return true;
+        }),
+    }, async (page) => {
+        const fenster = page.locator('section.familie[data-index="0"]');
+        const zahl = fenster.locator('.scheiben-zahl');
+        const scheibe = fenster.locator('.familie-scheibe');
+        const weiter = () => fenster.locator('button[aria-label="Nächste Ehe"]').click();
+        const zurueck = () => fenster.locator('button[aria-label="Vorige Ehe"]').click();
+        await zurFamilie(page);
+        const k0 = await kante(page);
+
+        // Scheibe 1: die erste Ehe mit drei Kindern.
+        assert.equal(await zahl.textContent(), '1/3');
+        assert.notEqual(await scheibe.getAttribute('data-family'), 'F900002');
+        assert.equal(await scheibe.locator('.kind').count(), 3);
+        assert.equal(await scheibe.locator('.scheibe-titel').count(), 0, 'erste Ehe ohne Titel');
+        assert.equal(await scheibe.locator('.kind .karte .halb').allTextContents().then((t) => t.join('|')), 'adoptiert');
+        const verborgen = scheibe.locator('.kind .karte-leer');
+        assert.equal(await verborgen.count(), 1);
+        assert.equal(await verborgen.locator('.name').textContent(), 'nicht sichtbar');
+        assert.equal(await scheibe.locator('.kind:has(.karte-leer) button.zweig').count(), 0, 'verborgenes Kind ohne Zweig-Knopf');
+        assert.equal(await scheibe.locator('.kind:has(.karte-leer) [data-xref]').count(), 0, 'verborgenes Kind ohne Kennung');
+
+        // Scheibe 2: weitere Ehe mit Hochzeitszeile, ohne Kinder.
+        await weiter();
+        assert.equal(await zahl.textContent(), '2/3');
+        assert.equal(await scheibe.getAttribute('data-family'), 'F900002');
+        assert.match(await scheibe.locator('.scheibe-titel').textContent(), /^Weitere Ehe von \S+/);
+        assert.equal(await scheibe.locator('.heirat').textContent(), '⚭ 1. Januar 1990 in Beispielstadt');
+        assert.equal(await scheibe.locator('.kinder').count(), 0, 'ohne Kinder kein Kinderblock');
+
+        // Scheibe 3: Familie ohne Partner.
+        await weiter();
+        assert.equal(await zahl.textContent(), '3/3');
+        assert.equal(await scheibe.getAttribute('data-family'), 'F900003');
+        assert.equal(await scheibe.locator('.paar-allein').count(), 1);
+        assert.equal(await scheibe.locator('.paar-allein .karte').count(), 1, 'nur die Person');
+        assert.equal(await scheibe.locator('.ehe-zeichen').count(), 0);
+        assert.match(await scheibe.locator('.scheibe-titel').textContent(), /^Weitere Familie von \S+/);
+        assert.equal(await scheibe.locator('.kind').count(), 1);
+
+        // Umbruch in beide Richtungen.
+        await weiter();
+        assert.equal(await zahl.textContent(), '1/3');
+        await zurueck();
+        assert.equal(await zahl.textContent(), '3/3');
+        await zurueck();
+        assert.equal(await zahl.textContent(), '2/3');
+
+        nahe(await kante(page), k0, 1, 'Startfenster beim Blättern');
     });
 });

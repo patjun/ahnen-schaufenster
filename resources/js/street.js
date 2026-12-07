@@ -88,7 +88,7 @@ class Street {
             'aria-label': this.familie ? 'Straße: links Nachkommen, rechts Vorfahren' : 'Straße der Vorfahren, nach rechts in die Vergangenheit',
         });
         this.root.append(header, this.lane,
-            el('button', { type: 'button', class: 'blaettern zurueck', 'aria-label': 'Zurück in die Gegenwart', onclick: () => this.page(-1) }, '‹'),
+            el('button', { type: 'button', class: 'blaettern zurueck', 'aria-label': this.familie ? 'Nach links, Richtung Gegenwart und Familie' : 'Zurück in die Gegenwart', onclick: () => this.page(-1) }, '‹'),
             el('button', { type: 'button', class: 'blaettern vor', 'aria-label': 'Weiter in die Vergangenheit', onclick: () => this.page(1) }, '›'),
         );
 
@@ -380,13 +380,13 @@ class Street {
         );
         this.familyLink = null;
         if (this.familie) {
-            // Verweis zur Familie links; sichtbar erst, wenn die Startperson eine Familie hat (showFamilyLink).
+            // Verweis zur Familie links; sichtbar erst, wenn die Startperson eine Familie hat oder ihr Laden scheitert (showFamilyLink).
             const own = card.relation === 'du';
             this.familyLink = el('button', {
                 type: 'button',
                 class: 'familie-verweis',
                 hidden: true,
-                'aria-label': own ? 'Zu deiner Familie' : (firstName(card) ? `Zur Familie von ${firstName(card)}` : 'Zur Familie'),
+                'aria-label': own ? 'Deine Familie zeigen' : (firstName(card) ? `Familie von ${firstName(card)} zeigen` : 'Familie zeigen'),
                 onclick: () => this.familie.zeigen?.(),
             }, el('span', { class: 'verweis-pfeil', 'aria-hidden': 'true' }, '‹ '), own ? 'Deine Familie' : 'Familie');
             frame.append(this.familyLink);

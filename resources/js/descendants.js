@@ -144,7 +144,7 @@ class Nachkommen {
             });
             if (reply.status === 401) {
                 if (current()) {
-                    this.setzen(index, placeholder, this.meldung(index, 'Deine Anmeldung ist abgelaufen.', 'Neu anmelden', () => {
+                    this.fehlerSetzen(index, placeholder, this.meldung(index, 'Deine Anmeldung ist abgelaufen.', 'Neu anmelden', () => {
                         window.location.href = this.loginUrl;
                     }), reveal);
                 }
@@ -154,7 +154,7 @@ class Nachkommen {
             if (reply.status === 403) {
                 // Kein Zugang (mehr) zum Baum oder keine sichtbare Person: Wiederholen hilft nicht.
                 if (current()) {
-                    this.setzen(index, placeholder, this.keinZugang(index), reveal);
+                    this.fehlerSetzen(index, placeholder, this.keinZugang(index), reveal);
                 }
 
                 return;
@@ -165,7 +165,7 @@ class Nachkommen {
             response = await reply.json();
         } catch (error) {
             if (current()) {
-                this.setzen(index, placeholder, this.meldung(index, 'Diese Familie ließ sich nicht laden.', 'Nochmal versuchen', (event) => {
+                this.fehlerSetzen(index, placeholder, this.meldung(index, 'Diese Familie ließ sich nicht laden.', 'Nochmal versuchen', (event) => {
                     const retry = this.platzhalter(index, xref);
                     this.aendern(() => event.target.closest('.familie').replaceWith(retry));
                     this.load(index, xref, this.state.epoch, { placeholder: retry, reveal: true });
@@ -191,6 +191,17 @@ class Nachkommen {
         }
 
         this.setzen(index, placeholder, this.familienFenster(index), reveal);
+        if (index === 0) {
+            this.onFamilie(true);
+        }
+    }
+
+    /**
+     * Setzt eine Fehlermeldung wie `setzen`. Beim ersten Fenster liegt sie außer Sicht links vom Startfenster: dann
+     * erscheint der Verweis am Startfenster, damit die Meldung (und ggf. „Nochmal versuchen“) erreichbar ist.
+     */
+    fehlerSetzen(index, placeholder, node, reveal) {
+        this.setzen(index, placeholder, node, reveal);
         if (index === 0) {
             this.onFamilie(true);
         }

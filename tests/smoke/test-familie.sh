@@ -50,6 +50,22 @@ assert_eq "$(jqr "$p_ich" '[.family.families[].children[] | select(.visible == t
 assert_not_contains "$p_ich" "<span" "Keine HTML-Auszeichnung in der Antwort"
 assert_not_contains "$p_ich" "<bdi>" "Keine bdi-Auszeichnung in der Antwort"
 
+# Value: protects=jede Ehefamilie trägt marriage; eine Ehe mit bekanntem Jahr (Eltern) liefert {date, place} mit dem Jahr;
+#   fails_when=marriage() fehlt, liefert andere Schlüssel oder verliert das Datum; why_new=die Antwort wurde bisher nur auf
+#   Partner und Kinder geprüft; seam=none; no_claim=Ort der Ehe (baum.sh nennt nur das Jahr); die Ehe von ICH selbst hat kein Datum
+echo "== test-patrick: Hochzeitsangabe der Ehefamilie =="
+assert_eq "$(jqr "$p_ich" '[.family.families[] | has("marriage")] | all')" "true" "Jede Ehefamilie hat den Schlüssel marriage"
+assert_eq "$(jqr "$p_ich" '[.family.families[] | .marriage | select(. != null) | ((keys == ["date","place"]) and (.date != null or .place != null))] | all')" "true" "marriage: null oder {date, place} mit mindestens einem Wert"
+# Eine Ehe mit bekanntem Jahr (Eltern von ICH laut baum.sh): das Datum steht in marriage.date.
+vater_xref="$(get_json "/index.php?route=/tree/${TREE}/schaufenster/api/station/${ICH}" | jq -r '.station.father.xref // empty')"
+if [ -n "$vater_xref" ] && [ -n "${ELTERNFAMILIE:-}" ] && [ -n "${ELTERN_HEIRAT_JAHR:-}" ]; then
+    p_vater="$(familie "$vater_xref")"
+    assert_eq "$(jqr "$p_vater" "[.family.families[] | select(.family == \"${ELTERNFAMILIE}\") | .marriage.date] | first | tostring | contains(\"${ELTERN_HEIRAT_JAHR}\")")" "true" "Ehe der Eltern: marriage.date enthält ${ELTERN_HEIRAT_JAHR}"
+    assert_eq "$(jqr "$p_vater" "[.family.families[] | select(.family == \"${ELTERNFAMILIE}\") | .marriage | (keys == [\"date\",\"place\"])] | first")" "true" "Ehe der Eltern: marriage hat genau die Schlüssel date und place"
+else
+    echo "SKIP Ehe der Eltern (Vater, ELTERNFAMILIE oder ELTERN_HEIRAT_JAHR fehlt)"
+fi
+
 echo "== test-patrick: Person ohne zählende Familie =="
 if [ "$KIND_HAT_FAMILIE" = "false" ]; then
     ohne="$KIND"
@@ -104,6 +120,19 @@ if [ -n "${PEDI_ELTERNTEIL:-}" ] && [ -n "${PEDI_KIND:-}" ] && [ -n "${PEDI_VERM
 else
     echo "SKIP PEDI-Vermerk (PEDI_ELTERNTEIL/PEDI_KIND/PEDI_VERMERK nicht gesetzt)"
 fi
+
+# Value: protects=Konto ohne verknüpfte eigene Person bekommt die Familie ohne Verwandtschaftsnamen und ohne Linienzeichen;
+#   fails_when=FamilyApi nimmt statt ownRecord() die Ersatz-Startperson als Betrachter und nennt "deine Ehefrau";
+#   why_new=test-station.sh prüft das nur für die Stations-API; seam=none;
+#   no_claim=Sprache des Kontos (kein Testkonto mit englischer Oberfläche; Konten werden hier nicht angelegt)
+echo "== test-ohne-person: kein Betrachter =="
+COOKIE_JAR="${TMPDIR:-/tmp}/schaufenster-smoke-cookies-ohne-person.txt"
+assert_eq "$(schaufenster_login test-ohne-person "$PASSWORT")" "302" "Anmeldung test-ohne-person"
+o_ich="$(familie "$ICH")"
+assert_eq "$(jqr "$o_ich" '.family.person.xref')" "$ICH" "test-ohne-person: Familie von ${ICH} geladen"
+assert_eq "$(jqr "$o_ich" '[.. | objects | select(has("relation"))] | length > 0')" "true" "test-ohne-person: sichtbare Karten vorhanden"
+assert_eq "$(jqr "$o_ich" '[.. | objects | select(has("relation")) | select(.relation != "" and .relation != null)] | length')" "0" "test-ohne-person: ohne Verwandtschaftsnamen"
+assert_not_contains "$o_ich" '"directLine":true' "test-ohne-person: ohne directLine:true"
 
 echo "== test-ohne-rolle: kein Baumzugang =="
 COOKIE_JAR="${TMPDIR:-/tmp}/schaufenster-smoke-cookies-ohne-rolle.txt"

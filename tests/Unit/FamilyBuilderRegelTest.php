@@ -14,40 +14,31 @@ use PHPUnit\Framework\TestCase;
 final class FamilyBuilderRegelTest extends TestCase
 {
     /**
-     * Alle Kombinationen: Familie sichtbar × Partner sichtbar × sichtbare Kinder (0, 1, n).
+     * Wahrheitstafel mit festen Erwartungswerten: Familie sichtbar × Partner sichtbar × sichtbare Kinder (0, 1, n).
+     * Eine Familie zählt nur, wenn sie sichtbar ist und einen sichtbaren Partner oder mindestens ein sichtbares Kind hat.
      *
      * @return Generator<string,array{bool,bool,int,bool}>
      */
     public static function regelFaelle(): Generator
     {
-        foreach ([false, true] as $familie) {
-            foreach ([false, true] as $partner) {
-                foreach ([0, 1, 3] as $kinder) {
-                    $erwartet = $familie && ($partner || $kinder > 0);
-                    $name     = ($familie ? 'Familie sichtbar' : 'Familie verborgen')
-                        . ', ' . ($partner ? 'Partner sichtbar' : 'Partner verborgen oder fehlt')
-                        . ', ' . $kinder . ' sichtbare Kinder';
-
-                    yield $name => [$familie, $partner, $kinder, $erwartet];
-                }
-            }
-        }
+        yield 'Familie verborgen, Partner verborgen, 0 Kinder' => [false, false, 0, false];
+        yield 'Familie verborgen, Partner verborgen, 1 Kind'   => [false, false, 1, false];
+        yield 'Familie verborgen, Partner verborgen, 3 Kinder' => [false, false, 3, false];
+        yield 'Familie verborgen, Partner sichtbar, 0 Kinder'  => [false, true, 0, false];
+        yield 'Familie verborgen, Partner sichtbar, 1 Kind'    => [false, true, 1, false];
+        yield 'Familie verborgen, Partner sichtbar, 3 Kinder'  => [false, true, 3, false];
+        yield 'Partner verborgen oder fehlt, 0 Kinder'         => [true, false, 0, false];
+        yield 'nur ein Elternteil, 1 sichtbares Kind'          => [true, false, 1, true];
+        yield 'nur ein Elternteil, 3 sichtbare Kinder'         => [true, false, 3, true];
+        yield 'Paar ohne Kinder'                               => [true, true, 0, true];
+        yield 'Paar mit 1 Kind'                                => [true, true, 1, true];
+        yield 'Paar mit 3 Kindern'                             => [true, true, 3, true];
     }
 
     #[DataProvider('regelFaelle')]
     public function testFamilieZaehlt(bool $familie, bool $partner, int $kinder, bool $erwartet): void
     {
         self::assertSame($erwartet, FamilyBuilder::familyCounts($familie, $partner, $kinder));
-    }
-
-    public function testVerborgenerPartnerOhneSichtbareKinderZaehltNicht(): void
-    {
-        self::assertFalse(FamilyBuilder::familyCounts(true, false, 0));
-    }
-
-    public function testNurEinElternteilMitSichtbaremKindZaehlt(): void
-    {
-        self::assertTrue(FamilyBuilder::familyCounts(true, false, 1));
     }
 
     /**
