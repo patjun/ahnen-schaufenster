@@ -116,7 +116,7 @@ tests/smoke/setup-testkonten.sh   # legt die Testkonten an (idempotent)
 tests/smoke/test-anmeldung.sh     # Anmeldung und Startperson
 tests/smoke/test-station.sh       # Station-Endpunkt, Verwandtschaft, verborgene Personen (braucht jq)
 tests/smoke/test-leben.sh         # Lebensweg-Endpunkt (Diaschau + Karte), verborgene Personen (braucht jq)
-tests/smoke/test-familie.sh       # Familien-Endpunkt: Partner und Kinder, Beziehungsnamen, verborgene Personen, Vermerk (braucht jq)
+tests/smoke/test-familie.sh       # Familien-Endpunkt: Partner und Kinder, Heirat, Beziehungsnamen, Konto ohne Person, verborgene Personen, Vermerk (braucht jq)
 tests/smoke/test-ansicht.sh       # Ansicht speichern (204/400/401, Umleitung bei falschem Token), Seitenkopf, ?abgelaufen=1
 source tests/smoke/lib.sh         # login, get, get_json, get_status, assert_eq
 ```
@@ -126,7 +126,7 @@ Testkonto `test-patrick` (`BASE_URL`, `KONTO`, `PASSWORT` überschreibbar):
 
 ```bash
 node --test tests/browser/ansicht.test.mjs   # Abläufe des Ansicht-Menüs; setzt das Konto am Ende auf aus/100 zurück
-node --test tests/browser/familie.test.mjs   # „Deine Familie“: linke Seite, Kante beim Laden/Wählen, Neustart, Kontrast/Schrift, Tastatur
+node --test tests/browser/familie.test.mjs   # „Deine Familie“: linke Seite, Kante beim Laden/Wählen, Neustart, Kontrast/Schrift, Tastatur, Fehlerfälle (401/403/5xx)
 npm run stil:aufnehmen                       # Stil-Schnappschuss nach tests/browser/ergebnis/ (mit --ohne-nachkommen, siehe unten)
 npm run stil:vergleichen                     # vergleicht tests/browser/basis/ mit ergebnis/, Ausnahmen in erlaubt.json
 npm run stil:aufnehmen-voll                  # Schnappschuss mit linker Seite nach tests/browser/basis-familie/ (Basis für spätere Versionen)
@@ -206,7 +206,11 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   Damit die Bahn so weit scrollen kann, hält die **Endpolsterung** `--nachkommen-rest` (CSS-Variable an der Bahn, fließt in
   `padding-right`) rechts gerade so viel Platz frei, dass das Startfenster an den linken Rand passt. Ohne `opts.familie`
   verhält sich `Street` wie in 0.2.0. Der Verweis „‹ Deine Familie“ (bei anderen Startpersonen „‹ Familie“) am
-  Startfenster erscheint erst, wenn die Familie der Startperson da ist. `StreetPage` legt die Familien-API als
+  Startfenster erscheint erst, wenn die Familie der Startperson da ist, oder wenn ihr Laden scheitert (dann führt er zur
+  Fehlermeldung, ggf. mit „Nochmal versuchen“, die sonst außer Sicht links läge). Zugängliche Namen: der Verweis heißt
+  „Deine Familie zeigen“ bzw. „Familie von *Vorname* zeigen“ (ohne Vornamen „Familie zeigen“), der Zweig-Knopf „Familie von
+  *Vorname* zeigen“; mit linker Seite heißt der Pfeil ‹ „Nach links, Richtung Gegenwart und Familie“ (sonst „Zurück in die
+  Gegenwart“). `StreetPage` legt die Familien-API als
   `data-familie` ab. Hoher Kontrast, Schriftstufen und die schmale Ansicht gelten über dieselben Farb-Tokens und `rem`-Größen
   wie rechts.
 - Verwandtschaftsnamen (`Kinship`) werden nur bis **16 Schritte** (`Kinship::MAX_STEPS`) Abstand vom angemeldeten
