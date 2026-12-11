@@ -130,8 +130,8 @@ const zumStart = (page) => page.evaluate(() => {
         + lane.scrollLeft - parseFloat(getComputedStyle(lane).paddingLeft);
 });
 
-/** Linke Kante des Familienfensters `index`. */
-const familienKante = (page, index) => page.evaluate((i) => document.querySelector(`section.familie[data-index="${i}"] .fenster`).getBoundingClientRect().left, index);
+/** Linke Kante des Abschnitts `index` der linken Seite (0 = Gabelung der Startperson, n = Fenster + Gabelung). */
+const familienKante = (page, index) => page.evaluate((i) => document.querySelector(`section.familie[data-index="${i}"]`).getBoundingClientRect().left, index);
 
 const bahn = (page) => page.evaluate(() => {
     const l = document.querySelector('main.bahn');
@@ -139,9 +139,9 @@ const bahn = (page) => page.evaluate(() => {
     return { links: l.scrollLeft, max: l.scrollWidth - l.clientWidth, polster: parseFloat(getComputedStyle(l).paddingLeft) };
 });
 
-/** Das Familienfenster 0 liegt links vom Startfenster, nicht mehr im Bild (höchstens ein Streifen in der Polsterung). */
+/** Die Gabelung (Abschnitt 0) liegt links vom Startfenster, nicht mehr im Bild (höchstens ein Streifen in der Polsterung). */
 async function assertAusserSicht(page) {
-    const f = await page.locator('section.familie[data-index="0"] .fenster').boundingBox();
+    const f = await page.locator('section.familie[data-index="0"] .gabelung-links').boundingBox();
     const start = await kante(page);
     assert.ok(f.x < 0, `Familienfenster beginnt links außerhalb des Bildes (${f.x})`);
     assert.ok(f.x + f.width <= start + 1, `Familienfenster endet vor dem Startfenster (${f.x + f.width} > ${start})`);
@@ -170,7 +170,7 @@ const hatFamilie = (page, xref) => page.evaluate(async (x) => {
     return Boolean(antwort.family);
 }, xref);
 
-const startXref = (page) => page.evaluate(() => document.querySelector('.station-start .fenster-start .karte').dataset.xref);
+const startXref = (page) => page.evaluate(() => document.querySelector('.station-start').dataset.startXref);
 
 /** Zum ersten Familienfenster (Verweis am Startfenster). */
 async function zurFamilie(page) {
@@ -178,16 +178,27 @@ async function zurFamilie(page) {
     await setzen(page);
 }
 
-/** Öffnet den Lebensweg der Person (Karte im Familienfenster) und wartet, bis die Leiste „weiterbummeln“ zeigt. */
+/**
+ * Öffnet den Lebensweg der Person und wartet, bis die Leiste „Zur Hauptperson machen“ zeigt: den Partner über seine
+ * Karte im Startfenster, ein Kind über sein Schild an der Gabelung (zeigt sein Fenster) und dann seine Karte.
+ */
 async function lebenswegAusFamilie(page, xref) {
-    await page.click(`section.familie[data-index="0"] .karte[data-xref="${xref}"]:not(.karte-klein), section.familie[data-index="0"] .karte-klein[data-xref="${xref}"]`);
+    const partner = page.locator(`.station-start .fenster-start .karte[data-xref="${xref}"]`);
+    if (await partner.count() > 0) {
+        await zumStart(page);
+        await partner.click();
+    } else {
+        await page.click(`section.familie[data-index="0"] button.gabel[data-xref="${xref}"]`);
+        await page.waitForSelector(`section.familie[data-index="1"][data-xref="${xref}"]:not(.familie-laden)`);
+        await page.click(`section.familie[data-index="1"] .karte[data-xref="${xref}"]`);
+    }
     await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
 }
 
 /** Klick auf „Von hier aus weiterbummeln“ und warten, bis die neue Straße steht (Startperson, rechts, links). */
 async function neustart(page, xref) {
     await page.click('.leben .weiterbummeln');
-    await page.waitForFunction((x) => document.querySelector('.station-start .fenster-start .karte')?.dataset.xref === x, xref);
+    await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, xref);
     await page.waitForSelector('.station[data-index="0"]:not(.station-laden), .station-ende');
     await setzen(page);
 }
@@ -363,7 +374,7 @@ test('D8 (b) Neustart über den Lebensweg eines Vorfahren: rechts wie bisher, Ka
         }
         // Wen zeigt der Lebensweg? Beim Neustart wird die Kennung der Startkarte neu.
         await page.click('.leben .weiterbummeln');
-        await page.waitForFunction((alt) => document.querySelector('.station-start .fenster-start .karte')?.dataset.xref !== alt, ICH);
+        await page.waitForFunction((alt) => document.querySelector('.station-start')?.dataset.startXref !== alt, ICH);
         await page.waitForSelector('.station[data-index="0"]:not(.station-laden), .station-ende');
         await setzen(page);
 
@@ -371,8 +382,9 @@ test('D8 (b) Neustart über den Lebensweg eines Vorfahren: rechts wie bisher, Ka
         assert.notEqual(neu, ICH);
         assert.deepEqual((await stationKarten(page, 0)).sort(), (await elternVon(page, neu)).sort(), 'rechts: erste Station = Eltern der Person');
         nahe(await kante(page), einstieg, 1, 'Kante wie beim Einstieg');
-        // Links: seine Familie (falls sie zählt), nichts von der alten.
-        assert.equal(await page.locator(`section.familie[data-xref="${ICH}"]`).count(), 0, 'alte Familie entfernt');
+        // Links: seine Familie (falls sie zählt), nichts von der alten. Die eigene Person kann weiter links wieder
+        // vorkommen (die Straße folgt den Nachkommen des Vorfahren), aber nicht mehr als Abschnitt 0.
+        assert.equal(await page.locator(`section.familie[data-index="0"][data-xref="${ICH}"]`).count(), 0, 'alte Familie entfernt');
         if (await hatFamilie(page, neu)) {
             assert.equal(await page.locator(`section.familie[data-index="0"][data-xref="${neu}"]`).count(), 1, 'Familie der neuen Startperson');
             assert.equal(await page.locator('.familie-verweis').isVisible(), true);
@@ -427,17 +439,16 @@ test('Mausrad über einem flachen Familienfenster schiebt die Bahn (wie über St
     });
 });
 
-// Value: protects=D8(d): beim Partner im Familienfenster erscheint „Von hier aus weiterbummeln“; der Neustart macht ihn
+// Value: protects=D8(d): beim Partner im Startfenster erscheint „Von hier aus weiterbummeln“; der Neustart macht ihn
 //   zur Startperson (rechts seine Eltern, links seine Familie, alte Fenster weg); fails_when=isOnStreet zählt Karten
 //   links als „auf der Straße“ (Knopf fehlt) oder der Neustart lässt Altes stehen; why_new=T5 hat das nur von Hand gemessen;
 //   seam=none; no_claim=Partner ohne Familie
-test('D8 (d) Partner im Familienfenster: „Von hier aus weiterbummeln“ erscheint, Neustart baut rechts und links neu', { skip: SKIP }, async () => {
+test('D8 (d) Partner im Startfenster: „Zur Hauptperson machen“ erscheint, Neustart baut rechts und links neu', { skip: SKIP }, async () => {
     await lauf({}, async (page) => {
         const einstieg = await kante(page);
-        await zurFamilie(page);
-        const karte = page.locator(`section.familie[data-index="0"] .karte[data-xref="${PARTNERIN}"]`);
-        assert.match(await karte.locator('.beziehung').textContent(), new RegExp(PARTNERIN_RELATION));
-        await karte.click();
+        const partner = page.locator(`.station-start .fenster-start .karte[data-xref="${PARTNERIN}"]`);
+        assert.match(await partner.locator('.beziehung').textContent(), new RegExp(PARTNERIN_RELATION));
+        await partner.click();
         await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
         assert.equal(await page.locator('.leben .weiterbummeln').isVisible(), true);
         await neustart(page, PARTNERIN);
@@ -446,7 +457,7 @@ test('D8 (d) Partner im Familienfenster: „Von hier aus weiterbummeln“ ersche
         assert.deepEqual((await stationKarten(page, 0)).sort(), (await elternVon(page, PARTNERIN)).sort(), 'rechts: ihre Eltern');
         assert.equal(await page.locator(`section.familie[data-xref="${ICH}"]`).count(), 0, 'alte Familie entfernt');
         assert.equal(await page.locator(`section.familie[data-index="0"][data-xref="${PARTNERIN}"]`).count(), 1, 'links: ihre Familie');
-        assert.equal(await page.locator('section.familie[data-index="0"] .karte-klein').first().getAttribute('data-xref'), KIND);
+        assert.equal(await page.locator('section.familie[data-index="0"] button.gabel[data-xref]').first().getAttribute('data-xref'), KIND);
         assert.equal(await page.locator('.familie-verweis').isVisible(), true);
         nahe(await kante(page), einstieg, 1, 'Kante wie beim Einstieg');
         assert.match(await page.locator('.familie-verweis').getAttribute('aria-label'), /^Familie( von .+)? zeigen$/);
@@ -457,11 +468,20 @@ test('D8 (d) Partner im Familienfenster: „Von hier aus weiterbummeln“ ersche
 // Linke Seite
 // ═════════════════════════════════════════════════════════════════════════════
 
-// Value: protects=Familienfenster links vom Startfenster mit Partner, Kind und Beziehungsnamen aus der API; fails_when=das
-//   Fenster fehlt, steht rechts oder verliert Karten/Beziehungen; why_new=erster Browsertest der linken Seite;
-//   seam=none; no_claim=Layout der Karten
-test('Familienfenster liegt links vom Startfenster und zeigt Partner und Kind mit Beziehung', { skip: SKIP }, async () => {
+// Value: protects=Startfenster mit Partner (Paar wie rechts), Gabelung links mit Kind-Schild und Beziehungsnamen; die
+//   Straße folgt links von selbst dem ersten Kind (Schild gedrückt, Fenster des Kindes links der Gabelung);
+//   fails_when=das Startfenster zeigt die Person allein, die Gabelung fehlt/steht rechts, das erste Kind wird nicht
+//   gefolgt oder Beziehungen fehlen; why_new=Aufbau „Paar in der Mitte, links wie rechts“ (0.4.0); seam=none;
+//   no_claim=Layout der Schilder
+test('Paar im Startfenster, Gabelung links, die Straße folgt von selbst dem ersten Kind', { skip: SKIP }, async () => {
     await lauf({}, async (page) => {
+        const start = page.locator('.station-start .fenster-start');
+        assert.equal(await start.locator(`.karte[data-xref="${ICH}"]`).count(), 1, 'du im Startfenster');
+        assert.match(await start.locator(`.karte[data-xref="${PARTNERIN}"] .beziehung`).textContent(), new RegExp(PARTNERIN_RELATION));
+        assert.equal(await start.locator('.ehe-zeichen').count(), 1, 'als Paar');
+        assert.equal(await start.locator(`.vorfahren-knopf[data-xref="${PARTNERIN}"]`).count(), 1, '„Vorfahren von …“ unter dem Partner');
+        assert.equal(await start.locator(`.vorfahren-knopf[data-xref="${ICH}"]`).count(), 0, 'nicht unter dir selbst');
+
         const verweis = page.locator('.familie-verweis');
         assert.equal(await verweis.isVisible(), true, 'Verweis am Startfenster');
         assert.equal(await verweis.getAttribute('aria-label'), 'Deine Familie zeigen');
@@ -469,20 +489,73 @@ test('Familienfenster liegt links vom Startfenster und zeigt Partner und Kind mi
         await assertAusserSicht(page);
 
         await zurFamilie(page);
-        const fenster = page.locator('section.familie[data-index="0"]');
-        const f = await fenster.boundingBox();
-        const s = await page.locator('.station-start .fenster-start').boundingBox();
-        assert.ok(f.x >= -1 && f.x + f.width <= 1440 + 1, 'Familienfenster im Bild');
+        const gabelung = page.locator('section.familie[data-index="0"]');
+        const f = await gabelung.boundingBox();
+        const s = await start.boundingBox();
+        assert.ok(f.x >= -1 && f.x + f.width <= 1440 + 1, 'Gabelung im Bild');
         assert.ok(f.x + f.width <= s.x + 1, 'links vom Startfenster, ohne Überlappung');
-        assert.equal(await fenster.getAttribute('data-xref'), ICH);
-        assert.equal(await fenster.locator('.schild-gen').textContent(), 'Kinder');
-        assert.match(await fenster.locator(`.karte[data-xref="${PARTNERIN}"] .beziehung`).textContent(), new RegExp(PARTNERIN_RELATION));
-        assert.match(await fenster.locator(`.karte[data-xref="${KIND}"] .beziehung`).textContent(), new RegExp(KIND_RELATION));
-        assert.equal(await fenster.locator('.kinder-liste li.kind').count() >= 1, true);
+        assert.equal(await gabelung.getAttribute('data-xref'), ICH);
+        assert.equal(await gabelung.locator('.fenster').count(), 0, 'Abschnitt 0 ohne eigenes Fenster (das ist das Startfenster)');
+        assert.equal(await gabelung.locator('.gabel-gruppe-titel').count(), 0, 'eine Ehe: keine Zeile „mit …“');
+        const schild = gabelung.locator(`button.gabel[data-xref="${KIND}"]`);
+        assert.match(await schild.locator('.gabel-linie').textContent(), new RegExp(KIND_RELATION));
+
+        // Von selbst gefolgt: Schild golden, Fenster des Kindes steht links.
+        assert.equal(await schild.getAttribute('aria-pressed'), 'true', 'erstes Kind gefolgt');
+        const kindFenster = page.locator('section.familie[data-index="1"]:not(.familie-laden)');
+        await kindFenster.waitFor();
+        assert.equal(await kindFenster.getAttribute('data-xref'), KIND);
+        assert.equal(await kindFenster.locator('.schild-gen').textContent(), 'Kinder');
+        assert.match(await kindFenster.locator(`.karte[data-xref="${KIND}"] .beziehung`).textContent(), new RegExp(KIND_RELATION));
+        const k = await kindFenster.boundingBox();
+        assert.ok(k.x + k.width <= f.x + 1, 'Fenster des Kindes links der Gabelung');
         // Karten aus dem Fenster öffnen den Lebensweg.
-        await fenster.locator(`.karte[data-xref="${KIND}"]`).click();
+        await kindFenster.locator(`.karte[data-xref="${KIND}"]`).click();
         await page.waitForSelector('.leben .leben-name', { timeout: 15000 });
         await page.click('.leben-schliessen');
+    });
+});
+
+// Value: protects=„Vorfahren von …“ beginnt die Straße beim Partner (rechts seine Eltern), „⌂ Nach Hause“ erscheint
+//   und führt zur eigenen Person zurück; „Nach Hause“ erscheint auch, wenn das eigene Fenster aus dem Bild gescrollt
+//   ist, und gleitet zurück; „Zur Hauptperson machen“ gibt es auch für Vorfahren auf der Straße;
+//   fails_when=Knopf fehlt, Neustart bei der falschen Person, „Nach Hause“ bleibt verborgen oder führt nicht heim;
+//   why_new=neue Knöpfe in 0.4.0; seam=none; no_claim=Weg über Verlinkungen im Lebensweg
+test('„Vorfahren von …“, „⌂ Nach Hause“ und „Zur Hauptperson machen“', { skip: SKIP }, async () => {
+    await lauf({}, async (page) => {
+        const heim = page.locator('.heimweg');
+        assert.equal(await heim.isVisible(), false, 'beim Einstieg kein „Nach Hause“');
+
+        await page.click(`.station-start .vorfahren-knopf[data-xref="${PARTNERIN}"]`);
+        await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, PARTNERIN);
+        await page.waitForSelector('.station[data-index="0"]:not(.station-laden), .station-ende');
+        assert.deepEqual((await stationKarten(page, 0)).sort(), (await elternVon(page, PARTNERIN)).sort(), 'rechts: ihre Eltern');
+        assert.equal(await heim.isVisible(), true, '„Nach Hause“ nach dem Neustart');
+        assert.equal((await heim.textContent()).trim(), '⌂Nach Hause');
+        await heim.click();
+        await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, ICH);
+        await setzen(page);
+        assert.equal(await heim.isVisible(), false, 'zu Hause kein Knopf');
+
+        // Weit nach rechts gescrollt: Knopf erscheint und gleitet zurück.
+        await page.evaluate(() => { document.querySelector('main.bahn').scrollLeft += 2500; });
+        await setzen(page);
+        assert.equal(await heim.isVisible(), true, '„Nach Hause“, wenn das eigene Fenster aus dem Bild ist');
+        await heim.click();
+        await setzen(page);
+        assert.equal(await startXref(page), ICH, 'kein Neustart');
+        const s = await page.locator('.station-start .fenster-start').boundingBox();
+        assert.ok(s.x >= 0 && s.x + s.width <= 1440, 'eigenes Fenster wieder im Bild');
+        assert.equal(await heim.isVisible(), false);
+
+        // Vorfahre auf der Straße: „Zur Hauptperson machen“.
+        await page.waitForSelector('.station[data-index="0"]:not(.station-laden)');
+        const vater = (await stationKarten(page, 0))[0];
+        await page.click(`.station[data-index="0"] .karte[data-xref="${vater}"]:not(.karte-klein)`);
+        await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
+        assert.equal((await page.locator('.leben .weiterbummeln').textContent()).trim(), '★ Zur Hauptperson machen');
+        await neustart(page, vater);
+        assert.equal(await heim.isVisible(), true);
     });
 });
 
@@ -534,62 +607,56 @@ test('Familie kommt vor der rechten Seite (Stationen 1,5 s verzögert): Kante bl
     });
 });
 
-// Value: protects=Kind wählen lädt das Enkel-Fenster, aria-pressed/gewaehlt, zweiter Druck ändert nichts (keine zweite
-//   Anfrage, gleiche Fensterzahl), anderes Kind ersetzt das Enkel-Fenster; die Fenster rechts bleiben beim Einfügen und
-//   Ersetzen stehen; fails_when=aendern()/korrigieren() fehlt bei Einfügen oder Entfernen, State-Übergang falsch;
-//   why_new=nur von Hand gemessen; seam=none; no_claim=Blättern der Ehen
+/** Wartet, bis links nichts mehr lädt (das automatische Weiterfolgen ist am Ende des Zweigs angekommen). */
+async function linksRuhig(page) {
+    await page.waitForFunction(() => !document.querySelector('section.familie-laden'), null, { timeout: 15000 });
+    await setzen(page);
+}
+
+// Value: protects=Die Straße folgt links von selbst dem ersten Kind bis ans Ende des Zweigs (Kind → Enkel); zweiter
+//   Druck auf das gefolgte Schild ändert nichts (keine zweite Anfrage, gleiche Abschnittszahl); ein anderes Kind ersetzt
+//   den Zweig ab dort und folgt wieder von selbst; die Fenster rechts bleiben beim Einfügen und Ersetzen stehen;
+//   fails_when=weiter()/aendern()/korrigieren() fehlt, State-Übergang falsch; why_new=nur von Hand gemessen;
+//   seam=none; no_claim=Blättern der Ehen
 for (const [name, breite, hoehe] of [['breit', 1440, 900], ['schmal', 390, 844]]) {
-    test(`Kind wählen, nochmal wählen, anderes Kind wählen (${name}, synthetisch): Fenster rechts bleiben stehen`, { skip: SKIP }, async (t) => {
+    test(`Von selbst gefolgt, nochmal wählen, anderes Kind wählen (${name}, synthetisch): Fenster rechts bleiben stehen`, { skip: SKIP }, async (t) => {
         let anfragen = {};
         const einrichten = async (c) => { ({ anfragen } = await synthetischeZweige(c, { verzoegere: 700 })); };
         await lauf({ breite, hoehe, einrichten }, async (p) => {
-            if (await p.locator('button.zweig').count() === 0) {
-                t.skip('kein Kind mit eigener Familie im Baum und die Antwort ließ sich nicht umschreiben');
-                return;
-            }
-            await zurFamilie(p);
-            const zweig = (x) => p.locator(`section.familie[data-index="0"] button.zweig[data-xref="${x}"]`);
-            const ersteKind = await p.locator('section.familie[data-index="0"] button.zweig').first().getAttribute('data-xref');
-            const zweiteKind = await p.locator('section.familie[data-index="0"] button.zweig').nth(1).getAttribute('data-xref').catch(() => null);
+            const zweig = (x) => p.locator(`section.familie[data-index="0"] button.gabel[data-xref="${x}"]`);
+            const ersteKind = await p.locator('section.familie[data-index="0"] button.gabel[data-xref]').first().getAttribute('data-xref');
+            const zweiteKind = await p.locator('section.familie[data-index="0"] button.gabel[data-xref]').nth(1).getAttribute('data-xref').catch(() => null);
 
-            // 1. Kind wählen.
-            const f0 = await familienKante(p, 0);
+            // 1. Von selbst: erstes Kind gefolgt, dann dessen erstes Kind; das Startfenster steht dabei still.
             const s0 = await kante(p);
-            assert.equal(await zweig(ersteKind).getAttribute('aria-pressed'), 'false');
-            await zweig(ersteKind).click();
+            await linksRuhig(p);
+            nahe(await kante(p), s0, 1, 'Startfenster beim automatischen Weiterfolgen');
             assert.equal(await zweig(ersteKind).getAttribute('aria-pressed'), 'true');
             assert.ok((await zweig(ersteKind).getAttribute('class')).includes('gewaehlt'));
-            await p.waitForSelector('section.familie-laden[data-index="1"]');
-            nahe(await familienKante(p, 0), f0, 1, 'Fenster 0 beim Platzhalter');
-            nahe(await kante(p), s0, 1, 'Startfenster beim Platzhalter');
-            await p.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
-            await setzen(p);
             assert.equal(await p.locator('section.familie[data-index="1"]').getAttribute('data-xref'), ersteKind);
-            assert.equal(await p.locator('section.familie[data-index="1"] .schild-gen').textContent(), 'Enkel');
+            assert.equal(await p.locator('section.familie[data-index="1"] .schild-gen').textContent(), 'Kinder');
+            assert.equal(await p.locator('section.familie[data-index="2"] .schild-gen').textContent(), 'Enkel');
+            assert.equal(await p.locator('section.familie[data-index="1"] button.gabel[data-xref][aria-pressed="true"]').count(), 1, 'Enkel gefolgt');
             const anzahl = await p.locator('section.familie').count();
-            assert.equal(anzahl, 2);
-            // Das neue Fenster liegt im Bild (Hinscrollen).
-            const b1 = await p.locator('section.familie[data-index="1"]').boundingBox();
-            assert.ok(b1.x >= -1 && b1.x + b1.width <= breite + 1, 'Enkel-Fenster im Bild');
+            assert.equal(anzahl, 3, 'Gabelung, Kind, Enkel');
 
-            // 2. Zweiter Druck auf denselben Knopf: nichts Neues.
+            // 2. Zweiter Druck auf das gefolgte Schild: nichts Neues.
+            await zurFamilie(p);
             const anfragenVor = anfragen[ersteKind] ?? 0;
             await zweig(ersteKind).click();
             await p.waitForTimeout(500);
-            assert.equal(await p.locator('section.familie').count(), anzahl, 'Fensterzahl gleich');
+            assert.equal(await p.locator('section.familie').count(), anzahl, 'Abschnittszahl gleich');
             assert.equal(await zweig(ersteKind).getAttribute('aria-pressed'), 'true');
             assert.equal(await p.locator('section.familie-laden').count(), 0);
             if (!KIND_HAT_FAMILIE) {
                 assert.equal(anfragen[ersteKind] ?? 0, anfragenVor, 'keine zweite Anfrage');
             }
 
-            // 3. Anderes Kind wählen: ersetzt das Enkel-Fenster.
+            // 3. Anderes Kind wählen: ersetzt den Zweig ab dort und folgt wieder von selbst.
             if (!zweiteKind) {
-                t.diagnostic('nur ein Kind mit Familie: Ersetzen nicht geprüft');
+                t.diagnostic('nur ein Kind: Ersetzen nicht geprüft');
                 return;
             }
-            // Ersetzen mit der Maus aus der Lage „Fenster 0 im Bild“ (kleiner scrollLeft, kein Platz zum Ausgleichen, wenn der
-            // Platzhalter schmaler wäre als das Fenster): Fenster 0 und Startfenster bleiben stehen.
             await zurFamilie(p);
             const f0b = await familienKante(p, 0);
             const s0b = await kante(p);
@@ -597,16 +664,22 @@ for (const [name, breite, hoehe] of [['breit', 1440, 900], ['schmal', 390, 844]]
             assert.equal(await zweig(zweiteKind).getAttribute('aria-pressed'), 'true');
             assert.equal(await zweig(ersteKind).getAttribute('aria-pressed'), 'false');
             await p.waitForSelector('section.familie-laden[data-index="1"]');
-            nahe(await familienKante(p, 0), f0b, 1, 'Fenster 0 beim Ersetzen (Platzhalter)');
-            nahe(await kante(p), s0b, 1, 'Startfenster beim Ersetzen (Platzhalter)');
-            const platzhalter = await p.locator('section.familie-laden[data-index="1"]').boundingBox();
-            const fenster = await p.locator('section.familie[data-index="0"]').boundingBox();
-            nahe(platzhalter.width, fenster.width, 1, 'Platzhalter so breit wie ein Familienfenster');
-            await p.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
-            await setzen(p);
-            assert.equal(await p.locator('section.familie').count(), 2, 'ersetzt, nicht angehängt');
+            // Schrumpft die linke Seite um mehr, als links noch zu scrollen war, klemmt der Browser bei 0: dann darf die
+            // Gabelung um genau diesen Rest wandern (physikalisch nicht zu vermeiden), sonst steht sie.
+            const geklemmt = (await bahn(p)).links === 0;
+            if (!geklemmt) {
+                nahe(await familienKante(p, 0), f0b, 1, 'Gabelung beim Ersetzen (Platzhalter)');
+                nahe(await kante(p), s0b, 1, 'Startfenster beim Ersetzen (Platzhalter)');
+            } else {
+                assert.ok(await familienKante(p, 0) <= f0b + 1, 'Gabelung wandert höchstens nach links');
+            }
+            assert.equal(await p.locator('section.familie').count(), 2, 'alter Zweig weg, Platzhalter da');
+            await linksRuhig(p);
+            assert.equal(await p.locator('section.familie').count(), 3, 'ersetzt, nicht angehängt');
             assert.equal(await p.locator('section.familie[data-index="1"]').getAttribute('data-xref'), zweiteKind);
-            assert.equal(await p.locator('button.zweig[aria-pressed="true"]').count(), 1);
+            assert.equal(await p.locator('section.familie[data-index="0"] button.gabel[data-xref][aria-pressed="true"]').count(), 1);
+            const b1 = await p.locator('section.familie[data-index="1"]').boundingBox();
+            assert.ok(b1.x + b1.width > 0 && b1.x < breite, 'gewähltes Fenster im Bild (Hinscrollen)');
 
             // 4. Zurück zum ersten Kind, diesmal aus der Einstiegslage (Startfenster am Rand, viel Platz zum Ausgleichen).
             await zumStart(p);
@@ -615,7 +688,7 @@ for (const [name, breite, hoehe] of [['breit', 1440, 900], ['schmal', 390, 844]]
             await zweig(ersteKind).evaluate((knopf) => knopf.click());
             await p.waitForSelector('section.familie-laden[data-index="1"]');
             nahe(await kante(p), s0c, 1, 'Startfenster beim Ersetzen aus der Einstiegslage');
-            await p.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
+            await linksRuhig(p);
             assert.equal(await p.locator('section.familie[data-index="1"]').getAttribute('data-xref'), ersteKind);
         });
     });
@@ -624,29 +697,28 @@ for (const [name, breite, hoehe] of [['breit', 1440, 900], ['schmal', 390, 844]]
 // Value: protects=Neustart über den Lebensweg baut links neu auf (Fenster der neuen Startperson, alte Wahl und Fenster
 //   entfernt, auch Enkel-Fenster); fails_when=neustart() lässt Fenster der alten Wahl stehen; why_new=State-Reset nur im
 //   Unit-Test; seam=none; no_claim=Zustand nach Rückkehr mit „Zurück zu dir“
-test('Neustart über den Lebensweg (synthetisch): links nur noch die Fenster der neuen Startperson', { skip: SKIP }, async (t) => {
+test('Neustart über den Lebensweg (synthetisch): links nur noch die Fenster der neuen Startperson', { skip: SKIP }, async () => {
     await lauf({ einrichten: (c) => synthetischeZweige(c) }, async (page) => {
-        if (await page.locator('button.zweig').count() === 0) {
-            t.skip('kein Kind mit eigener Familie');
-            return;
-        }
+        await linksRuhig(page);
+        // Eine eigene Wahl: das zweite Kind statt des automatisch gefolgten ersten.
         await zurFamilie(page);
-        await page.locator('section.familie[data-index="0"] button.zweig').first().click();
-        await page.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
-        assert.equal(await page.locator('section.familie').count(), 2);
+        await page.locator(`section.familie[data-index="0"] button.gabel[data-xref="${KIND2}"]`).click();
+        await linksRuhig(page);
+        assert.equal(await page.locator('section.familie[data-index="1"]').getAttribute('data-xref'), KIND2);
 
-        await page.locator(`section.familie[data-index="0"] .karte[data-xref="${PARTNERIN}"]`).click();
-        await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
+        await lebenswegAusFamilie(page, PARTNERIN);
         await neustart(page, PARTNERIN);
-        assert.equal(await page.locator('section.familie').count(), 1, 'nur das Fenster der neuen Startperson');
-        assert.equal(await page.locator('section.familie').getAttribute('data-xref'), PARTNERIN);
-        assert.equal(await page.locator('button.zweig[aria-pressed="true"]').count(), 0, 'keine alte Wahl');
-        // Zurück zu dir: wieder die eigene Familie, ohne die frühere Wahl.
+        await linksRuhig(page);
+        assert.equal(await page.locator('section.familie[data-index="0"]').getAttribute('data-xref'), PARTNERIN, 'Gabelung der neuen Startperson');
+        assert.equal(await page.locator(`section.familie[data-xref="${KIND2}"]`).count(), 0, 'Zweig der alten Wahl entfernt');
+        assert.equal(await page.locator(`button.gabel[data-xref="${KIND2}"]`).count(), 0, 'keine alte Wahl');
+        // Nach Hause: wieder die eigene Familie, ohne die frühere Wahl (es folgt wieder das erste Kind).
         await page.click('.heimweg');
-        await page.waitForFunction((x) => document.querySelector('.station-start .fenster-start .karte')?.dataset.xref === x, ICH);
-        await setzen(page);
-        assert.equal(await page.locator('section.familie').count(), 1);
-        assert.equal(await page.locator('section.familie').getAttribute('data-xref'), ICH);
+        await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, ICH);
+        await linksRuhig(page);
+        assert.equal(await page.locator('section.familie[data-index="0"]').getAttribute('data-xref'), ICH);
+        assert.equal(await page.locator(`section.familie[data-index="0"] button.gabel[data-xref="${KIND2}"]`).getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('section.familie[data-index="1"]').getAttribute('data-xref'), KIND);
     });
 });
 
@@ -658,13 +730,13 @@ test('Hoher Kontrast und Schriftstufen: linke Seite rendert ohne Überlappung, d
     await lauf({}, async (page) => {
         const gesehen = async (text) => {
             await zurFamilie(page);
-            const f = await page.locator('section.familie[data-index="0"] .fenster').boundingBox();
-            const s = await page.locator('.station-start .fenster-start').boundingBox();
+            const f = await page.locator('section.familie[data-index="0"]').boundingBox();
+            const s = await page.locator('.station-start').boundingBox();
             const viewport = page.viewportSize();
             assert.ok(f.width > 100 && f.height > 100, `${text}: Familienfenster hat Größe`);
             assert.ok(f.x + f.width > 0 && f.x < viewport.width, `${text}: Familienfenster im Bild`);
             assert.ok(f.x + f.width <= s.x + 1 || f.x >= s.x + s.width - 1, `${text}: keine Überlappung mit dem Startfenster (${f.x}+${f.width} / ${s.x})`);
-            assert.equal(await page.locator('section.familie[data-index="0"] .karte').first().isVisible(), true);
+            assert.equal(await page.locator('section.familie[data-index="0"] button.gabel[data-xref]').first().isVisible(), true);
         };
 
         // Hoher Kontrast.
@@ -699,7 +771,7 @@ test('Hoher Kontrast und Schriftstufen: linke Seite rendert ohne Überlappung, d
     });
 });
 
-// Value: protects=Tastatur: „Deine Familie“ am Startfenster und „‹ Familie“ unter einem Kind sind per Tab erreichbar und
+// Value: protects=Tastatur: „Deine Familie“ am Startfenster und das Schild eines Kindes sind per Tab erreichbar und
 //   mit Enter auslösbar; fails_when=die Knöpfe sind keine fokussierbaren Elemente oder Enter löst nichts aus;
 //   why_new=T6 hat die Tastatur nur angenommen (button); seam=none; no_claim=sichtbarer Fokusring
 test('Tastatur: Verweis am Startfenster und Zweig-Knopf (synthetisch) per Tab erreichbar, mit Enter auslösbar', { skip: SKIP }, async (t) => {
@@ -725,19 +797,19 @@ test('Tastatur: Verweis am Startfenster und Zweig-Knopf (synthetisch) per Tab er
         await assertAusserSicht(page);
         await page.keyboard.press('Enter');
         await setzen(page);
-        const f = await page.locator('section.familie[data-index="0"] .fenster').boundingBox();
+        const f = await page.locator('section.familie[data-index="0"] .gabelung-links').boundingBox();
         assert.ok(f.x >= -1 && f.x + f.width <= 1440 + 1, 'Enter bringt die Familie ins Bild');
 
         // Zweig-Knopf.
-        if (await page.locator('button.zweig').count() === 0) {
+        if (await page.locator('button.gabel[data-xref]').count() === 0) {
             t.diagnostic('kein Zweig-Knopf: nur der Verweis geprüft');
             return;
         }
-        assert.ok(await perTab('button.zweig'), 'Zweig-Knopf per Tab erreichbar');
+        assert.ok(await perTab('button.gabel[data-xref]'), 'Zweig-Knopf per Tab erreichbar');
         const xref = await page.evaluate(() => document.activeElement.dataset.xref);
         await page.keyboard.press('Enter');
         await page.waitForSelector('section.familie[data-index="1"]:not(.familie-laden)');
-        assert.equal(await page.locator(`button.zweig[data-xref="${xref}"]`).getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator(`button.gabel[data-xref="${xref}"]`).getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('section.familie[data-index="1"]').getAttribute('data-xref'), xref);
     });
 });
@@ -839,98 +911,131 @@ test('Familien-API 5xx (synthetisch): „Nochmal versuchen“ lädt die Familie 
         assert.equal(await page.locator('.familie-verweis').isVisible(), true, 'Verweis führt zur Meldung');
 
         await meldung.locator('button').click();
-        await page.waitForSelector('section.familie[data-index="0"]:not(.familie-laden):not(.familie-ende) .fenster');
+        await page.waitForSelector('section.familie[data-index="0"]:not(.familie-laden):not(.familie-ende) .gabelung-links');
         await setzen(page);
         assert.equal(state.anfragen, 2, 'genau eine Wiederholung');
-        assert.equal(await page.locator('section.familie').count(), 1, 'Meldung ersetzt, nicht angehängt');
+        assert.equal(await page.locator('section.familie[data-index="0"]').count(), 1, 'Meldung ersetzt, nicht angehängt');
         assert.equal(await page.locator('section.familie-ende').count(), 0);
         assert.equal(await page.locator('.familie-verweis').isVisible(), true, 'Verweis nach dem Nachladen');
-        const f = await page.locator('section.familie[data-index="0"] .fenster').boundingBox();
+        const f = await page.locator('section.familie[data-index="0"] .gabelung-links').boundingBox();
         assert.ok(f.x >= -1 && f.x + f.width <= 1440 + 1, 'die nachgeladene Familie liegt im Bild (Hinscrollen)');
     });
 });
 
-// Value: protects=Familienfenster mit drei Scheiben (Ehe, weitere Ehe mit Hochzeitszeile, weitere Familie ohne Partner):
-//   Blättern in beide Richtungen mit Umbruch und Zähler, Titel „Weitere Ehe von …“/„Weitere Familie von …“, Scheibe ohne
-//   Partner als paar-allein; Kinder: Vermerk „adoptiert“, verborgenes Kind als Karte „nicht sichtbar“ ohne Zweig-Knopf;
-//   fails_when=Zähler/Umbruch falsch, ein Titel fehlt, die Person ohne Partner bricht das Fenster, ein verborgenes Kind
-//   bekommt einen Zweig-Knopf oder zeigt Daten, das Blättern verschiebt das Startfenster;
-//   why_new=der Baum hat nur eine Ehe pro Person, der Pfad blieb ungeprüft; seam=none;
-//   no_claim=echte Ehen und PEDI-Daten (die Antwort der API wird im Browser des Tests umgeschrieben)
+// Value: protects=Gabelung mit drei Gruppen (Ehe mit drei Kindern, weitere Ehe ohne Kinder, Familie ohne Partner):
+//   „mit <Partner>“, „Keine Kinder eingetragen“, „ohne Partner“; Schilder: Vermerk „adoptiert“, verborgenes Kind als
+//   Schild „nicht sichtbar“ ohne Kennung und nicht wählbar; das Fenster eines Kindes mit zwei Ehen blättert seine
+//   Scheiben (Zähler, Umbruch, „Weitere Ehe von …“), die Schilder seiner Kinder stehen nach Ehen gruppiert daneben;
+//   fails_when=eine Gruppe fehlt, ein verborgenes Kind ist wählbar oder zeigt Daten, das Blättern verschiebt das
+//   Startfenster; why_new=der Baum hat nur eine Ehe pro Person; seam=none;
+//   no_claim=echte Ehen und PEDI-Daten (die Antworten der API werden im Browser des Tests umgeschrieben)
 test('Mehrere Ehen, Ehe ohne Partner, Kind mit Vermerk und verborgenes Kind (synthetisch)', { skip: SKIP }, async () => {
+    let vorlage = null;
     await lauf({
-        einrichten: (c) => familieAntworten(c, async (nr, route) => {
-            const antwort = await route.fetch();
-            const json = await antwort.json();
-            const ehe = json.family?.families?.[0];
-            const kind = ehe?.children?.find((x) => x.xref === KIND);
-            if (!kind || !ehe.spouse) {
-                synthFehler.push(`Familie von ${ICH} ohne Kind ${KIND} oder Partner: Antwort nicht umschreibbar`);
-                await route.fulfill({ status: 500, body: 'synthetisch: Vorlage fehlt' });
+        einrichten: (c) => c.route(istFamilie, async (route) => {
+            const xref = familienXref(route);
+            if (xref === ICH) {
+                const antwort = await route.fetch();
+                const json = await antwort.json();
+                const ehe = json.family?.families?.[0];
+                const kind = ehe?.children?.find((x) => x.xref === KIND);
+                if (!kind || !ehe.spouse) {
+                    synthFehler.push(`Familie von ${ICH} ohne Kind ${KIND} oder Partner: Antwort nicht umschreibbar`);
+                    await route.fulfill({ status: 500, body: 'synthetisch: Vorlage fehlt' });
 
-                return true;
+                    return;
+                }
+                vorlage = { kind, partner: ehe.spouse };
+                ehe.children = [
+                    { ...kind, hasFamily: true },
+                    { ...kind, xref: 'X900010', hasFamily: false, note: 'adoptiert' },
+                    { xref: 'X900011', visible: false },
+                ];
+                json.family.families = [
+                    ehe,
+                    { family: 'F900002', spouse: { ...ehe.spouse, xref: 'X900012' }, marriage: { date: '1. Januar 1990', place: 'Beispielstadt' }, children: [] },
+                    { family: 'F900003', spouse: null, marriage: null, children: [{ ...kind, xref: 'X900013', hasFamily: false }] },
+                ];
+                await route.fulfill({ response: antwort, json });
+
+                return;
             }
-            ehe.children = [
-                kind,
-                { ...kind, xref: 'X900010', hasFamily: false, note: 'adoptiert' },
-                { xref: 'X900011', visible: false },
-            ];
-            json.family.families = [
-                ehe,
-                { family: 'F900002', spouse: { ...ehe.spouse, xref: 'X900012' }, marriage: { date: '1. Januar 1990', place: 'Beispielstadt' }, children: [] },
-                { family: 'F900003', spouse: null, marriage: null, children: [{ ...kind, xref: 'X900013', hasFamily: false }] },
-            ];
-            await route.fulfill({ response: antwort, json });
+            if (xref === KIND && vorlage) {
+                await route.fulfill({ json: { family: {
+                    person: { ...vorlage.kind, hasFamily: undefined },
+                    families: [
+                        { family: 'F900020', spouse: { ...vorlage.partner, xref: 'X900021' }, marriage: null, children: [{ ...vorlage.kind, xref: 'X900022', hasFamily: false }] },
+                        { family: 'F900023', spouse: { ...vorlage.partner, xref: 'X900024' }, marriage: { date: '1. Januar 2020', place: 'Beispielstadt' }, children: [] },
+                    ],
+                } } });
 
-            return true;
+                return;
+            }
+            await route.continue();
         }),
     }, async (page) => {
-        const fenster = page.locator('section.familie[data-index="0"]');
-        const zahl = fenster.locator('.scheiben-zahl');
-        const scheibe = fenster.locator('.familie-scheibe');
-        const weiter = () => fenster.locator('button[aria-label="Nächste Ehe"]').click();
-        const zurueck = () => fenster.locator('button[aria-label="Vorige Ehe"]').click();
-        await zurFamilie(page);
+        const gabelung = page.locator('section.familie[data-index="0"] .gabelung-links');
+        const gruppen = gabelung.locator('.gabel-gruppe');
+        await zumStart(page);
+        await setzen(page);
         const k0 = await kante(page);
+        await zurFamilie(page);
 
-        // Scheibe 1: die erste Ehe mit drei Kindern.
-        assert.equal(await zahl.textContent(), '1/3');
-        assert.notEqual(await scheibe.getAttribute('data-family'), 'F900002');
-        assert.equal(await scheibe.locator('.kind').count(), 3);
-        assert.equal(await scheibe.locator('.scheibe-titel').count(), 0, 'erste Ehe ohne Titel');
-        assert.equal(await scheibe.locator('.kind .karte .halb').allTextContents().then((t) => t.join('|')), 'adoptiert');
-        const verborgen = scheibe.locator('.kind .karte-leer');
+        // Startfenster: drei Scheiben (Paar, weitere Ehe, Familie ohne Partner).
+        assert.equal(await page.locator('.station-start .scheiben-zahl').textContent(), '1/3');
+        await page.locator('.station-start button[aria-label="Nächste Ehe"]').click();
+        assert.equal(await page.locator(`.station-start .vorfahren-knopf[data-xref="X900012"]`).count(), 1, 'Vorfahren-Knopf je Ehe');
+        await page.locator('.station-start button[aria-label="Nächste Ehe"]').click();
+        assert.match(await page.locator('.station-start .scheibe-titel').textContent(), /^Weitere Familie von \S+/);
+
+        // Gruppen der Startperson.
+        assert.equal(await gruppen.count(), 3);
+        const g1 = gruppen.nth(0);
+        assert.equal(await g1.locator('.gruppe-partner').getAttribute('data-xref'), PARTNERIN);
+        assert.equal(await g1.locator('button.gabel[data-xref]').count(), 2);
+        assert.equal(await g1.locator('button.gabel[data-xref="X900010"] .gabel-linie').textContent().then((t) => t.endsWith('· adoptiert')), true);
+        const verborgen = g1.locator('.gabel-verborgen');
         assert.equal(await verborgen.count(), 1);
-        assert.equal(await verborgen.locator('.name').textContent(), 'nicht sichtbar');
-        assert.equal(await scheibe.locator('.kind:has(.karte-leer) button.zweig').count(), 0, 'verborgenes Kind ohne Zweig-Knopf');
-        assert.equal(await scheibe.locator('.kind:has(.karte-leer) [data-xref]').count(), 0, 'verborgenes Kind ohne Kennung');
+        assert.equal(await verborgen.locator('.gabel-name').textContent(), 'nicht sichtbar');
+        assert.equal(await verborgen.evaluate((n) => n.tagName), 'SPAN', 'verborgenes Kind nicht wählbar');
+        assert.equal(await g1.locator('.gabel-verborgen[data-xref], .gabel-verborgen [data-xref]').count(), 0, 'verborgenes Kind ohne Kennung');
+        const g2 = gruppen.nth(1);
+        assert.equal(await g2.getAttribute('data-family'), 'F900002');
+        assert.equal(await g2.locator('.gruppe-partner').getAttribute('data-xref'), 'X900012');
+        assert.equal(await g2.locator('.gabel-leer').textContent(), 'Keine Kinder eingetragen');
+        const g3 = gruppen.nth(2);
+        assert.equal(await g3.locator('.gabel-gruppe-titel').textContent(), 'ohne Partner');
+        assert.equal(await g3.locator('button.gabel[data-xref="X900013"]').count(), 1);
 
-        // Scheibe 2: weitere Ehe mit Hochzeitszeile, ohne Kinder.
-        await weiter();
-        assert.equal(await zahl.textContent(), '2/3');
-        assert.equal(await scheibe.getAttribute('data-family'), 'F900002');
-        assert.match(await scheibe.locator('.scheibe-titel').textContent(), /^Weitere Ehe von \S+/);
-        assert.equal(await scheibe.locator('.heirat').textContent(), '⚭ 1. Januar 1990 in Beispielstadt');
-        assert.equal(await scheibe.locator('.kinder').count(), 0, 'ohne Kinder kein Kinderblock');
+        // Kind ohne eigene Familie: Fenster sofort, ohne Anfrage, ohne Gabelung.
+        await g3.locator('button.gabel[data-xref="X900013"]').click();
+        const allein = page.locator('section.familie[data-index="1"][data-xref="X900013"]');
+        await allein.waitFor();
+        assert.equal(await allein.locator('.paar-allein .karte').count(), 1);
+        assert.equal(await allein.locator('.gabelung-links').count(), 0);
 
-        // Scheibe 3: Familie ohne Partner.
-        await weiter();
-        assert.equal(await zahl.textContent(), '3/3');
-        assert.equal(await scheibe.getAttribute('data-family'), 'F900003');
-        assert.equal(await scheibe.locator('.paar-allein').count(), 1);
-        assert.equal(await scheibe.locator('.paar-allein .karte').count(), 1, 'nur die Person');
-        assert.equal(await scheibe.locator('.ehe-zeichen').count(), 0);
-        assert.match(await scheibe.locator('.scheibe-titel').textContent(), /^Weitere Familie von \S+/);
-        assert.equal(await scheibe.locator('.kind').count(), 1);
+        // Kind mit zwei Ehen: Scheiben im Fenster, Schilder seiner Kinder gruppiert daneben.
+        await g1.locator(`button.gabel[data-xref="${KIND}"]`).click();
+        const fenster = page.locator(`section.familie[data-index="1"][data-xref="${KIND}"]:not(.familie-laden)`);
+        await fenster.waitFor();
+        await linksRuhig(page);
+        assert.equal(await page.locator('section.familie').count(), 3, 'Zweig ersetzt, Enkel von selbst gefolgt');
+        const zahl = fenster.locator('.scheiben-zahl');
+        assert.equal(await zahl.textContent(), '1/2');
+        assert.equal(await fenster.locator('.scheibe-titel').count(), 0, 'erste Ehe ohne Titel');
+        await fenster.locator('button[aria-label="Nächste Ehe"]').click();
+        assert.equal(await zahl.textContent(), '2/2');
+        assert.match(await fenster.locator('.scheibe-titel').textContent(), /^Weitere Ehe von \S+/);
+        assert.equal(await fenster.locator('.heirat').textContent(), '⚭ 1. Januar 2020 in Beispielstadt');
+        await fenster.locator('button[aria-label="Nächste Ehe"]').click();
+        assert.equal(await zahl.textContent(), '1/2', 'Umbruch');
+        const kindGruppen = fenster.locator('.gabel-gruppe');
+        assert.equal(await kindGruppen.count(), 2, 'mehrere Ehen: Gruppen mit Titel');
+        assert.equal(await kindGruppen.nth(0).locator('.gruppe-partner').getAttribute('data-xref'), 'X900021');
+        assert.equal(await kindGruppen.nth(1).locator('.gabel-leer').count(), 1);
 
-        // Umbruch in beide Richtungen.
-        await weiter();
-        assert.equal(await zahl.textContent(), '1/3');
-        await zurueck();
-        assert.equal(await zahl.textContent(), '3/3');
-        await zurueck();
-        assert.equal(await zahl.textContent(), '2/3');
-
-        nahe(await kante(page), k0, 1, 'Startfenster beim Blättern');
+        await zumStart(page);
+        await setzen(page);
+        nahe(await kante(page), k0, 1, 'Startfenster nach Wahl und Blättern');
     });
 });

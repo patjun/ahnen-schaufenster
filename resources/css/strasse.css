@@ -56,17 +56,30 @@ body.schaufenster:has(#strasse.strasse) {
 }
 
 .heimweg {
-    min-height: 2.5rem;
-    padding: .25rem .8rem;
-    border: 1px solid var(--rand-knopf);
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    min-height: 2.75rem;
+    padding: .3rem 1rem .3rem .8rem;
+    border: 1px solid var(--gold);
     border-radius: 3px;
-    background: rgba(var(--scheibe-rgb), .8);
+    background: rgba(var(--scheibe-rgb), .9);
     color: var(--gold-hell) !important;
-    font-size: .86rem !important;
+    font-size: 1rem !important;
     cursor: pointer;
 }
 
-.heimweg:hover {
+.heimweg[hidden] {
+    display: none;
+}
+
+.heimweg-zeichen {
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+.heimweg:hover,
+.heimweg:focus-visible {
     background: rgba(var(--gold-rgb), .16);
 }
 
@@ -572,10 +585,9 @@ button.karte:hover .bild {
     color: var(--grund);
 }
 
-/* Zweig-Knopf an einem Kind und Verweis „Deine Familie“ am Startfenster: Farben und Zustände wie .gabel (gewählt =
-   golden, auch per aria-pressed), der Pfeil ‹ zeigt dorthin, wo die Familie liegt. Statt der Pfeilspitze (clip-path)
-   trägt der Knopf einen Rahmen aus --rand-knopf, damit er auch im hohen Kontrast als Knopf zu erkennen ist. */
-.zweig,
+/* Verweis „Deine Familie“ am Startfenster: Farben und Zustände wie .gabel, der Pfeil ‹ zeigt dorthin, wo die Familie
+   liegt. Statt der Pfeilspitze (clip-path) trägt der Knopf einen Rahmen aus --rand-knopf, damit er auch im hohen
+   Kontrast als Knopf zu erkennen ist. */
 .familie-verweis {
     position: relative;
     display: flex;
@@ -583,6 +595,7 @@ button.karte:hover .bild {
     justify-content: center;
     gap: .35rem;
     min-height: 2.75rem;
+    margin: .9rem auto 0;
     padding: .35rem .9rem;
     border: 1px solid var(--rand-knopf);
     border-radius: 3px;
@@ -595,75 +608,110 @@ button.karte:hover .bild {
     transition: transform .25s, background .25s;
 }
 
-.zweig:hover,
-.zweig:focus-visible,
 .familie-verweis:hover,
 .familie-verweis:focus-visible {
     background: linear-gradient(180deg, var(--flaeche-gabel-fokus-oben), var(--flaeche-gabel-fokus-unten));
     transform: translateX(-2px);
 }
 
-.zweig.gewaehlt,
-.zweig[aria-pressed='true'] {
-    background: linear-gradient(180deg, var(--gold-hell), var(--gold));
-    color: var(--grund);
-}
-
-.zweig-pfeil,
 .verweis-pfeil {
     font-size: 1.2rem;
     line-height: 1;
-}
-
-.familie-verweis {
-    margin: .9rem auto 0;
 }
 
 .familie-verweis[hidden] {
     display: none;
 }
 
-/* ── Kinder im Familienfenster ──────────────────────────────────────────── */
+/* ── Linke Seite: gespiegeltes Raster und Kind-Schilder ─────────────────── */
 
-.kinder {
-    margin-top: 1rem;
-    padding-top: .2rem;
-    border-top: 1px solid var(--rand-30);
+/* Spiegel von .station-raster: Schilder links vom Fenster (Richtung Gegenwart). */
+.raster-links {
+    grid-template-areas: 'gabel fenster';
 }
 
-.kinder-titel {
-    margin: .7rem 0 .4rem;
-    color: var(--gedaempft);
-    font-size: .7rem;
-    letter-spacing: .2em;
-    text-align: center;
-    text-transform: uppercase;
+/* Abschnitt 0 hat nur die Gabelung (das Fenster ist das Startfenster). */
+.familie-start .raster-links {
+    grid-template-areas: 'gabel';
+    grid-template-columns: auto;
+    /* Etwa so hoch wie das Startfenster, damit die Schilder auf seiner Mitte stehen wie „Zu den Eltern“ rechts. */
+    min-height: 29rem;
+    align-content: center;
 }
 
-.kinder-liste {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: .5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+.gabelung-links {
+    gap: 1.6rem;
 }
 
-.kind {
+/* Pfosten rechts statt links. */
+.gabelung-links::before {
+    right: 1.4rem;
+    left: auto;
+}
+
+.gabel-gruppe {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .4rem;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .9rem;
 }
 
-.kind > .karte {
-    flex: 1 1 12rem;
-    width: auto;
+.gabelung-links .gabel {
+    justify-content: flex-start;
+    padding: .45rem .9rem .45rem 2rem;
+    clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
 }
 
-.kind > .zweig {
-    flex: 0 0 auto;
-    margin-left: auto;
+.gabelung-links .gabel:hover,
+.gabelung-links .gabel:focus-visible {
+    transform: translateX(-3px);
+}
+
+.gabelung-links .gabel[aria-pressed='true'] {
+    background: linear-gradient(180deg, var(--gold-hell), var(--gold));
+    color: var(--grund);
+}
+
+.gabel-verborgen,
+.gabelung-links .gabel-verborgen:hover {
+    color: var(--gedaempft);
+    cursor: default;
+    transform: none;
+}
+
+.gabel-gruppe-titel,
+.gabel-leer {
+    position: relative;
+    margin: 0;
+    padding: .3rem .6rem;
+    border-radius: 3px;
+    background: var(--flaeche-tief);
+    color: var(--gedaempft);
+    font-size: .85rem;
+    font-style: italic;
+    text-align: right;
+}
+
+.gruppe-partner {
+    padding: 0;
+    border: 0;
+    border-bottom: 1px dotted currentColor;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-style: normal;
+    cursor: pointer;
+}
+
+.gruppe-partner:hover,
+.gruppe-partner:focus-visible {
+    color: var(--gold-hell);
+}
+
+.gruppe-beziehung {
+    display: block;
+    font-size: .78rem;
 }
 
 .gabel-pfeil {
@@ -1059,6 +1107,29 @@ button.karte:hover .bild {
     min-width: 0;
 }
 
+/* Schmal: Kind-Schilder umbrechen, je Zeile höchstens zwei. */
+:where(:root[data-schmal]) .gabelung-links,
+:where(:root[data-schmal]) .gabel-gruppe {
+    flex-flow: row wrap;
+    align-items: stretch;
+}
+
+:where(:root[data-schmal]) .gabel-gruppe {
+    flex: 1 1 100%;
+    gap: .5rem;
+}
+
+:where(:root[data-schmal]) .gabelung-links .gabel {
+    flex: 1 1 40%;
+    padding: .4rem .6rem .4rem 1.4rem;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+}
+
+:where(:root[data-schmal]) :is(.gabel-gruppe-titel, .gabel-leer) {
+    flex: 1 1 100%;
+    text-align: left;
+}
+
 :where(:root[data-schmal]) .gasse {
     margin-top: .8rem;
 }
@@ -1085,7 +1156,6 @@ button.karte:hover .bild {
     .station,
     .familie,
     .gabel,
-    .zweig,
     .familie-verweis,
     .bild,
     .gasse-koerper {
@@ -1107,4 +1177,44 @@ button.karte:hover .bild {
 /* Abmelden im Endschild (Hinweis bei fehlendem Zugang) */
 .endschild form.abmelden {
     margin-top: 1rem;
+}
+
+/* Schmal mit großer Schrift: ein Kind-Schild je Zeile, sonst werden die Namen abgeschnitten. */
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .gabelung-links .gabel {
+    flex-basis: 100%;
+}
+
+/* „→ Vorfahren von …“ unter einem angeheirateten Partner: wie der Verweis am Startfenster, Pfeil nach rechts. */
+.vorfahren-knopf {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    min-height: 2.75rem;
+    margin: .6rem auto 0;
+    padding: .35rem .9rem;
+    border: 1px solid var(--rand-knopf);
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--flaeche-gabel-oben), var(--flaeche-tief));
+    color: var(--text);
+    font-size: .9rem;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: transform .25s, background .25s;
+}
+
+.vorfahren-knopf:hover,
+.vorfahren-knopf:focus-visible {
+    background: linear-gradient(180deg, var(--flaeche-gabel-fokus-oben), var(--flaeche-gabel-fokus-unten));
+    transform: translateX(2px);
+}
+
+.vorfahren-pfeil {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vorfahren-knopf {
+        transition: none;
+    }
 }

@@ -97,3 +97,25 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {} } = {}) {
 
     return { card, paneNode };
 }
+
+/**
+ * Knopf unter einem angeheirateten Partner: beginnt die Straße bei ihm, damit seine Eltern und weiteren Vorfahren
+ * rechts erscheinen („Zurück zu dir“ führt zurück). Nur für sichtbare Partner; sonst null.
+ *
+ * @param {?object} spouse   PersonCard des Partners
+ * @param {(xref: string, card: object) => void} onRestart
+ */
+export function vorfahrenKnopf(spouse, onRestart) {
+    if (!spouse || spouse.visible === false || !spouse.xref) {
+        return null;
+    }
+    const name = firstName(spouse);
+
+    return el('button', {
+        type: 'button',
+        class: 'vorfahren-knopf',
+        'data-xref': spouse.xref,
+        'aria-label': name ? `Straße bei ${name} beginnen: Vorfahren von ${name} zeigen` : 'Vorfahren des Partners zeigen',
+        onclick: () => onRestart(spouse.xref, spouse),
+    }, el('span', { class: 'vorfahren-pfeil', 'aria-hidden': 'true' }, '→ '), name ? `Vorfahren von ${name}` : 'Vorfahren');
+}

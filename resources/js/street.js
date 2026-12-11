@@ -14,7 +14,7 @@ import {
     halfSiblingNote,
 } from 'schaufenster/model.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
-import { karten, panes as buildPanes } from 'schaufenster/karte.js';
+import { karten, panes as buildPanes, vorfahrenKnopf } from 'schaufenster/karte.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
 import { mountAnsicht } from 'schaufenster/ansicht.js';
 
@@ -68,8 +68,13 @@ class Street {
         const header = el('header', { class: 'kopf' },
             el('div', { class: 'kopf-links' },
                 el('p', { class: 'kopf-titel' }, 'Ahnen-Schaufenster'),
-                this.homeButton = el('button', { type: 'button', class: 'heimweg', hidden: true, onclick: () => this.restartFrom(this.home.xref, this.home) },
-                    el('span', { 'aria-hidden': 'true' }, '↺ '), this.home.relation === 'du' ? 'Zurück zu dir' : 'Zurück zum Anfang')),
+                this.homeButton = el('button', {
+                    type: 'button',
+                    class: 'heimweg',
+                    hidden: true,
+                    'aria-label': this.home.relation === 'du' ? 'Nach Hause – zurück zu deinem Fenster' : 'Nach Hause – zurück zum Anfang',
+                    onclick: () => this.goHome(),
+                }, el('span', { class: 'heimweg-zeichen', 'aria-hidden': 'true' }, '⌂'), 'Nach Hause')),
             el('p', { class: 'wegweiser', 'aria-live': 'polite' },
                 el('span', { class: 'wegweiser-label' }, this.home.relation === 'du' ? 'Dein Weg' : 'Der Weg'),
                 this.signpostText),
@@ -101,20 +106,33 @@ class Street {
         }, { root: this.lane, rootMargin: '0px 320px 0px 0px' });
 
         this.lane.addEventListener('wheel', (event) => this.wheel(event), { passive: false });
-        this.lane.addEventListener('scroll', () => this.updateArrows(), { passive: true });
-        window.addEventListener('resize', () => this.updateArrows());
+        this.lane.addEventListener('scroll', () => {
+            this.updateArrows();
+            this.scheduleHome();
+        }, { passive: true });
+        window.addEventListener('resize', () => {
+            this.updateArrows();
+            this.scheduleHome();
+        });
 
         const start = this.startStation();
         this.lane.append(start);
         if (this.familie) {
             this.lane.prepend(this.familie.element);
-            this.familie.verbinden?.({ lane: this.lane, onFamilie: (vorhanden) => this.showFamilyLink(vorhanden) });
+            this.familie.verbinden?.({
+                lane: this.lane,
+                onFamilie: (vorhanden, family = null) => {
+                    this.showFamilyLink(vorhanden);
+                    this.startPaar(family);
+                },
+            });
             this.familie.neustart(this.start);
             this.scrollToStart(start);
         }
         this.continueAfter(-1);
         this.updateSignpost();
         this.updateArrows();
+        this.updateHome();
     }
 
     // ── Von außen: Lebensweg ↔ Straße ──────────────────────────────────────
@@ -181,7 +199,53 @@ class Street {
         this.continueAfter(-1);
         this.updateSignpost();
         this.updateArrows();
-        this.homeButton.hidden = this.start.xref === this.home.xref;
+        this.updateHome();
+    }
+
+    /**
+     * „Nach Hause“: nach einem Neustart beginnt die Straße wieder beim angemeldeten Benutzer; sonst gleitet sie zurück
+     * zum eigenen Startfenster.
+     */
+    goHome() {
+        if (this.start.xref !== this.home.xref) {
+            this.restartFrom(this.home.xref, this.home);
+
+            return;
+        }
+        const start = this.lane.querySelector('.station-start');
+        if (start) {
+            this.reveal(start);
+        }
+    }
+
+    /** Höchstens eine Prüfung je Bild beim Scrollen. */
+    scheduleHome() {
+        if (this.homeFrame) {
+            return;
+        }
+        this.homeFrame = requestAnimationFrame(() => {
+            this.homeFrame = 0;
+            this.updateHome();
+        });
+    }
+
+    /**
+     * Der Knopf erscheint, sobald man sich „verlaufen“ hat: nach einem Neustart bei einer anderen Person oder wenn vom
+     * eigenen Startfenster weniger als die Hälfte zu sehen ist.
+     */
+    updateHome() {
+        if (!this.homeButton) {
+            return;
+        }
+        let away = this.start.xref !== this.home.xref;
+        const start = this.lane.querySelector('.station-start .fenster-start');
+        if (!away && start) {
+            const s = start.getBoundingClientRect();
+            const l = this.lane.getBoundingClientRect();
+            const visible = Math.min(s.right, l.right) - Math.max(s.left, l.left);
+            away = s.width > 0 && visible < s.width / 2;
+        }
+        this.homeButton.hidden = !away;
     }
 
     // ── Laden ────────────────────────────────────────────────────────────────
@@ -372,12 +436,15 @@ class Street {
 
     startStation() {
         const card = this.start;
+        /** Inhalt des Startfensters: zuerst die Person allein, mit der Familie (startPaar) das Paar je Ehe. */
+        this.startScheibe = el('div', { class: 'scheibe' }, el('div', { class: 'paar paar-allein' }, this.karten.card(card)));
         const frame = el('article', { class: 'fenster fenster-start' },
             el('header', { class: 'schild' },
                 el('span', { class: 'schild-name' }, card.relation === 'du' ? 'Hier beginnt dein Weg' : 'Hier beginnt der Weg'),
                 el('span', { class: 'schild-gen' }, card.xref === this.home.xref ? 'Heute' : 'Neuer Ausgangspunkt')),
-            el('div', { class: 'paar paar-allein' }, this.karten.card(card)),
+            this.startScheibe,
         );
+        this.startFrame = frame;
         this.familyLink = null;
         if (this.familie) {
             // Verweis zur Familie links; sichtbar erst, wenn die Startperson eine Familie hat oder ihr Laden scheitert (showFamilyLink).
@@ -392,7 +459,7 @@ class Street {
             frame.append(this.familyLink);
         }
 
-        return el('section', { class: 'station station-start', 'data-index': '-1' },
+        return el('section', { class: 'station station-start', 'data-index': '-1', 'data-start-xref': card.xref },
             el('div', { class: 'station-raster' },
                 frame,
                 el('div', { class: 'gabelung gabelung-start' },
@@ -593,6 +660,64 @@ class Street {
     scrollToStart(start) {
         this.lane.scrollLeft = start.getBoundingClientRect().left - this.lane.getBoundingClientRect().left
             + this.lane.scrollLeft - parseFloat(getComputedStyle(this.lane).paddingLeft);
+    }
+
+    /**
+     * Startfenster mit Partner: eine Scheibe je Ehe der Startperson (Frau rechts wie bei den Eltern), bei mehreren Ehen
+     * zum Umblättern. Ohne Familie (oder ohne Partner in allen Ehen) bleibt die Person allein im Fenster.
+     */
+    startPaar(family) {
+        const host = this.startScheibe;
+        if (!host?.isConnected) {
+            return;
+        }
+        this.startFrame.querySelector(':scope > .scheiben-nav')?.remove();
+        const person = this.start;
+        const marriages = (family?.person?.xref === person.xref ? family.families : null) ?? [];
+        if (!marriages.some((marriage) => marriage.spouse)) {
+            host.replaceChildren(el('div', { class: 'paar paar-allein' }, this.karten.card(person)));
+
+            return;
+        }
+        const name = firstName(person) || (person.relation === 'du' ? 'dir' : 'dieser Person');
+        const pane = (marriage, position) => {
+            if (!marriage.spouse) {
+                return el('div', { class: 'scheibe-inhalt' },
+                    el('p', { class: 'scheibe-titel' }, `Weitere Familie von ${name}`),
+                    el('div', { class: 'paar paar-allein' }, this.karten.card(person)),
+                    el('p', { class: 'heirat' }, ' '));
+            }
+            const [left, right] = person.sex === 'F' ? [marriage.spouse, person] : [person, marriage.spouse];
+
+            const node = this.karten.paneNode({
+                left,
+                right,
+                marriage: marriage.marriage,
+                caption: position > 0 ? `Weitere Ehe von ${name}` : '',
+            });
+            const knopf = vorfahrenKnopf(marriage.spouse, (xref, card) => this.restartFrom(xref, card));
+            if (knopf) {
+                node.append(knopf);
+            }
+
+            return node;
+        };
+        let current = 0;
+        const counter = el('span', { class: 'scheiben-zahl' });
+        const show = (next) => {
+            current = (next + marriages.length) % marriages.length;
+            host.replaceChildren(pane(marriages[current], current));
+            counter.textContent = `${current + 1}/${marriages.length}`;
+        };
+        show(0);
+        if (marriages.length > 1) {
+            const nav = el('nav', { class: 'scheiben-nav', 'aria-label': 'Ehen umblättern' },
+                el('button', { type: 'button', class: 'scheiben-knopf', 'aria-label': 'Vorige Ehe', onclick: () => show(current - 1) }, '‹'),
+                counter,
+                el('button', { type: 'button', class: 'scheiben-knopf', 'aria-label': 'Nächste Ehe', onclick: () => show(current + 1) }, '›'));
+            // Vor dem Verweis „Deine Familie“, damit er unten bleibt.
+            this.startFrame.insertBefore(nav, this.familyLink ?? null);
+        }
     }
 
     showFamilyLink(vorhanden) {

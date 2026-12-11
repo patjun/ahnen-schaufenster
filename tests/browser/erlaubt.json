@@ -400,5 +400,941 @@
   "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>button.familie-verweis>span.verweis-pfeil",
   "eigenschaft": "(Element)",
   "grund": "Verweis „Deine Familie“ am Startfenster neu (0.3.0, T6)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>header.schild",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>span.ehe-zeichen",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf>span.vorfahren-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>header.schild",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>span.ehe-zeichen",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf>span.vorfahren-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:1",
+  "eigenschaft": "(Element)",
+  "grund": "„★ Zur Hauptperson machen“ auch für Personen auf der Straße (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:1>span",
+  "eigenschaft": "(Element)",
+  "grund": "„★ Zur Hauptperson machen“ auch für Personen auf der Straße (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>header.schild",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>div.gabelung.gabelung-start",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>div.gabelung.gabelung-start>button.gabel.gewaehlt",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>span.ehe-zeichen",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf>span.vorfahren-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>header.schild",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.paar.paar-allein>button.direkt.karte>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>div.gabelung.gabelung-start",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>div.gabelung.gabelung-start>button.gabel.gewaehlt",
+  "eigenschaft": "width",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0",
+  "eigenschaft": "height",
+  "grund": "„★ Zur Hauptperson machen“ auch für Personen auf der Straße (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-links:0",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „⌂ Nach Hause“, sobald das eigene Fenster aus dem Bild ist (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-links:0>button.heimweg",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „⌂ Nach Hause“, sobald das eigene Fenster aus dem Bild ist (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-links:0>button.heimweg>span.heimweg-zeichen",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „⌂ Nach Hause“, sobald das eigene Fenster aus dem Bild ist (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.direkt.karte:0>span.karte-text:1>span.direkt-zeichen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>span.ehe-zeichen",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.bild:0>img",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.name:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.lebensdaten:1>span:0",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>button.karte:1>span.karte-text:1>span.beziehung:2",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>button.vorfahren-knopf>span.vorfahren-pfeil",
+  "eigenschaft": "(Element)",
+  "grund": "Startfenster zeigt die Startperson mit Partner, darunter „Vorfahren von …“ (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:1",
+  "eigenschaft": "(Element)",
+  "grund": "„★ Zur Hauptperson machen“ auch für Personen auf der Straße (0.4.0)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:1>span",
+  "eigenschaft": "(Element)",
+  "grund": "„★ Zur Hauptperson machen“ auch für Personen auf der Straße (0.4.0)"
  }
 ]

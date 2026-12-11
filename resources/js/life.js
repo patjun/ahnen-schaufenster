@@ -20,7 +20,8 @@ let openView = null;
  *
  * @param {string} xref
  * @param {{apiBase: string, onNavigate: (xref: string) => void, onRestartFrom: (xref: string, card: object) => void,
- *          isOnStreet: (xref: string) => boolean, origin?: HTMLElement|null, inertRoot?: HTMLElement|null,
+ *          isOnStreet: (xref: string) => boolean, isStart?: (xref: string) => boolean,
+ *          origin?: HTMLElement|null, inertRoot?: HTMLElement|null,
  *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
  *        apiBase: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; origin: die angeklickte Karte (Zoom-Start);
  *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße)
@@ -58,7 +59,7 @@ class LifeView {
         this.origin = this.opts.origin ?? null;
         this.backButton = el('button', { type: 'button', class: 'leben-zurueck', hidden: true, onclick: () => this.back() });
         this.restartButton = el('button', { type: 'button', class: 'weiterbummeln', hidden: true, onclick: () => this.restart() },
-            el('span', { 'aria-hidden': 'true' }, '↺ '), 'Von hier aus weiterbummeln');
+            el('span', { 'aria-hidden': 'true' }, '★ '), 'Zur Hauptperson machen');
         this.closeButton = el('button', { type: 'button', class: 'leben-schliessen', 'aria-label': 'Lebensweg schließen', onclick: () => this.close() }, '×');
         this.content = el('div', { class: 'leben-inhalt' });
         this.sheet = el('div', { class: 'leben-blatt' },
@@ -333,14 +334,18 @@ class LifeView {
                     : null));
     }
 
-    /** Leiste oben: „Zurück zu …“ nach einer Verlinkung, „Von hier aus weiterbummeln“ für Personen abseits der Straße. */
+    /**
+     * Leiste oben: „Zurück zu …“ nach einer Verlinkung; „Zur Hauptperson machen“ für jede Person außer der, bei der die
+     * Straße gerade beginnt (die Straße beginnt dann bei ihr; nicht gemerkt, „Nach Hause“ führt zurück).
+     */
     updateBar() {
         const previous = this.history.at(-1);
         this.backButton.hidden = !previous;
         this.backButton.replaceChildren(el('span', { 'aria-hidden': 'true' }, '‹ '),
             previous ? `Zurück zu ${firstName(previous.person) || 'vorher'}` : '');
         const person = this.data?.person;
-        this.restartButton.hidden = !person || this.opts.isOnStreet(person.xref);
+        const isStart = this.opts.isStart ?? (() => false);
+        this.restartButton.hidden = !person || isStart(person.xref);
     }
 
     // ── Diaschau ─────────────────────────────────────────────────────────────
