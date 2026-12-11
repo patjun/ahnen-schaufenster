@@ -156,6 +156,15 @@ test('Lebensweg: Menü in der Werkzeugleiste, Escape schließt nur das Menü, Ka
     const strich = () => page.evaluate(() => [...document.querySelectorAll('.leben .leaflet-overlay-pane path')].map((p) => p.getAttribute('stroke')));
     const vorher = await strich();
     await page.click('.leben-leiste .ansicht-knopf');
+    // Das Menü liegt über der Karte: Leaflets Ebenen (z-Index 400–1000, 3D-verschoben) bleiben im eigenen Stapelkontext
+    // der Karte. In WebKit/Safari malte die Karte sonst über das Menü; elementFromPoint merkt davon nichts (Treffer-
+    // prüfung und Darstellung weichen dort ab), deshalb wird die Ursache geprüft.
+    const stapel = await page.evaluate(() => {
+        const k = getComputedStyle(document.querySelector('.leben-karte'));
+        return { isolation: k.isolation, zIndex: k.zIndex };
+    });
+    assert.equal(stapel.isolation, 'isolate', 'Karte mit eigenem Stapelkontext');
+    assert.ok(Number(stapel.zIndex) < 3, `Karte unter der Leiste (z-Index ${stapel.zIndex} < 3)`);
     await page.check('.leben-leiste .ansicht input[role=switch]');
     await page.waitForTimeout(200);
     const nachher = await strich();

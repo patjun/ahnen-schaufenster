@@ -858,6 +858,10 @@ button.person-verweis .person-name {
 
 .leben-karte {
     position: relative;
+    /* Eigener Stapelkontext: Leaflets z-Indizes (Ebenen 400, Knöpfe 1000) bleiben in der Karte und legen sich nicht
+       über das Ansicht-Menü in der Leiste. */
+    isolation: isolate;
+    z-index: 0;
     min-height: 0;
     overflow: hidden;
     border: 1px solid var(--sepia);
