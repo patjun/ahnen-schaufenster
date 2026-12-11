@@ -6,6 +6,29 @@ Funktionen; **PATCH** für Fehlerbehebungen.
 
 ## [Unveröffentlicht]
 
+## [0.4.0] – 2026-12-11
+
+Die linke Seite ist jetzt wie die rechte gebaut: Paar in der Mitte, links die Nachkommen.
+
+### Neu
+- **Paar in der Mitte:** Das Startfenster zeigt die Startperson mit Partner, wie die Elternpaare rechts. Mehrere Ehen
+  lassen sich umblättern.
+- **Links geht die Straße weiter wie rechts:** neben dem Startfenster Wegweiser-Schilder für die Kinder („Deine
+  Tochter · Anna“), links davon das Fenster des Kindes mit seinem Partner, dann wieder Schilder für die Enkel und so
+  weiter. Die Straße folgt von selbst dem ersten Kind (sein Schild ist golden, wie rechts die Vaterlinie); ein anderes
+  Schild ersetzt den Weg ab dort. Kinder ohne eigene Familie stehen allein im Fenster. Bei mehreren Ehen sind die
+  Schilder nach Ehen gruppiert („mit …“), verborgene Kinder erscheinen als Schild „nicht sichtbar“.
+- **„→ Vorfahren von …“** unter jedem angeheirateten Partner (im Startfenster und in den Fenstern links): Die Straße
+  beginnt bei ihm, rechts erscheinen seine Eltern und weiteren Vorfahren.
+- **„⌂ Nach Hause“** oben links: erscheint, sobald man sich verlaufen hat (Straße beginnt bei jemand anderem, oder das
+  eigene Fenster ist aus dem Bild gescrollt), und führt zur eigenen Person zurück. Ersetzt „Zurück zu dir“.
+- **„★ Zur Hauptperson machen“** im Lebensweg jeder Person außer der aktuellen Hauptperson, auch bei Vorfahren auf der
+  Straße. Die Wahl wird nicht gemerkt; „Nach Hause“ hebt sie auf. Ersetzt „Von hier aus weiterbummeln“.
+
+### Behoben
+- Im Lebensweg lag die Karte in Safari über dem Menü „Ansicht“ (seit 0.2.0).
+- Wechsel der Schriftgröße von „Riesig“ zurück auf „Normal“ verschob die Straße, wenn links viel stand.
+
 ## [0.3.0] – 2026-12-06
 
 „Deine Familie“: die Nachkommen links vom Startfenster.
