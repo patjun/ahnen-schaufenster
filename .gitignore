@@ -8,3 +8,4 @@ tests/smoke/baum.sh
 tests/browser/basis/
 tests/browser/ergebnis/
 tests/browser/basis-familie/
+.datenschutz-liste

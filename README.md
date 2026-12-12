@@ -80,6 +80,20 @@ npm test                  # JS-Tests der DOM-freien Logik (node --test tests/js/
 bin/paket.sh              # baut ahnen-schaufenster-<version>.zip aus HEAD (ohne vendor/, tests/ usw.)
 ```
 
+### Prüfungen auf GitHub
+
+Jeder Pull Request und jeder Stand auf `main` durchläuft `.github/workflows/pruefungen.yml`: JS-Syntax und
+`npm test`, PHP-Syntax und PHPUnit (PHP 8.3 und 8.4, in einer Kopie von webtrees 2.2.6), `bin/paket.sh` mit
+Prüfung des ZIP-Inhalts und den Datenschutz-Wächter. Browser- und Smoke-Tests brauchen einen laufenden webtrees mit
+echtem Baum und laufen weiter nur lokal (vor jedem Release).
+
+**Datenschutz-Wächter** (`bin/datenschutz-pruefen.sh [origin/main..HEAD]`): Das Repository ist öffentlich. Das
+Skript sucht in allen eingecheckten Dateien und, mit Bereich, in den Commit-Nachrichten nach verbotenen Begriffen
+(echte Namen, Orte, die eigene Domain) und lehnt Dateien wie `tests/smoke/baum.sh`, GEDCOM- und SQL-Dateien ab. Die
+Liste liegt nie im Repository: lokal in `.datenschutz-liste` (in `.gitignore`, ein Begriff pro Zeile), auf GitHub im
+Secret `DATENSCHUTZ_LISTE` mit demselben Inhalt. Nach einer Änderung der Liste das Secret erneuern:
+`gh secret set DATENSCHUTZ_LISTE < .datenschutz-liste`. Die Ausgabe nennt nur Datei und Zeile, nie den Begriff.
+
 ## Versionen
 
 [Semantic Versioning](https://semver.org/lang/de/): **MAJOR** wenn Links, Konten oder Einstellungen angepasst werden

@@ -1,0 +1,25 @@
+# Wöchentliche Aktualisierungen der Entwicklungswerkzeuge, je Ökosystem in einem Sammel-PR.
+# Leaflet liegt von Hand unter resources/vendor/leaflet/ und wird hier nicht erfasst (siehe TODOS.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      composer:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ['*']
