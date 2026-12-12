@@ -188,7 +188,7 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   allein auf den Hinweisseiten. 403 der Endpunkte (kein Zugang mehr) zeigen Straße und Lebensweg als ruhigen Hinweis mit
   „Abmelden“ statt „Nochmal versuchen“.
 - `resources/js/main.js` (Einstieg) → `street.js` (`mountStreet(root, {apiBase, start, onOpenPerson, silhouettes, loginUrl})`)
-  und `life.js` (`openLife(xref, {apiBase, onNavigate, onRestartFrom, isOnStreet, origin?, inertRoot?, silhouettes?, loginUrl?})`)
+  und `life.js` (`openLife(xref, {apiBase, onNavigate, onRestartFrom, isOnStreet, isStart?, origin?, inertRoot?, silhouettes?, loginUrl?})`)
   → `map.js` (`createRouteMap(el, route, {onSelect?, onFail?})` → `{highlight, playTo, resize, destroy}` oder `null`),
   `dom.js` (`el()`, `reducedMotion()`, `narrowScreen()`), `model.js` (DOM-freie Logik, `npm test`).
   Die Asset-Route von webtrees trägt den Dateipfad als Query-Parameter, relative ES-Importe lösen dort nicht auf: Die
