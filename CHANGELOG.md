@@ -6,6 +6,11 @@ Funktionen; **PATCH** für Fehlerbehebungen.
 
 ## [Unveröffentlicht]
 
+### Entwicklung
+- Automatische Prüfungen auf GitHub für jeden Pull Request: JavaScript- und PHP-Tests (PHP 8.3 und 8.4 mit webtrees
+  2.2.6), Syntaxprüfung, Paketinhalt und ein Datenschutz-Wächter gegen echte Namen im Repository
+  (`bin/datenschutz-pruefen.sh`). Dazu wöchentliche Dependabot-Aktualisierungen.
+
 ## [0.4.0] – 2026-12-11
 
 Die linke Seite ist jetzt wie die rechte gebaut: Paar in der Mitte, links die Nachkommen.

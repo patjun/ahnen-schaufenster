@@ -54,3 +54,10 @@
   - **Depends on:** nichts.
 
 ## Completed
+
+## Wartung
+
+- **P3 – Leaflet von Hand aktuell halten**
+  - **What:** `resources/vendor/leaflet/` ist von Hand eingecheckt; Dependabot sieht es nicht. Bei jedem Release kurz
+    nach einer neuen Leaflet-Version (Sicherheitshinweise) schauen.
+  - **Why:** sonst bleibt eine alte Bibliothek unbemerkt im Paket.

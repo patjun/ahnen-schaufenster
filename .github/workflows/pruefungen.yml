@@ -1,0 +1,111 @@
+# Prüfungen für jeden Pull Request und jeden Stand auf main.
+# Die Browser- und Smoke-Tests brauchen einen laufenden webtrees mit echtem Baum und laufen weiter nur lokal.
+name: Prüfungen
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefungen-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WEBTREES_VERSION: '2.2.6'
+
+jobs:
+  datenschutz:
+    name: Datenschutz
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verbotene Dateien und Begriffe
+        env:
+          DATENSCHUTZ_LISTE: ${{ secrets.DATENSCHUTZ_LISTE }}
+          # Pull Requests aus Forks bekommen keine Secrets; dann nur die Dateiprüfung.
+          DATENSCHUTZ_OPTIONAL: ${{ github.event.pull_request.head.repo.fork && '1' || '0' }}
+          BEREICH: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
+        run: bin/datenschutz-pruefen.sh $BEREICH
+
+  js:
+    name: JavaScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - name: Syntax
+        run: for f in resources/js/*.js; do node --check "$f"; done
+      - name: Unit-Tests
+        run: npm test
+
+  php:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+    steps:
+      # Die Unit-Tests laden webtrees' Klassen aus ../../vendor, also das Modul in modules_v4/ einer webtrees-Kopie legen.
+      - name: webtrees ${{ env.WEBTREES_VERSION }} holen
+        uses: actions/checkout@v4
+        with:
+          repository: fisharebest/webtrees
+          ref: ${{ env.WEBTREES_VERSION }}
+          path: webtrees
+      - uses: actions/checkout@v4
+        with:
+          path: webtrees/modules_v4/ahnen-schaufenster
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, mbstring, gd, zip, pdo_mysql, pdo_sqlite, curl, fileinfo
+          coverage: none
+          tools: composer
+      - name: webtrees-Abhängigkeiten
+        working-directory: webtrees
+        run: composer install --no-dev --no-interaction --no-progress --prefer-dist
+      - name: Modul-Abhängigkeiten
+        working-directory: webtrees/modules_v4/ahnen-schaufenster
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Syntax
+        working-directory: webtrees/modules_v4/ahnen-schaufenster
+        run: find src module.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: PHPUnit
+        working-directory: webtrees/modules_v4/ahnen-schaufenster
+        run: vendor/bin/phpunit
+
+  paket:
+    name: Paket
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZIP bauen
+        run: bin/paket.sh
+      - name: Inhalt prüfen
+        run: |
+          version="$(tr -d '[:space:]' < latest-version.txt)"
+          zip="ahnen-schaufenster-${version}.zip"
+          inhalt="$(unzip -Z1 "$zip")"
+          fehler=0
+          for pflicht in module.php latest-version.txt src/SchaufensterModule.php resources/vendor/leaflet/leaflet.js; do
+            grep -qx "ahnen-schaufenster/${pflicht}" <<< "$inhalt" || { echo "fehlt im Paket: $pflicht"; fehler=1; }
+          done
+          for verboten in vendor/ tests/ bin/ tools/ node_modules/ docs/ .github/ composer.json package.json TODOS.md; do
+            if grep -q "^ahnen-schaufenster/${verboten}" <<< "$inhalt"; then echo "gehört nicht ins Paket: $verboten"; fehler=1; fi
+          done
+          echo "$(wc -l <<< "$inhalt") Einträge in $zip"
+          exit "$fehler"
