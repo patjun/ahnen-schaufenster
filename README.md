@@ -126,7 +126,7 @@ Testkonto `test-patrick` (`BASE_URL`, `KONTO`, `PASSWORT` überschreibbar):
 
 ```bash
 node --test tests/browser/ansicht.test.mjs   # Abläufe des Ansicht-Menüs; setzt das Konto am Ende auf aus/100 zurück
-node --test tests/browser/familie.test.mjs   # „Deine Familie“: linke Seite, Kante beim Laden/Wählen, Neustart, Kontrast/Schrift, Tastatur, Fehlerfälle (401/403/5xx)
+node --test tests/browser/familie.test.mjs   # „Deine Familie“: Paar im Startfenster, Gabelung, automatisches Weiterfolgen, Kante beim Laden/Wählen, „Vorfahren von …“, „Nach Hause“, Neustart, Kontrast/Schrift, Tastatur, Fehlerfälle (401/403/5xx)
 npm run stil:aufnehmen                       # Stil-Schnappschuss nach tests/browser/ergebnis/ (mit --ohne-nachkommen, siehe unten)
 npm run stil:vergleichen                     # vergleicht tests/browser/basis/ mit ergebnis/, Ausnahmen in erlaubt.json
 npm run stil:aufnehmen-voll                  # Schnappschuss mit linker Seite nach tests/browser/basis-familie/ (Basis für spätere Versionen)
@@ -168,7 +168,7 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   children: […]}]}|null}`: die linke Seite („Deine Familie“). `person` ist die Karte der Person `{xref}`; `families` sind
   ihre Ehefamilien (`family` = Kennung der Familie), je Familie der Partner (`spouse`, `null` bei unbekanntem Partner),
   die Heirat (`marriage` mit `date`, `place`, sonst `null`) und die Kinder. Jedes sichtbare Kind ist eine Personenkarte
-  mit `hasFamily` (zählt eine eigene Familie des Kindes? Dann bietet das Frontend „‹ Familie“ an) und bei
+  mit `hasFamily` (zählt eine eigene Familie des Kindes? Dann lädt das Frontend sie beim Schild des Kindes) und bei
   Adoptiv-/Pflegekindern mit `note` („adoptiert“, „Pflegekind“, „gesiegelt“, „Milchkind“; leibliche Kinder ohne `note`).
   **Regel „Familie zählt“:** Eine Ehefamilie erscheint nur, wenn sie für den Benutzer sichtbar ist **und** einen
   sichtbaren Partner oder mindestens ein sichtbares Kind hat; zählt keine Familie, ist `family` `null`. Verborgene
@@ -188,28 +188,39 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   allein auf den Hinweisseiten. 403 der Endpunkte (kein Zugang mehr) zeigen Straße und Lebensweg als ruhigen Hinweis mit
   „Abmelden“ statt „Nochmal versuchen“.
 - `resources/js/main.js` (Einstieg) → `street.js` (`mountStreet(root, {apiBase, start, onOpenPerson, silhouettes, loginUrl})`)
-  und `life.js` (`openLife(xref, {apiBase, onNavigate, onRestartFrom, isOnStreet, origin?, inertRoot?, silhouettes?, loginUrl?})`)
+  und `life.js` (`openLife(xref, {apiBase, onNavigate, onRestartFrom, isOnStreet, isStart?, origin?, inertRoot?, silhouettes?, loginUrl?})`)
   → `map.js` (`createRouteMap(el, route, {onSelect?, onFail?})` → `{highlight, playTo, resize, destroy}` oder `null`),
   `dom.js` (`el()`, `reducedMotion()`, `narrowScreen()`), `model.js` (DOM-freie Logik, `npm test`).
   Die Asset-Route von webtrees trägt den Dateipfad als Query-Parameter, relative ES-Importe lösen dort nicht auf: Die
   Module importieren einander über die Import-Map der Seite (`schaufenster/*.js`), die `StreetPage` mit `assetUrl()` füllt.
 - Linke Seite „Deine Familie“ (seit 0.3.0): `resources/js/descendants.js` (`nachkommen({api, silhouettes, onOpenPerson, …})`
-  → `{element, neustart, verbinden, zeigen}`) baut den Behälter `div.nachkommen` als erstes Kind der Bahn: je Generation ein
-  Fenster (`section.familie`) mit dem Paar (eine Scheibe je Ehe) und den Kindern; unter einem Kind mit eigener Familie
-  steht der Zweig-Knopf `button.zweig` („‹ Familie“, `aria-pressed`, Klasse `gewaehlt`), der die Familie dieses Kindes als
-  nächstes Fenster weiter links lädt. Je Fenster ist höchstens ein Kind gewählt; eine andere Wahl verwirft den Zweig.
+  → `{element, neustart, verbinden, zeigen}`) baut den Behälter `div.nachkommen` als erstes Kind der Bahn. Seit 0.4.0 ist
+  die linke Seite wie die rechte gebaut: Das Startfenster zeigt die Startperson mit Partner (`Street.startPaar()`, eine
+  Scheibe je Ehe, gefüllt aus der Antwort der Familien-API über `onFamilie(vorhanden, family)`). Abschnitt 0
+  (`section.familie.familie-start`) ist nur die Gabelung der Startperson (`nav.gabelung.gabelung-links`): ein
+  Wegweiser-Schild `button.gabel[data-xref]` je Kind (`aria-pressed`, Klasse `gewaehlt`), bei mehreren Ehen nach Ehen
+  gruppiert mit „mit *Partner*“ (`.gabel-gruppe`); verborgene Kinder sind ein nicht wählbares Schild „nicht sichtbar“
+  ohne Kennung. Abschnitt n ≥ 1 ist das Fenster des gewählten Kindes (Kind mit Partner, eine Scheibe je Ehe; ohne
+  eigene Familie das Kind allein, ohne Anfrage) und links davon die Gabelung seiner Kinder. Wie rechts der Vaterlinie
+  folgt die Straße links von selbst dem ersten sichtbaren Kind (`weiter()`, ohne Hinscrollen; wie rechts erst, wenn der Abschnitt bis auf 320 px ins Bild kommt – `vormerken()`, ein
+  IntersectionObserver –, und nie zu einer Person, die schon auf der Straße steht); ein anderes Schild
+  verwirft den Zweig ab dort und folgt wieder von selbst. Unter jedem angeheirateten Partner (linke Fenster und
+  Startfenster) beginnt „→ Vorfahren von *Vorname*“ (`vorfahrenKnopf()` in `karte.js`, `button.vorfahren-knopf`) die
+  Straße bei ihm (`onRestartFrom`).
   `karte.js` (`panes()`, `karten()`) liefert Personenkarte und Scheiben gemeinsam für beide Seiten (`street.js` und
   `descendants.js`). `DescendantState` in `model.js` ist der DOM-freie Zustand (Antworten und Wahl je Fensterindex,
   Zähler `epoch` gegen späte Antworten). Weil Inhalt links vom Startfenster die Bahn verschiebt, gibt es genau eine
   **Scroll-Korrektur** (`korrigieren()`): Sie setzt `scrollLeft` auf den Stand vor der Änderung plus die Differenz der
   Behälterbreite, synchron nach jedem Einfügen/Entfernen und aus einem `ResizeObserver` (Schriftstufe, schmale Ansicht).
+  Der Stand vor der Änderung wird beim Scrollen nur übernommen, solange die Behälterbreite unverändert ist; sonst ist das
+  Scrollen das Klemmen des Browsers an das neue Maximum und würde die Korrektur verfälschen.
   Damit die Bahn so weit scrollen kann, hält die **Endpolsterung** `--nachkommen-rest` (CSS-Variable an der Bahn, fließt in
   `padding-right`) rechts gerade so viel Platz frei, dass das Startfenster an den linken Rand passt. Ohne `opts.familie`
   verhält sich `Street` wie in 0.2.0. Der Verweis „‹ Deine Familie“ (bei anderen Startpersonen „‹ Familie“) am
   Startfenster erscheint erst, wenn die Familie der Startperson da ist, oder wenn ihr Laden scheitert (dann führt er zur
   Fehlermeldung, ggf. mit „Nochmal versuchen“, die sonst außer Sicht links läge). Zugängliche Namen: der Verweis heißt
-  „Deine Familie zeigen“ bzw. „Familie von *Vorname* zeigen“ (ohne Vornamen „Familie zeigen“), der Zweig-Knopf „Familie von
-  *Vorname* zeigen“; mit linker Seite heißt der Pfeil ‹ „Nach links, Richtung Gegenwart und Familie“ (sonst „Zurück in die
+  „Deine Familie zeigen“ bzw. „Familie von *Vorname* zeigen“ (ohne Vornamen „Familie zeigen“), ein Kind-Schild
+  „*Beziehung*: *Name* zeigen“; mit linker Seite heißt der Pfeil ‹ „Nach links, Richtung Gegenwart und Familie“ (sonst „Zurück in die
   Gegenwart“). `StreetPage` legt die Familien-API als
   `data-familie` ab. Hoher Kontrast, Schriftstufen und die schmale Ansicht gelten über dieselben Farb-Tokens und `rem`-Größen
   wie rechts.
@@ -226,13 +237,14 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
 - `StreetPage` legt in `#strasse` ab: `data-start-card` (PersonCard der Startperson, JSON), `data-api` (Station-API mit
   `XREF-PLATZHALTER`), `data-leben` (Lebensweg-API, ebenso), `data-leaflet` (`{js, css}`), `data-login`, `data-abmelden` (Logout-Route), `data-silhouetten`.
 - Straße: `isOnStreet(xref)`, `navigateTo(xref)` (gleitet zum Fenster, hebt die Karte kurz hervor),
-  `restartFrom(xref, card)` (Straße beginnt neu bei `card`; Knopf „Zurück zu dir“ führt heim). Verwandtschaft und direkte
+  `restartFrom(xref, card)` (Straße beginnt neu bei `card`; Knopf „Nach Hause“ führt heim). Verwandtschaft und direkte
   Linie bleiben auf den angemeldeten Benutzer bezogen.
 - Lebensweg: Die angeklickte Karte zoomt (FLIP, 400 ms) zur Vollansicht. Diaschau mit Pfeilen, Punktleiste,
   Pfeiltasten und Wischen; datierte Dias zuerst. Familienereignisse gedämpft mit „in der Familie“. Bilder groß (Klick:
   Großansicht), PDFs im Rahmen mit dem PDF-Betrachter des Browsers (mobil neuer Tab), externe Verweise nur http(s).
-  Genannte Personen: auf der Straße → Straße gleitet hin; sonst deren Lebensweg mit „Von hier aus weiterbummeln“ und
-  „Zurück zu …“. Schließen: ×, Esc, Wischen nach unten (mobil).
+  Genannte Personen: auf der Straße → Straße gleitet hin; sonst deren Lebensweg mit „Zurück zu …“. Jeder Lebensweg
+  außer dem der aktuellen Hauptperson hat „★ Zur Hauptperson machen“: Die Straße beginnt bei dieser Person (nicht
+  gemerkt); „⌂ Nach Hause“ führt immer zur eigenen Person zurück. Schließen: ×, Esc, Wischen nach unten (mobil).
 - Karte: Leaflet 1.9.4 (`resources/vendor/leaflet`, BSD-2-Clause, unverändert aus dem offiziellen Release, wird erst
   beim ersten Lebensweg mit Koordinaten geladen). Kacheln von `tile.openstreetmap.org` mit „© OpenStreetMap-Mitwirkende“.
   Weil webtrees `Referrer-Policy: same-origin` sendet, setzen die Kacheln `referrerPolicy: 'strict-origin'` (OSM sperrt

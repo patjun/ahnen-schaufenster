@@ -25,6 +25,7 @@ if (root && root.dataset.startCard) {
             loginUrl,
             logoutUrl,
             isOnStreet: (other) => street.isOnStreet(other),
+            isStart: (other) => street.start.xref === other,
             onNavigate: (other) => street.navigateTo(other),
             onRestartFrom: (other, card) => street.restartFrom(other, card),
         });
@@ -32,7 +33,14 @@ if (root && root.dataset.startCard) {
 
     // Linke Seite „Deine Familie“: nur, wenn die Seite die Familien-API mitbringt.
     const familie = root.dataset.familie
-        ? nachkommen({ api: root.dataset.familie, silhouettes, loginUrl, logoutUrl, onOpenPerson: openPerson })
+        ? nachkommen({
+            api: root.dataset.familie,
+            silhouettes,
+            loginUrl,
+            logoutUrl,
+            onOpenPerson: openPerson,
+            onRestartFrom: (xref, card) => street.restartFrom(xref, card),
+        })
         : null;
 
     const street = mountStreet(root, {

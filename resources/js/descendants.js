@@ -1,6 +1,11 @@
-// Deine Familie: die linke Seite der Straße. Ein Fenster pro Generation der Nachkommen – oben das Paar (eine Scheibe
-// je Ehe), darunter die Kinder dieser Ehe. Unter einem Kind mit eigener Familie führt „‹ Familie“ eine Generation
-// weiter nach links. Die Fenster leben in einem eigenen Behälter `div.nachkommen` als erstem Kind der Bahn.
+// Deine Familie: die linke Seite der Straße, fortgesetzt wie die rechte. Das Startfenster zeigt die Startperson mit
+// Partner (street.js, startPaar). Links daneben steht eine Gabelung mit einem Wegweiser-Schild je Kind, links davon das
+// Fenster des gewählten Kindes – Kind mit Partner, eine Scheibe je Ehe, wie die Elternpaare rechts – und wieder eine
+// Gabelung für dessen Kinder. Wie rechts der Vaterlinie folgt die Straße links von selbst dem ersten sichtbaren Kind
+// (weiter()), und wie rechts erst, wenn der Abschnitt beim Scrollen in die Nähe kommt (vormerken()); ein anderes
+// Schild ersetzt den Zweig ab dort. Abschnitt 0 ist nur die Gabelung der Startperson,
+// Abschnitt n ≥ 1 Fenster + Gabelung der n-ten Generation. Die Abschnitte leben in einem eigenen Behälter
+// `div.nachkommen` als erstem Kind der Bahn.
 //
 // Inhalt links vom Startfenster verschiebt die Bahn. Deshalb gibt es genau eine Korrektur (korrigieren()): Sie misst
 // die Breite des Behälters und setzt `lane.scrollLeft` auf den Stand vor der Änderung plus die Differenz zur zuletzt
@@ -18,24 +23,34 @@
 
 import { DescendantState, firstName, surname } from 'schaufenster/model.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
-import { karten } from 'schaufenster/karte.js';
+import { karten, vorfahrenKnopf } from 'schaufenster/karte.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
 
 const GENERATIONEN = ['Kinder', 'Enkel', 'Urenkel', 'Ururenkel', 'Urururenkel'];
 
-/** Bezeichnung der Kinderreihe in Fenster `index` (0 = Kinder der Startperson). */
+/** Bezeichnung der Generation im Fenster des Abschnitts `index` (1 = Kinder der Startperson). */
 function kinderGeneration(index) {
-    return GENERATIONEN[index] ?? `${index + 1}. Generation der Nachkommen`;
+    return GENERATIONEN[index - 1] ?? `${index}. Generation der Nachkommen`;
+}
+
+/** Zeile über dem Namen auf einem Kind-Schild: Verwandtschaft, sonst Tochter/Sohn/Kind; dazu ein Hinweis (adoptiert …). */
+function schildLinie(child) {
+    const art = child.relation && child.relation !== 'du'
+        ? child.relation
+        : ({ F: 'Tochter', M: 'Sohn' }[child.sex] ?? 'Kind');
+
+    return child.note ? `${art} · ${child.note}` : art;
 }
 
 /**
  * Baustein „Deine Familie“ für die Straße.
  *
  * @param {{api: string, silhouettes?: {M?: string, F?: string, U?: string},
- *          onOpenPerson?: (xref: string, trigger: HTMLElement) => void, loginUrl?: string, logoutUrl?: string}} opts
+ *          onOpenPerson?: (xref: string, trigger: HTMLElement) => void, onRestartFrom?: (xref: string, card: object) => void,
+ *          loginUrl?: string, logoutUrl?: string}} opts
  *        api: Familien-API mit dem Platzhalter "XREF-PLATZHALTER"
  * @returns {{element: HTMLElement, neustart: (card: object) => void,
- *            verbinden: (options: {lane: HTMLElement, onFamilie?: (vorhanden: boolean) => void}) => void,
+ *            verbinden: (options: {lane: HTMLElement, onFamilie?: (vorhanden: boolean, family?: object|null) => void}) => void,
  *            zeigen: () => void}}
  */
 export function nachkommen(opts) {
@@ -43,10 +58,13 @@ export function nachkommen(opts) {
 }
 
 class Nachkommen {
-    constructor({ api, silhouettes = {}, onOpenPerson = () => {}, loginUrl = '', logoutUrl = '' }) {
+    constructor({ api, silhouettes = {}, onOpenPerson = () => {}, onRestartFrom = () => {}, loginUrl = '', logoutUrl = '' }) {
+        /** Straße bei einer anderen Person neu beginnen (Knopf „Vorfahren von …“ unter angeheirateten Partnern). */
+        this.onRestartFrom = onRestartFrom;
         this.api = api;
         this.loginUrl = loginUrl;
         this.logoutUrl = logoutUrl;
+        this.onOpenPerson = onOpenPerson;
         this.karten = karten({ silhouettes, onOpenPerson });
         this.state = new DescendantState();
         /** Der Behälter (Vertrag mit der Straße). */
@@ -61,6 +79,8 @@ class Nachkommen {
         this.rest = 0;
         this.onFamilie = () => {};
         this.observer = null;
+        /** Beobachtet die Abschnitte: kommt einer in die Nähe, folgt die Straße der nächsten Generation. */
+        this.sicht = null;
     }
 
     /**
@@ -73,7 +93,12 @@ class Nachkommen {
         this.breite = this.messen();
         this.stand = lane.scrollLeft;
         lane.addEventListener('scroll', () => {
-            this.stand = lane.scrollLeft;
+            // Hat sich die Breite des Behälters schon geändert (Schriftstufe, schmale Ansicht), ist dieses Scrollen das
+            // Klemmen des Browsers an das neue Maximum: nicht übernehmen, sonst rechnet die Korrektur vom falschen
+            // Stand aus.
+            if (Math.abs(this.messen() - this.breite) < 0.5) {
+                this.stand = lane.scrollLeft;
+            }
         }, { passive: true });
         this.observer?.disconnect();
         this.observer = new ResizeObserver(() => this.korrigieren());
@@ -106,6 +131,7 @@ class Nachkommen {
     /** Neue Startperson: alle Fenster verwerfen und die Familie von `card` laden (verborgen → keine linke Seite). */
     neustart(card) {
         const epoch = this.state.reset();
+        this.sicht?.disconnect();
         this.aendern(() => this.element.replaceChildren());
         this.onFamilie(false);
         if (!card || card.visible === false || !card.xref) {
@@ -133,7 +159,7 @@ class Nachkommen {
      * Lädt die Familie von `xref` als Fenster `index`. `placeholder` (falls vorhanden) wird durch das Ergebnis ersetzt,
      * sonst wird angehängt.
      */
-    async load(index, xref, epoch, { placeholder = null, reveal = true } = {}) {
+    async load(index, xref, epoch, { placeholder = null, reveal = true, kind = null } = {}) {
         const current = () => epoch === this.state.epoch && (!placeholder || placeholder.isConnected);
 
         let response;
@@ -168,7 +194,7 @@ class Nachkommen {
                 this.fehlerSetzen(index, placeholder, this.meldung(index, 'Diese Familie ließ sich nicht laden.', 'Nochmal versuchen', (event) => {
                     const retry = this.platzhalter(index, xref);
                     this.aendern(() => event.target.closest('.familie').replaceWith(retry));
-                    this.load(index, xref, this.state.epoch, { placeholder: retry, reveal: true });
+                    this.load(index, xref, this.state.epoch, { placeholder: retry, reveal: true, kind });
                 }), reveal);
             }
 
@@ -181,7 +207,14 @@ class Nachkommen {
         }
 
         if (!response?.family) {
-            // Keine (sichtbare) Familie: keine linke Seite bzw. kein weiteres Fenster.
+            if (index > 0 && kind) {
+                // Familie inzwischen verborgen oder weg: das Kind steht trotzdem allein im Fenster.
+                this.state.receive(epoch, index, { family: { person: kind, families: [] } });
+                this.setzen(index, placeholder, this.familienFenster(index), reveal);
+
+                return;
+            }
+            // Keine (sichtbare) Familie: keine linke Seite.
             this.aendern(() => placeholder?.remove());
             if (index === 0) {
                 this.onFamilie(false);
@@ -190,10 +223,44 @@ class Nachkommen {
             return;
         }
 
+        const hatKinder = (response.family.families ?? []).some((marriage) => (marriage.children ?? []).length > 0);
+        if (index === 0 && !hatKinder) {
+            // Nur Partner, keine Kinder: der Partner steht im Startfenster, links bleibt nichts zu zeigen.
+            this.aendern(() => placeholder?.remove());
+            this.onFamilie(false, response.family);
+
+            return;
+        }
         this.setzen(index, placeholder, this.familienFenster(index), reveal);
         if (index === 0) {
-            this.onFamilie(true);
+            this.onFamilie(true, response.family);
         }
+        this.vormerken(index);
+    }
+
+    /**
+     * Wie rechts die Stationen: Die nächste Generation folgt erst, wenn Abschnitt `index` in die Nähe des Sichtfelds
+     * kommt (320 px Vorlauf nach links). So lädt ein früher Ahn als Hauptperson nicht alle Generationen auf einmal.
+     */
+    vormerken(index) {
+        const node = this.fenster(index);
+        if (!node || !this.lane) {
+            return;
+        }
+        this.sicht ??= new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) {
+                    continue;
+                }
+                this.sicht.unobserve(entry.target);
+                const i = Number(entry.target.dataset.index);
+                // Inzwischen ersetzt (anderer Zweig, Neustart): nichts tun.
+                if (entry.target.isConnected && this.fenster(i) === entry.target) {
+                    this.weiter(i);
+                }
+            }
+        }, { root: this.lane, rootMargin: '0px 0px 0px 320px' });
+        this.sicht.observe(node);
     }
 
     /**
@@ -224,8 +291,12 @@ class Nachkommen {
 
     // ── Wahl ─────────────────────────────────────────────────────────────────
 
-    wahl(index, familyXref, childXref) {
-        const result = this.state.choose(index, familyXref, childXref);
+    /**
+     * Schild eines Kindes in Abschnitt `index` gewählt: Abschnitt `index + 1` zeigt das Kind. Mit eigener Familie wird
+     * sie geladen (Fenster mit Partner, Schilder der Enkel); ohne steht das Kind sofort allein im Fenster.
+     */
+    wahl(index, familyXref, child, { reveal = true } = {}) {
+        const result = this.state.choose(index, familyXref, child.xref);
         if (result.action === 'reveal') {
             // Das Folgefenster kann noch laden oder fehlgeschlagen sein: nur hinscrollen, wenn es da ist.
             const node = this.fenster(result.index);
@@ -237,23 +308,60 @@ class Nachkommen {
         }
 
         this.knoepfe(index);
+        if (!child.hasFamily) {
+            this.state.receive(result.epoch, result.index, { family: { person: child, families: [] } });
+            const node = this.familienFenster(result.index);
+            this.enter(node);
+            this.aendern(() => {
+                this.entfernenNach(index);
+                this.element.append(node);
+            });
+            if (reveal) {
+                this.reveal(node);
+            }
+
+            return;
+        }
+
         const placeholder = this.platzhalter(result.index, result.xref);
         this.enter(placeholder);
         this.aendern(() => {
             this.entfernenNach(index);
             this.element.append(placeholder);
         });
-        this.load(result.index, result.xref, result.epoch, { placeholder, reveal: true });
+        this.load(result.index, result.xref, result.epoch, { placeholder, reveal, kind: child });
     }
 
-    /** aria-pressed und `gewaehlt` der Zweig-Knöpfe in Fenster `index` nach dem Zustand. */
+    /**
+     * Wie rechts der Vaterlinie: Ist in Abschnitt `index` noch nichts gewählt, folgt die Straße dem ersten sichtbaren
+     * Kind (Reihenfolge wie webtrees, über die Ehen hinweg) – ohne hinzuscrollen; das Schild ist golden wie die gefolgte
+     * Linie rechts.
+     */
+    weiter(index) {
+        if (this.state.chosen[index]) {
+            return;
+        }
+        // Schutz vor Schleifen im Stammbaum (jemand als sein eigener Nachfahre): wer schon auf der Straße steht, wird
+        // nicht noch einmal von selbst gefolgt.
+        const schonDa = new Set(this.state.families.slice(0, index + 1).map((entry) => entry?.family?.person?.xref));
+        for (const marriage of this.state.families[index]?.family?.families ?? []) {
+            const child = (marriage.children ?? []).find((c) => c && c.visible !== false && c.xref && !schonDa.has(c.xref));
+            if (child) {
+                this.wahl(index, marriage.family, child, { reveal: false });
+
+                return;
+            }
+        }
+    }
+
+    /** aria-pressed und `gewaehlt` der Kind-Schilder in Abschnitt `index` nach dem Zustand. */
     knoepfe(index) {
         const node = this.fenster(index);
         if (!node) {
             return;
         }
         const chosen = this.state.chosen[index];
-        for (const button of node.querySelectorAll('.zweig')) {
+        for (const button of node.querySelectorAll('.gabel[data-xref]')) {
             const pressed = Boolean(chosen) && chosen.family === button.dataset.family && chosen.child === button.dataset.xref;
             button.classList.toggle('gewaehlt', pressed);
             button.setAttribute('aria-pressed', String(pressed));
@@ -275,26 +383,55 @@ class Nachkommen {
 
     // ── Bausteine ────────────────────────────────────────────────────────────
 
+    /**
+     * Abschnitt `index`. 0: nur die Gabelung der Startperson (ihr Fenster ist das Startfenster). n ≥ 1: das Fenster
+     * des gewählten Kindes (Kind mit Partner, eine Scheibe je Ehe) und links davon die Schilder seiner Kinder.
+     */
     familienFenster(index) {
         const data = this.state.families[index].family;
         const person = data.person;
         const marriages = data.families ?? [];
+        const raster = el('div', { class: 'station-raster raster-links' });
+        if (index > 0) {
+            raster.append(this.kindFenster(index, person, marriages));
+        }
+        const fork = this.gabelung(index, person, marriages);
+        if (fork) {
+            raster.append(fork);
+        }
+
+        return el('section', {
+            class: `familie${index === 0 ? ' familie-start' : ''}`,
+            'data-index': index,
+            'data-xref': person?.xref,
+        }, raster);
+    }
+
+    /** Fenster eines Kindes wie ein Elternpaar rechts: Schild, Scheibe(n) mit Partner und Hochzeit, Ehen umblättern. */
+    kindFenster(index, person, marriages) {
         const name = firstName(person);
         const shopName = surname(person);
-
         const paneHost = el('div', { class: 'scheibe' });
-        const frame = el('article', { class: 'fenster', 'aria-label': name ? `Familie von ${name}` : 'Familie' },
+        const frame = el('article', { class: 'fenster', 'aria-label': `${kinderGeneration(index)}${name ? ` – ${name}` : ''}` },
             el('header', { class: 'schild' },
                 el('span', { class: 'schild-name' }, shopName ? `Familie ${shopName}` : 'Familie'),
                 el('span', { class: 'schild-gen' }, kinderGeneration(index))),
             paneHost,
         );
 
+        if (marriages.length === 0) {
+            paneHost.append(el('div', { class: 'scheibe-inhalt' },
+                el('div', { class: 'paar paar-allein' }, this.karten.card(person)),
+                el('p', { class: 'heirat' }, ' ')));
+
+            return frame;
+        }
+
         let current = 0;
         const counter = el('span', { class: 'scheiben-zahl' });
         const showPane = (next) => {
             current = (next + marriages.length) % marriages.length;
-            paneHost.replaceChildren(this.scheibe(index, person, marriages[current], current));
+            paneHost.replaceChildren(this.scheibe(person, marriages[current], current));
             counter.textContent = `${current + 1}/${marriages.length}`;
             paneHost.classList.remove('wechsel');
             if (!reducedMotion()) {
@@ -313,61 +450,111 @@ class Nachkommen {
             ));
         }
 
-        return el('section', { class: 'familie', 'data-index': index, 'data-xref': person?.xref }, frame);
+        return frame;
     }
 
-    /** Eine Scheibe: das Paar (ohne Partner nur die Person) samt Hochzeitszeile, darunter die Kinder dieser Ehe. */
-    scheibe(index, person, marriage, position) {
-        let paar;
+    /** Eine Scheibe: das Paar (ohne Partner nur die Person) samt Hochzeitszeile. */
+    scheibe(person, marriage, position) {
         if (marriage.spouse) {
             // Frau rechts wie bei den Eltern auf der Straße.
             const [left, right] = person?.sex === 'F' ? [marriage.spouse, person] : [person, marriage.spouse];
-            paar = this.karten.paneNode({
+
+            const node = this.karten.paneNode({
                 left,
                 right,
                 marriage: marriage.marriage,
                 caption: position > 0 ? `Weitere Ehe von ${firstName(person) || 'dieser Person'}` : '',
             });
-        } else {
-            paar = el('div', { class: 'scheibe-inhalt' },
-                position > 0 ? el('p', { class: 'scheibe-titel' }, `Weitere Familie von ${firstName(person) || 'dieser Person'}`) : null,
-                el('div', { class: 'paar paar-allein' }, this.karten.card(person)),
-                el('p', { class: 'heirat' }, ' '));
+            const knopf = vorfahrenKnopf(marriage.spouse, this.onRestartFrom);
+            if (knopf) {
+                node.append(knopf);
+            }
+
+            return node;
         }
 
-        const children = marriage.children ?? [];
-        const liste = el('ul', { class: 'kinder-liste' });
-        for (const child of children) {
-            liste.append(el('li', { class: 'kind' },
-                this.karten.card(child, 'U', { small: true, note: child.note ?? '' }),
-                this.zweig(index, marriage.family, child)));
-        }
-
-        return el('div', { class: 'familie-scheibe', 'data-family': marriage.family },
-            paar,
-            children.length > 0
-                ? el('div', { class: 'kinder' }, el('p', { class: 'kinder-titel' }, 'Kinder'), liste)
-                : null);
+        return el('div', { class: 'scheibe-inhalt' },
+            position > 0 ? el('p', { class: 'scheibe-titel' }, `Weitere Familie von ${firstName(person) || 'dieser Person'}`) : null,
+            el('div', { class: 'paar paar-allein' }, this.karten.card(person)),
+            el('p', { class: 'heirat' }, ' '));
     }
 
-    /** Knopf „‹ Familie“ unter einem sichtbaren Kind mit eigener Familie; sonst nichts. */
-    zweig(index, familyXref, child) {
-        if (!child || child.visible === false || !child.hasFamily) {
-            return null;
+    /**
+     * Gabelung links: ein Schild je Kind, nach Ehen gruppiert; bei mehreren Ehen steht über jeder Gruppe
+     * „mit <Partner>“. Ohne Kinder und ohne Gruppenzeile: keine Gabelung.
+     */
+    gabelung(index, person, marriages) {
+        // Der Partner steht im Fenster daneben (bei Abschnitt 0 im Startfenster); die Zeile „mit …“ braucht es nur, um
+        // die Kinder mehrerer Ehen auseinanderzuhalten.
+        const mitTitel = marriages.length > 1;
+        const fork = el('nav', {
+            class: 'gabelung gabelung-links',
+            'aria-label': firstName(person) ? `Kinder von ${firstName(person)}` : 'Kinder',
+        });
+        for (const marriage of marriages) {
+            const children = marriage.children ?? [];
+            const titel = mitTitel ? this.gruppenTitel(marriage, marriages.length) : null;
+            if (!titel && children.length === 0) {
+                continue;
+            }
+            fork.append(el('div', { class: 'gabel-gruppe', 'data-family': marriage.family },
+                titel,
+                ...children.map((child) => this.kindSchild(index, marriage.family, child)),
+                children.length === 0 ? el('p', { class: 'gabel-leer' }, 'Keine Kinder eingetragen') : null));
+        }
+
+        return fork.children.length > 0 ? fork : null;
+    }
+
+    /** „mit Susanne“ samt Verwandtschaft; der Name öffnet den Lebensweg des Partners. */
+    gruppenTitel(marriage, anzahl) {
+        const spouse = marriage.spouse;
+        if (!spouse) {
+            return anzahl > 1 ? el('p', { class: 'gabel-gruppe-titel' }, 'ohne Partner') : null;
+        }
+        if (spouse.visible === false) {
+            return el('p', { class: 'gabel-gruppe-titel' }, 'mit ', el('span', { class: 'gruppe-name' }, '(nicht sichtbar)'));
+        }
+        const relation = spouse.relation && spouse.relation !== 'du' ? spouse.relation : '';
+
+        return el('p', { class: 'gabel-gruppe-titel' },
+            'mit ',
+            el('button', {
+                type: 'button',
+                class: 'gruppe-partner',
+                'data-xref': spouse.xref,
+                'aria-label': `Lebensweg von ${spouse.name ?? 'Partner'} öffnen`,
+                onclick: (event) => this.onOpenPerson(spouse.xref, event.currentTarget),
+            }, spouse.name ?? 'Partner'),
+            relation ? el('span', { class: 'gruppe-beziehung' }, relation) : null);
+    }
+
+    /** Wegweiser-Schild eines Kindes (Pfeil nach links). Verborgene Kinder: Schild ohne Namen, nicht wählbar. */
+    kindSchild(index, familyXref, child) {
+        if (!child || child.visible === false) {
+            return el('span', { class: 'gabel gabel-verborgen' },
+                el('span', { class: 'gabel-pfeil', 'aria-hidden': 'true' }, '←'),
+                el('span', { class: 'gabel-text' },
+                    el('span', { class: 'gabel-linie' }, 'Kind'),
+                    el('span', { class: 'gabel-name' }, 'nicht sichtbar')));
         }
         const chosen = this.state.chosen[index];
         const pressed = Boolean(chosen) && chosen.family === familyXref && this.state.isChosen(index, child.xref);
-        const name = firstName(child);
+        const name = firstName(child) || child.name || 'Kind';
 
         return el('button', {
             type: 'button',
-            class: `zweig${pressed ? ' gewaehlt' : ''}`,
+            class: `gabel${pressed ? ' gewaehlt' : ''}`,
             'data-xref': child.xref,
             'data-family': familyXref,
             'aria-pressed': String(pressed),
-            'aria-label': name ? `Familie von ${name} zeigen` : 'Familie zeigen',
-            onclick: () => this.wahl(index, familyXref, child.xref),
-        }, el('span', { class: 'zweig-pfeil', 'aria-hidden': 'true' }, '‹ '), 'Familie');
+            'aria-label': `${schildLinie(child)}: ${child.name ?? name} zeigen`,
+            onclick: () => this.wahl(index, familyXref, child),
+        },
+        el('span', { class: 'gabel-pfeil', 'aria-hidden': 'true' }, '←'),
+        el('span', { class: 'gabel-text' },
+            el('span', { class: 'gabel-linie' }, schildLinie(child)),
+            el('span', { class: 'gabel-name' }, name)));
     }
 
     platzhalter(index, xref) {
