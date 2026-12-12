@@ -100,7 +100,7 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {} } = {}) {
 
 /**
  * Knopf unter einem angeheirateten Partner: beginnt die Straße bei ihm, damit seine Eltern und weiteren Vorfahren
- * rechts erscheinen („Zurück zu dir“ führt zurück). Nur für sichtbare Partner; sonst null.
+ * rechts erscheinen („Nach Hause“ führt zurück). Nur für sichtbare Partner; sonst null.
  *
  * @param {?object} spouse   PersonCard des Partners
  * @param {(xref: string, card: object) => void} onRestart

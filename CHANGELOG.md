@@ -15,8 +15,8 @@ Die linke Seite ist jetzt wie die rechte gebaut: Paar in der Mitte, links die Na
   lassen sich umblättern.
 - **Links geht die Straße weiter wie rechts:** neben dem Startfenster Wegweiser-Schilder für die Kinder („Deine
   Tochter · Anna“), links davon das Fenster des Kindes mit seinem Partner, dann wieder Schilder für die Enkel und so
-  weiter. Die Straße folgt von selbst dem ersten Kind (sein Schild ist golden, wie rechts die Vaterlinie); ein anderes
-  Schild ersetzt den Weg ab dort. Kinder ohne eigene Familie stehen allein im Fenster. Bei mehreren Ehen sind die
+  weiter. Die Straße folgt von selbst dem ersten Kind (sein Schild ist golden, wie rechts die Vaterlinie) – wie rechts
+  Generation für Generation erst beim Hinscrollen; ein anderes Schild ersetzt den Weg ab dort. Kinder ohne eigene Familie stehen allein im Fenster. Bei mehreren Ehen sind die
   Schilder nach Ehen gruppiert („mit …“), verborgene Kinder erscheinen als Schild „nicht sichtbar“.
 - **„→ Vorfahren von …“** unter jedem angeheirateten Partner (im Startfenster und in den Fenstern links): Die Straße
   beginnt bei ihm, rechts erscheinen seine Eltern und weiteren Vorfahren.

@@ -202,7 +202,8 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   gruppiert mit „mit *Partner*“ (`.gabel-gruppe`); verborgene Kinder sind ein nicht wählbares Schild „nicht sichtbar“
   ohne Kennung. Abschnitt n ≥ 1 ist das Fenster des gewählten Kindes (Kind mit Partner, eine Scheibe je Ehe; ohne
   eigene Familie das Kind allein, ohne Anfrage) und links davon die Gabelung seiner Kinder. Wie rechts der Vaterlinie
-  folgt die Straße links von selbst dem ersten sichtbaren Kind (`weiter()`, ohne Hinscrollen); ein anderes Schild
+  folgt die Straße links von selbst dem ersten sichtbaren Kind (`weiter()`, ohne Hinscrollen; wie rechts erst, wenn der Abschnitt bis auf 320 px ins Bild kommt – `vormerken()`, ein
+  IntersectionObserver –, und nie zu einer Person, die schon auf der Straße steht); ein anderes Schild
   verwirft den Zweig ab dort und folgt wieder von selbst. Unter jedem angeheirateten Partner (linke Fenster und
   Startfenster) beginnt „→ Vorfahren von *Vorname*“ (`vorfahrenKnopf()` in `karte.js`, `button.vorfahren-knopf`) die
   Straße bei ihm (`onRestartFrom`).

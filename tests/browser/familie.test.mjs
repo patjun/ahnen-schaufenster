@@ -195,7 +195,7 @@ async function lebenswegAusFamilie(page, xref) {
     await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
 }
 
-/** Klick auf „Von hier aus weiterbummeln“ und warten, bis die neue Straße steht (Startperson, rechts, links). */
+/** Klick auf „Zur Hauptperson machen“ und warten, bis die neue Straße steht (Startperson, rechts, links). */
 async function neustart(page, xref) {
     await page.click('.leben .weiterbummeln');
     await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, xref);
@@ -324,7 +324,7 @@ test('D8 (a) Neustart bei einer Person ohne Familie: wie 0.2.0 (nichts links, Ba
 
 /**
  * Öffnet den Lebensweg eines Vorfahren und folgt einer Verlinkung zu einer Person, die nicht auf der Straße steht
- * (Lebensweg → „Von hier aus weiterbummeln“ sichtbar). Gibt die Kennung zurück; null, wenn keine zu finden ist.
+ * (Lebensweg → „Zur Hauptperson machen“ sichtbar). Gibt die Kennung zurück; null, wenn keine zu finden ist.
  */
 async function vorfahrAbseits(page) {
     const kandidaten = ['.station[data-index="1"] .karte:not(.karte-klein)', '.station[data-index="0"] .karte:not(.karte-klein)'];
@@ -360,7 +360,7 @@ async function vorfahrAbseits(page) {
     return false;
 }
 
-// Value: protects=D8(b): „Von hier aus weiterbummeln“ bei einem Vorfahren baut die Straße rechts wie bisher (erste
+// Value: protects=D8(b): „Zur Hauptperson machen“ bei einem Vorfahren baut die Straße rechts wie bisher (erste
 //   Station = seine Eltern), das Startfenster steht am linken Rand wie beim Einstieg, links dessen Familie (falls
 //   zählt), die alte Familie ist weg; fails_when=restartFrom lässt alte Fenster stehen oder verschiebt das Startfenster;
 //   why_new=kein Browsertest für den Neustart mit linker Seite; seam=none; no_claim=Wahl auf der Straße danach
@@ -439,7 +439,7 @@ test('Mausrad über einem flachen Familienfenster schiebt die Bahn (wie über St
     });
 });
 
-// Value: protects=D8(d): beim Partner im Startfenster erscheint „Von hier aus weiterbummeln“; der Neustart macht ihn
+// Value: protects=D8(d): beim Partner im Startfenster erscheint „Zur Hauptperson machen“; der Neustart macht ihn
 //   zur Startperson (rechts seine Eltern, links seine Familie, alte Fenster weg); fails_when=isOnStreet zählt Karten
 //   links als „auf der Straße“ (Knopf fehlt) oder der Neustart lässt Altes stehen; why_new=T5 hat das nur von Hand gemessen;
 //   seam=none; no_claim=Partner ohne Familie
@@ -525,6 +525,16 @@ test('„Vorfahren von …“, „⌂ Nach Hause“ und „Zur Hauptperson mache
     await lauf({}, async (page) => {
         const heim = page.locator('.heimweg');
         assert.equal(await heim.isVisible(), false, 'beim Einstieg kein „Nach Hause“');
+
+        // Value: protects=„Zur Hauptperson machen“ fehlt im Lebensweg der Person, bei der die Straße gerade beginnt;
+        //   fails_when=main.js reicht isStart nicht durch (Rückfall () => false) oder updateBar prüft die falsche Person
+        //   → Knopf beim Startfenster sichtbar; why_new=der Test prüfte nur, dass der Knopf erscheint, nie dass er fehlt;
+        //   seam=none; no_claim=Startperson nach einem Neustart (gleiche Prüfung über street.start)
+        await page.click(`.station-start .fenster-start .karte[data-xref="${ICH}"]`);
+        await page.waitForSelector('.leben .leben-name', { timeout: 15000 });
+        assert.equal(await page.locator('.leben .weiterbummeln').isHidden(), true, 'kein „Zur Hauptperson machen“ bei der Startperson');
+        await page.click('.leben-schliessen');
+        await page.waitForSelector('.leben', { state: 'detached' });
 
         await page.click(`.station-start .vorfahren-knopf[data-xref="${PARTNERIN}"]`);
         await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, PARTNERIN);
@@ -1037,5 +1047,201 @@ test('Mehrere Ehen, Ehe ohne Partner, Kind mit Vermerk und verborgenes Kind (syn
         await zumStart(page);
         await setzen(page);
         nahe(await kante(page), k0, 1, 'Startfenster nach Wahl und Blättern');
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Randfälle der linken Seite (0.4.0, synthetische Antworten der Familien-API)
+// ═════════════════════════════════════════════════════════════════════════════
+
+// Value: protects=Startperson mit Partner, aber ohne Kinder: das Startfenster zeigt das Paar (mit „Vorfahren von …“),
+//   links bleibt nichts (kein Abschnitt, kein Verweis, keine Auffüllung, Bahn ganz links); fails_when=load() reicht die
+//   Familie im Zweig „nur Partner“ nicht an onFamilie/startPaar weiter (Person allein im Fenster) oder baut doch eine
+//   leere Gabelung bzw. zeigt den Verweis; why_new=der Baum hat Kinder, der Zweig „nur Partner“ lief in keinem Test;
+//   seam=none; no_claim=echte kinderlose Ehe (Antwort im Browser des Tests umgeschrieben)
+test('Nur Partner, keine Kinder (synthetisch): Paar im Startfenster, links nichts', { skip: SKIP }, async () => {
+    await lauf({
+        warteAufFamilie: false,
+        einrichten: (c) => familieAntworten(c, async (nr, route) => {
+            const antwort = await route.fetch();
+            const json = await antwort.json();
+            if (!json.family?.families?.[0]?.spouse) {
+                synthFehler.push(`Familie von ${ICH} ohne Partner: Antwort nicht umschreibbar`);
+            }
+            for (const ehe of json.family?.families ?? []) {
+                ehe.children = [];
+            }
+            await route.fulfill({ response: antwort, json });
+
+            return true;
+        }),
+    }, async (page) => {
+        const start = page.locator('.station-start .fenster-start');
+        await start.locator('.ehe-zeichen').waitFor();
+        await page.waitForSelector('.station[data-index="0"]:not(.station-laden)');
+        await setzen(page);
+        assert.equal(await start.locator(`.karte[data-xref="${ICH}"]`).count(), 1, 'du im Startfenster');
+        assert.equal(await start.locator(`.karte[data-xref="${PARTNERIN}"]`).count(), 1, 'Partner im Startfenster');
+        assert.equal(await start.locator(`.vorfahren-knopf[data-xref="${PARTNERIN}"]`).count(), 1);
+        assert.equal(await page.locator('div.nachkommen > *').count(), 0, 'links kein Abschnitt');
+        assert.equal(await page.locator('.familie-verweis').isVisible(), false, 'kein Verweis');
+        assert.equal((await bahn(page)).links, 0, 'Bahn ganz links');
+        assert.equal(await page.evaluate(() => document.querySelector('main.bahn').style.getPropertyValue('--nachkommen-rest')), '', 'keine Auffüllung');
+    });
+});
+
+// Value: protects=verborgener Partner: Scheibe „nicht sichtbar“ ohne „Vorfahren von …“ (keine Kennung, kein Neustart
+//   bei einer verborgenen Person); verborgenes erstes Kind: die Straße folgt von selbst dem ersten *sichtbaren* Kind;
+//   fails_when=vorfahrenKnopf prüft visible nicht (Knopf unter „nicht sichtbar“) oder weiter() wählt das erste Kind
+//   ungeachtet der Sichtbarkeit (kein Zweig/falscher Zweig); why_new=beide Filter liefen in keinem Test (im Test mit
+//   mehreren Ehen ist das verborgene Kind nicht das erste); seam=none; no_claim=Datenschutz der API selbst (PHP-Tests)
+test('Verborgener Partner und verborgenes erstes Kind (synthetisch): kein Vorfahren-Knopf, gefolgt wird das erste sichtbare Kind', { skip: SKIP }, async () => {
+    await lauf({
+        einrichten: (c) => familieAntworten(c, async (nr, route) => {
+            const antwort = await route.fetch();
+            const json = await antwort.json();
+            const ehe = json.family?.families?.[0];
+            const kind = ehe?.children?.find((x) => x.xref === KIND);
+            if (!kind) {
+                synthFehler.push(`Familie von ${ICH} ohne Kind ${KIND}: Antwort nicht umschreibbar`);
+                await route.fulfill({ status: 500, body: 'synthetisch: Vorlage fehlt' });
+
+                return true;
+            }
+            ehe.spouse = { xref: 'X900030', visible: false };
+            ehe.children = [{ xref: 'X900031', visible: false }, { ...kind, hasFamily: false }];
+            json.family.families = [ehe];
+            await route.fulfill({ response: antwort, json });
+
+            return true;
+        }),
+    }, async (page) => {
+        const start = page.locator('.station-start .fenster-start');
+        assert.equal(await start.locator('.ehe-zeichen').count(), 1, 'Paar mit verborgenem Partner');
+        assert.equal(await start.locator('.karte-leer .name').textContent(), 'nicht sichtbar');
+        assert.equal(await start.locator('.vorfahren-knopf').count(), 0, 'kein „Vorfahren von …“ beim verborgenen Partner');
+        assert.equal(await start.locator('[data-xref="X900030"]').count(), 0, 'Kennung des verborgenen Partners nicht im DOM');
+
+        const fenster = page.locator(`section.familie[data-index="1"][data-xref="${KIND}"]`);
+        await fenster.waitFor({ state: 'attached' });
+        assert.equal(await page.locator(`section.familie[data-index="0"] button.gabel[data-xref="${KIND}"]`).getAttribute('aria-pressed'), 'true', 'erstes sichtbares Kind gefolgt');
+        assert.equal(await page.locator('section.familie[data-index="0"] .gabel-verborgen').count(), 1);
+        assert.equal(await page.locator('section.familie').count(), 2, 'Gabelung und Fenster des Kindes');
+    });
+});
+
+// Value: protects=Kind mit Familie laut Schild, dessen Familie beim Nachladen nicht (mehr) sichtbar ist: das Fenster des
+//   Kindes steht trotzdem (Kind allein, ohne Gabelung), der Platzhalter verschwindet; fails_when=der Zweig `index > 0 &&
+//   kind` in load() fehlt (Platzhalter wird nur entfernt, das gefolgte Schild führt ins Leere) oder hängt am Platzhalter;
+//   why_new=in allen Tests liefert die Familie eines Kindes mit hasFamily eine Familie; seam=none;
+//   no_claim=echter Wechsel der Sichtbarkeit zwischen zwei Anfragen
+test('Familie des Kindes inzwischen verborgen (synthetisch): das Kind steht allein im Fenster', { skip: SKIP }, async () => {
+    await lauf({
+        einrichten: (c) => c.route(istFamilie, async (route) => {
+            const xref = familienXref(route);
+            if (xref === ICH) {
+                const antwort = await route.fetch();
+                const json = await antwort.json();
+                const ehe = json.family?.families?.[0];
+                const kind = ehe?.children?.find((x) => x.xref === KIND);
+                if (!kind) {
+                    synthFehler.push(`Familie von ${ICH} ohne Kind ${KIND}: Antwort nicht umschreibbar`);
+                    await route.fulfill({ status: 500, body: 'synthetisch: Vorlage fehlt' });
+
+                    return;
+                }
+                ehe.children = [{ ...kind, hasFamily: true }];
+                json.family.families = [ehe];
+                await route.fulfill({ response: antwort, json });
+
+                return;
+            }
+            if (xref === KIND) {
+                await route.fulfill({ json: { family: null } });
+
+                return;
+            }
+            await route.continue();
+        }),
+    }, async (page) => {
+        await linksRuhig(page);
+        const fenster = page.locator(`section.familie[data-index="1"][data-xref="${KIND}"]`);
+        assert.equal(await fenster.count(), 1, 'Fenster des Kindes steht');
+        assert.equal(await fenster.locator(`.paar-allein .karte[data-xref="${KIND}"]`).count(), 1, 'Kind allein');
+        assert.equal(await fenster.locator('.schild-gen').textContent(), 'Kinder');
+        assert.equal(await fenster.locator('.gabelung-links').count(), 0, 'ohne Gabelung');
+        assert.equal(await page.locator('section.familie').count(), 2);
+        assert.equal(await page.locator(`section.familie[data-index="0"] button.gabel[data-xref="${KIND}"]`).getAttribute('aria-pressed'), 'true');
+    });
+});
+
+// Value: protects=links folgt die Straße wie rechts erst beim Hinscrollen (nicht alle Generationen auf einmal) und folgt
+//   bei einer Schleife im Stammbaum keiner Person, die schon auf der Straße steht; fails_when=weiter() läuft wieder
+//   sofort nach jedem Laden (Kette lädt ohne Scrollen bis zum Ende) oder der Schleifenschutz fehlt (Anfragen ohne Ende);
+//   why_new=Review 0.4.0: früher Ahn als Hauptperson lud jede Generation sofort, eine Schleife hörte nie auf;
+//   seam=none; no_claim=echte Schleife in webtrees (Antworten im Browser des Tests erfunden)
+test('Lange Kette mit Schleife (synthetisch): folgt erst beim Scrollen, Schleife endet', { skip: SKIP }, async () => {
+    const KETTE = ['X900101', 'X900102', 'X900103'];
+    const anfragen = {};
+    let vorlage = null;
+    const person = (xref, name) => ({ ...vorlage, xref, name, relation: '', note: '', hasFamily: true, visible: true });
+    const familieVon = (xref, kind) => ({
+        family: { person: person(xref, `Glied ${xref}`), families: [{ family: `F${xref}`, spouse: null, marriage: null, children: [kind] }] },
+    });
+    await lauf({
+        einrichten: (c) => c.route(istFamilie, async (route) => {
+            const xref = familienXref(route);
+            anfragen[xref] = (anfragen[xref] ?? 0) + 1;
+            if (xref === ICH) {
+                const antwort = await route.fetch();
+                const json = await antwort.json();
+                const ehe = json.family?.families?.[0];
+                vorlage = ehe?.children?.find((x) => x.xref === KIND) ?? null;
+                if (!vorlage) {
+                    synthFehler.push(`Familie von ${ICH} ohne Kind ${KIND}: Antwort nicht umschreibbar`);
+                    await route.fulfill({ status: 500, body: 'synthetisch: Vorlage fehlt' });
+
+                    return;
+                }
+                ehe.children = [{ ...vorlage, hasFamily: true }];
+                json.family.families = [ehe];
+                await route.fulfill({ response: antwort, json });
+
+                return;
+            }
+            // KIND → X900101 → X900102 → X900103 → wieder KIND (Schleife).
+            const kette = [KIND, ...KETTE];
+            const i = kette.indexOf(xref);
+            if (i >= 0 && vorlage) {
+                const naechstes = kette[i + 1] ?? KIND;
+                await route.fulfill({ json: familieVon(xref, person(naechstes, `Glied ${naechstes}`)) });
+
+                return;
+            }
+            await route.continue();
+        }),
+    }, async (page) => {
+        await linksRuhig(page);
+        await page.waitForTimeout(800);
+        assert.equal(anfragen[KETTE[2]] ?? 0, 0, 'ohne Scrollen lädt nicht die ganze Kette');
+        assert.ok(await page.locator('section.familie').count() < 5, 'noch nicht alle Abschnitte');
+
+        // Nach links scrollen, bis nichts mehr nachkommt.
+        let vorher = -1;
+        for (let runde = 0; runde < 12; runde += 1) {
+            const jetzt = await page.locator('section.familie').count();
+            if (jetzt === vorher) {
+                break;
+            }
+            vorher = jetzt;
+            await page.evaluate(() => { document.querySelector('main.bahn').scrollLeft = 0; });
+            await page.waitForTimeout(700);
+            await linksRuhig(page);
+        }
+        assert.equal(await page.locator('section.familie').count(), 5, 'ICH, KIND und drei Glieder – dann Schluss');
+        const letzte = page.locator('section.familie[data-index="4"]');
+        assert.equal(await letzte.getAttribute('data-xref'), KETTE[2]);
+        assert.equal(await letzte.locator(`button.gabel[data-xref="${KIND}"]`).getAttribute('aria-pressed'), 'false', 'Schleife: nicht von selbst gefolgt');
+        assert.equal(anfragen[KIND], 1, 'KIND nur einmal geladen');
     });
 });

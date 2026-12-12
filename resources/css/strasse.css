@@ -64,6 +64,7 @@ body.schaufenster:has(#strasse.strasse) {
     border: 1px solid var(--gold);
     border-radius: 3px;
     background: rgba(var(--scheibe-rgb), .9);
+    /* !important gegen die Knopf-Regeln des webtrees-Themes, wie bei den übrigen Knöpfen der Kopfzeile. */
     color: var(--gold-hell) !important;
     font-size: 1rem !important;
     cursor: pointer;

@@ -2,7 +2,8 @@
 // Partner (street.js, startPaar). Links daneben steht eine Gabelung mit einem Wegweiser-Schild je Kind, links davon das
 // Fenster des gewählten Kindes – Kind mit Partner, eine Scheibe je Ehe, wie die Elternpaare rechts – und wieder eine
 // Gabelung für dessen Kinder. Wie rechts der Vaterlinie folgt die Straße links von selbst dem ersten sichtbaren Kind
-// (weiter()); ein anderes Schild ersetzt den Zweig ab dort. Abschnitt 0 ist nur die Gabelung der Startperson,
+// (weiter()), und wie rechts erst, wenn der Abschnitt beim Scrollen in die Nähe kommt (vormerken()); ein anderes
+// Schild ersetzt den Zweig ab dort. Abschnitt 0 ist nur die Gabelung der Startperson,
 // Abschnitt n ≥ 1 Fenster + Gabelung der n-ten Generation. Die Abschnitte leben in einem eigenen Behälter
 // `div.nachkommen` als erstem Kind der Bahn.
 //
@@ -49,7 +50,7 @@ function schildLinie(child) {
  *          loginUrl?: string, logoutUrl?: string}} opts
  *        api: Familien-API mit dem Platzhalter "XREF-PLATZHALTER"
  * @returns {{element: HTMLElement, neustart: (card: object) => void,
- *            verbinden: (options: {lane: HTMLElement, onFamilie?: (vorhanden: boolean) => void}) => void,
+ *            verbinden: (options: {lane: HTMLElement, onFamilie?: (vorhanden: boolean, family?: object|null) => void}) => void,
  *            zeigen: () => void}}
  */
 export function nachkommen(opts) {
@@ -78,6 +79,8 @@ class Nachkommen {
         this.rest = 0;
         this.onFamilie = () => {};
         this.observer = null;
+        /** Beobachtet die Abschnitte: kommt einer in die Nähe, folgt die Straße der nächsten Generation. */
+        this.sicht = null;
     }
 
     /**
@@ -128,6 +131,7 @@ class Nachkommen {
     /** Neue Startperson: alle Fenster verwerfen und die Familie von `card` laden (verborgen → keine linke Seite). */
     neustart(card) {
         const epoch = this.state.reset();
+        this.sicht?.disconnect();
         this.aendern(() => this.element.replaceChildren());
         this.onFamilie(false);
         if (!card || card.visible === false || !card.xref) {
@@ -231,7 +235,32 @@ class Nachkommen {
         if (index === 0) {
             this.onFamilie(true, response.family);
         }
-        this.weiter(index);
+        this.vormerken(index);
+    }
+
+    /**
+     * Wie rechts die Stationen: Die nächste Generation folgt erst, wenn Abschnitt `index` in die Nähe des Sichtfelds
+     * kommt (320 px Vorlauf nach links). So lädt ein früher Ahn als Hauptperson nicht alle Generationen auf einmal.
+     */
+    vormerken(index) {
+        const node = this.fenster(index);
+        if (!node || !this.lane) {
+            return;
+        }
+        this.sicht ??= new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) {
+                    continue;
+                }
+                this.sicht.unobserve(entry.target);
+                const i = Number(entry.target.dataset.index);
+                // Inzwischen ersetzt (anderer Zweig, Neustart): nichts tun.
+                if (entry.target.isConnected && this.fenster(i) === entry.target) {
+                    this.weiter(i);
+                }
+            }
+        }, { root: this.lane, rootMargin: '0px 0px 0px 320px' });
+        this.sicht.observe(node);
     }
 
     /**
@@ -312,8 +341,11 @@ class Nachkommen {
         if (this.state.chosen[index]) {
             return;
         }
+        // Schutz vor Schleifen im Stammbaum (jemand als sein eigener Nachfahre): wer schon auf der Straße steht, wird
+        // nicht noch einmal von selbst gefolgt.
+        const schonDa = new Set(this.state.families.slice(0, index + 1).map((entry) => entry?.family?.person?.xref));
         for (const marriage of this.state.families[index]?.family?.families ?? []) {
-            const child = (marriage.children ?? []).find((c) => c && c.visible !== false && c.xref);
+            const child = (marriage.children ?? []).find((c) => c && c.visible !== false && c.xref && !schonDa.has(c.xref));
             if (child) {
                 this.wahl(index, marriage.family, child, { reveal: false });
 
