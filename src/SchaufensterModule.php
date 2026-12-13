@@ -101,8 +101,8 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
         // Lebensweg einer Person (Diaschau + Karte), gleiches Muster.
         $routes->get(LifeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/leben/{xref}', LifeApi::class)
             ->defaults(['tree' => self::TREE_NAME]);
-        // Baum-Ansicht (Sanduhr) um eine Mitte, gleiches Muster.
-        $routes->get(TreeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/baum/{xref}', TreeApi::class)
+        // Graph der Baum-Ansicht (Sanduhr), Mitte ist immer der Betrachter; gleiches Muster.
+        $routes->get(TreeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/baum', TreeApi::class)
             ->defaults(['tree' => self::TREE_NAME]);
         // Ansicht (Kontrast, Schrift) am Konto speichern; gleiches Muster.
         $routes->post(AnsichtApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/ansicht', AnsichtApi::class)

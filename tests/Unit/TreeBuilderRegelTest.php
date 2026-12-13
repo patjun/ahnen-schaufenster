@@ -129,4 +129,71 @@ final class TreeBuilderRegelTest extends TestCase
     {
         self::assertSame($erwartet, TreeBuilder::elternSlots($familie, $vater, $mutter));
     }
+    public function testElternfamilienLeerOhneFamilie(): void
+    {
+        self::assertSame([], TreeBuilder::elternfamilienReihenfolge([]));
+    }
+
+    public function testElternfamilienLeiblicheZuerstMitBezeichnung(): void
+    {
+        $familien = [
+            ['family' => 'F9', 'pedigree' => 'ADOPTED'],
+            ['family' => 'F3', 'pedigree' => 'FOSTER'],
+            ['family' => 'F2', 'pedigree' => 'BIRTH'],
+        ];
+
+        self::assertSame([
+            ['family' => 'F2', 'label' => 'Leibliche Eltern'],
+            ['family' => 'F9', 'label' => 'Adoptiveltern'],
+            ['family' => 'F3', 'label' => 'Pflegeeltern'],
+        ], TreeBuilder::elternfamilienReihenfolge($familien));
+    }
+
+    public function testElternfamilienOhneLeiblicheBleibtWebtreesReihenfolge(): void
+    {
+        $familien = [
+            ['family' => 'F4', 'pedigree' => 'FOSTER'],
+            ['family' => 'F5', 'pedigree' => 'ADOPTED'],
+        ];
+
+        self::assertSame([
+            ['family' => 'F4', 'label' => 'Pflegeeltern'],
+            ['family' => 'F5', 'label' => 'Adoptiveltern'],
+        ], TreeBuilder::elternfamilienReihenfolge($familien));
+    }
+
+    public function testElternfamilienUnbekannterPedigreeHeisstEltern(): void
+    {
+        self::assertSame(
+            [['family' => 'F1', 'label' => 'Eltern']],
+            TreeBuilder::elternfamilienReihenfolge([['family' => 'F1', 'pedigree' => 'XYZ']]),
+        );
+    }
+
+    /**
+     * Vater/Mutter einer Familie (XREF = sichtbar, false = verknüpft, aber verborgen, null = nicht verknüpft) → V/M im Graphen.
+     *
+     * @return Generator<string,array{string|false|null,string|false|null,array{V:string|false|null,M:string|false|null}}>
+     */
+    public static function familienSlotFaelle(): Generator
+    {
+        yield 'beide sichtbar'                          => ['I1', 'I2', ['V' => 'I1', 'M' => 'I2']];
+        yield 'Vater sichtbar, Mutter verborgen'        => ['I1', false, ['V' => 'I1', 'M' => false]];
+        yield 'Vater verborgen, Mutter sichtbar'        => [false, 'I2', ['V' => false, 'M' => 'I2']];
+        yield 'nur Vater, sichtbar'                     => ['I1', null, ['V' => 'I1', 'M' => null]];
+        yield 'nur Mutter, sichtbar'                    => [null, 'I2', ['V' => null, 'M' => 'I2']];
+        yield 'beide verborgen'                         => [false, false, ['V' => false, 'M' => false]];
+        yield 'nur Vater, verborgen -> beide false'     => [false, null, ['V' => false, 'M' => false]];
+        yield 'nur Mutter, verborgen -> beide false'    => [null, false, ['V' => false, 'M' => false]];
+        yield 'Familie ohne Eltern -> beide false'      => [null, null, ['V' => false, 'M' => false]];
+    }
+
+    /**
+     * @param array{V:string|false|null,M:string|false|null} $erwartet
+     */
+    #[DataProvider('familienSlotFaelle')]
+    public function testFamilienSlots(string|false|null $vater, string|false|null $mutter, array $erwartet): void
+    {
+        self::assertSame($erwartet, TreeBuilder::familienSlots($vater, $mutter));
+    }
 }

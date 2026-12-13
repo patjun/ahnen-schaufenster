@@ -56,5 +56,6 @@ KIND_HAT_FAMILIE=false      # hat das Kind selbst eine zählende Ehefamilie? (tr
 #PEDI_VERMERK="adoptiert"   # erwarteter Vermerk (adoptiert / Pflegekind / gesiegelt / Milchkind)
 
 # Baum-Ansicht (test-baum.sh): optional, Prüfpunkt wird übersprungen, wenn leer
-#BAUM_ALT_ELTERN_PERSON=I17   # Person mit mindestens zwei sichtbaren Elternfamilien (z. B. leiblich + Adoptiv)
-#BAUM_ALT_ELTERN_FAMILIE=F10  # eine davon, die nicht die gewählte (leibliche) ist
+#NICHT_ERREICHBAR=I18        # sichtbar (auch für test-pfad), aber nicht im Baum von ICH, z. B. Geschwister eines Vorfahren
+#BAUM_ALT_ELTERN_PERSON=I17   # Vorfahr von ICH mit mindestens zwei sichtbaren Elternfamilien (z. B. leiblich + Adoptiv)
+#BAUM_ALT_ELTERN_FAMILIE=F10  # eine davon, die nicht die Standardwahl (leibliche) ist

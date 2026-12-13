@@ -3,14 +3,12 @@
 declare(strict_types=1);
 
 /**
- * Die Baum-Ansicht (Sanduhr). baum.js zeichnet den Baum in #baum; ohne Baum bleibt nur der Hinweis.
+ * Die Baum-Ansicht (Sanduhr). baum.js zeichnet den Baum in #baum; ohne Graph bleibt nur der Hinweis.
  *
  * @var string                    $hinweis      Meldung für den Besucher (leer = keine)
- * @var array<string,mixed>|null  $baum         Baum der Mitte im Format der TreeApi ({baum: …})
- * @var string                    $mitte        XREF der tatsächlichen Mitte
- * @var string                    $meldung      Hinweis zur Mitte (leer = keiner)
- * @var string                    $home         XREF des eigenen Datensatzes bzw. der Ersatz-Startperson
- * @var string                    $api          Baum-API mit Platzhalter für die XREF
+ * @var array<string,mixed>|null  $graf         Graph des Betrachters im Format der TreeApi ({graf: …})
+ * @var string                    $ziel         geprüfte XREF-Form aus ?person= (leer = kein Ziel); kann außerhalb des Graphen liegen
+ * @var string                    $meldung      fester Hinweis, den der Browser zeigt, wenn das Ziel nicht im Graphen ist
  * @var string                    $baum_url     Adresse dieser Seite (ohne Parameter)
  * @var string                    $strasse_url  Adresse der Straße
  * @var string                    $leben        Lebensweg-API mit Platzhalter für die XREF
@@ -23,14 +21,12 @@ declare(strict_types=1);
 $json = static fn (mixed $value): string => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 ?>
 <div id="baum"
-    <?php if ($baum !== null) : ?>
-     data-baum="<?= e($json($baum)) ?>"
-     data-mitte="<?= e($mitte) ?>"
+    <?php if ($graf !== null) : ?>
+     data-graf="<?= e($json($graf)) ?>"
+     data-ziel="<?= e($ziel) ?>"
      data-meldung="<?= e($meldung) ?>"
-     data-api="<?= e($api) ?>"
      data-baum-url="<?= e($baum_url) ?>"
      data-strasse-url="<?= e($strasse_url) ?>"
-     data-home="<?= e($home) ?>"
      data-leben="<?= e($leben) ?>"
      data-leaflet="<?= e($json($leaflet)) ?>"
      data-login="<?= e($login) ?>"

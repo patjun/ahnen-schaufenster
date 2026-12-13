@@ -18,10 +18,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * GET /tree/tree1/schaufenster/api/baum/{xref}[?ehe=…&familie=…] → {baum: …|null}
+ * GET /tree/tree1/schaufenster/api/baum → {graf: …} (docs/baum-json.md)
  *
- * Verwandtschaft und direkte Linie beziehen sich immer auf die mit dem Konto verknüpfte Person (ohne sie: leer bzw. false),
- * nie auf die Mitte.
+ * Mitte ist immer der Betrachter (StartPerson::forUser(), ohne eigene Person die Ersatz-Startperson); keine Parameter.
+ * Verwandtschaft und direkte Linie beziehen sich auf die mit dem Konto verknüpfte Person (ohne sie: leer bzw. false).
  */
 class TreeApi implements RequestHandlerInterface
 {
@@ -44,33 +44,21 @@ class TreeApi implements RequestHandlerInterface
             return $this->json(['error' => 'kein-zugang'], StatusCodeInterface::STATUS_FORBIDDEN);
         }
 
-        $user = Validator::attributes($request)->user();
+        $user  = Validator::attributes($request)->user();
+        $mitte = $this->start_person->forUser($tree, $user);
 
-        if (!$this->start_person->forUser($tree, $user) instanceof Individual) {
+        if (!$mitte instanceof Individual) {
             return $this->json(['error' => 'keine-person'], StatusCodeInterface::STATUS_FORBIDDEN);
         }
 
-        // Bezug nur auf die eigene, verknüpfte Person; ohne sie (Ersatz-Startperson) keine Verwandtschaft, keine direkte Linie.
-        $viewer      = $this->start_person->ownRecord($tree, $user);
-        $xref        = Validator::attributes($request)->isXref()->string('xref', '');
-        $ehe_xref    = Validator::queryParams($request)->isXref()->string('ehe', '');
-        $family_xref = Validator::queryParams($request)->isXref()->string('familie', '');
-        $mitte       = $xref === '' ? null : $this->start_person->visible($tree, $xref);
-
-        // Unbekannt, keine Person oder verborgen: immer dieselbe Antwort, damit nichts über die Existenz verraten wird.
-        if (!$mitte instanceof Individual) {
-            return $this->json(['baum' => null, 'hidden' => true]);
-        }
-
-        $baum = $this->tree_builder->buildFuerBetrachter(
+        $graf = $this->tree_builder->grafFuerBetrachter(
             $mitte,
-            $viewer,
+            // Bezug nur auf die eigene, verknüpfte Person; ohne sie (Ersatz-Startperson) keine Verwandtschaft, keine direkte Linie.
+            $this->start_person->ownRecord($tree, $user),
             $this->relationship_service,
-            $ehe_xref === '' ? null : $ehe_xref,
-            $family_xref === '' ? null : $family_xref,
         );
 
-        return $this->json(['baum' => $baum]);
+        return $this->json(['graf' => $graf]);
     }
 
     /**

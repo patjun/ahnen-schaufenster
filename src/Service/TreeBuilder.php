@@ -11,24 +11,25 @@ use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Services\RelationshipService;
 
-use function array_filter;
 use function array_map;
-use function array_values;
-use function count;
+use function array_shift;
+use function array_unshift;
 
 /**
- * Der Ausschnitt der Baum-Ansicht (Sanduhr) um eine Mitte: Vorfahren bis Tiefe 3, Partner, Kinder und Enkel.
- * Format: docs/baum-json.md. Der Aufbau stoppt an verborgenen Personen in beide Richtungen.
+ * Der Graph der Baum-Ansicht (Sanduhr): alle Personen, die von der Mitte aus erreichbar sind, mit ihren Eltern- und
+ * Ehefamilien. Den sichtbaren Ausschnitt (Aufklappen, Umschalten) wählt der Browser. Format: docs/baum-json.md.
+ * Die Suche stoppt an verborgenen Personen in beide Richtungen.
  */
 class TreeBuilder
 {
-    /** Vorfahrengenerationen über der Mitte (m.V = 1 … m.V.V.V = 3). */
-    private const int TIEFE_OBEN = 3;
-
     /** Slot-Zustände der Elternregel. */
     public const string SICHTBAR  = 'sichtbar';
     public const string VERBORGEN = 'verborgen';
     public const string FEHLT     = 'fehlt';
+
+    /** Suchrichtungen: zu den Eltern bzw. zu Partnern und Kindern. */
+    private const string HOCH   = 'hoch';
+    private const string RUNTER = 'runter';
 
     public function __construct(
         private readonly StationBuilder $station_builder,
@@ -37,83 +38,92 @@ class TreeBuilder
     }
 
     /**
-     * Wie build(), aber mit deutschen Daten und Beziehungsnamen (unabhängig von der Kontosprache) und mit dem Betrachter
+     * Wie graf(), aber mit deutschen Daten und Beziehungsnamen (unabhängig von der Kontosprache) und mit dem Betrachter
      * als Bezug für die Verwandtschaft; ohne Betrachter (Ersatz-Startperson) gibt es keine Verwandtschaftsnamen.
      *
-     * @return array<string,mixed>
+     * @return array{mitte:string,personen:object,familien:object}
      */
-    public function buildFuerBetrachter(
-        Individual $mitte,
-        Individual|null $viewer,
-        RelationshipService $relationship_service,
-        string|null $ehe,
-        string|null $familie,
-    ): array {
+    public function grafFuerBetrachter(Individual $mitte, Individual|null $viewer, RelationshipService $relationship_service): array
+    {
         $previous = I18N::languageTag();
         I18N::init('de');
 
         try {
-            return $this->build($mitte, new Kinship($relationship_service, $viewer), $ehe, $familie);
+            return $this->graf($mitte, new Kinship($relationship_service, $viewer));
         } finally {
             I18N::init($previous);
         }
     }
 
     /**
-     * Der Baum um $mitte (muss für den Benutzer sichtbar sein). $ehe und $familie sind die gewünschte Ehefamilie bzw.
-     * Elternfamilie der Mitte; Unpassendes wird ignoriert.
+     * Der Graph um $mitte (muss für den Benutzer sichtbar sein). personen und familien sind Objekte (XREF → Eintrag),
+     * damit sie auch leer oder mit Ziffern-XREFs als JSON-Objekt erscheinen.
      *
-     * @return array<string,mixed>
+     * @return array{mitte:string,personen:object,familien:object}
      */
-    public function build(Individual $mitte, Kinship $kinship, string|null $ehe, string|null $familie): array
+    public function graf(Individual $mitte, Kinship $kinship): array
     {
-        $knoten = [['key' => 'm', 'card' => PersonCard::make($mitte, $kinship)]];
+        $suche = $this->suche($mitte);
 
-        // Ehen der Mitte: die gewünschte zählende, sonst die erste.
-        $ehen          = $this->family_builder->countedFamilies($mitte);
-        $gewaehlte_ehe = null;
+        // Familien, deren Kinder der Graph braucht: die zählenden Ehen der Mitte und der Nachkommen.
+        $ehefamilien = [];
 
-        foreach ($ehen as $kandidat) {
-            if ($kandidat->xref() === $ehe) {
-                $gewaehlte_ehe = $kandidat;
+        foreach ($suche['ehen'] as $ehen) {
+            foreach ($ehen as $familie) {
+                $ehefamilien[$familie->xref()] = $familie;
             }
         }
 
-        $gewaehlte_ehe ??= $ehen[0] ?? null;
+        $personen = [];
+        $familien = [];
 
-        $ehen_liste = [];
+        foreach ($suche['personen'] as $person) {
+            $xref   = $person->xref();
+            $eltern = $suche['eltern'][$xref] ?? [];
+            $ehen   = $suche['ehen'][$xref] ?? [];
 
-        if (count($ehen) >= 2) {
-            foreach ($ehen as $i => $kandidat) {
-                $ehen_liste[] = ['family' => $kandidat->xref(), 'label' => 'Ehe ' . ($i + 1) . ' von ' . count($ehen) . ' ⇄'];
-            }
+            $personen[$xref] = [
+                'card'            => PersonCard::make($person, $kinship),
+                'elternfamilien'  => $eltern,
+                'elternVerborgen' => $suche['elternVerborgen'][$xref] ?? false,
+                'ehen'            => array_map(static fn (Family $familie): string => $familie->xref(), $ehen),
+            ];
         }
 
-        if ($gewaehlte_ehe instanceof Family) {
-            $partner = $gewaehlte_ehe->spouse($mitte, Auth::PRIV_HIDE);
-
-            if ($partner instanceof Individual) {
-                $knoten[] = ['key' => 'm.p', 'card' => PersonCard::make($partner, $kinship)];
-            }
-        }
-
-        // Eltern der Mitte und darüber.
-        $eltern = $this->elternInfo($mitte, $familie);
-
-        $this->vorfahren($eltern, 'm', 1, $kinship, $knoten);
-
-        if ($gewaehlte_ehe instanceof Family) {
-            $this->nachkommen($gewaehlte_ehe, $kinship, $knoten);
+        foreach ($suche['familien'] as $familie) {
+            $familien[$familie->xref()] = self::familienSlots(
+                $this->slotWert($familie->husband(Auth::PRIV_HIDE)),
+                $this->slotWert($familie->wife(Auth::PRIV_HIDE)),
+            ) + [
+                'kinder' => isset($ehefamilien[$familie->xref()]) ? array_map(
+                    fn (Individual $kind): string|false => $this->slotWert($kind) ?? false,
+                    $this->family_builder->allChildren($familie),
+                ) : [],
+            ];
         }
 
         return [
-            'mitte'          => $mitte->xref(),
-            'ehe'            => $gewaehlte_ehe?->xref(),
-            'ehen'           => $ehen_liste,
-            'familie'        => $eltern['familie']?->xref(),
-            'elternfamilien' => $this->elternfamilienListe($eltern),
-            'knoten'         => $knoten,
+            'mitte'    => $mitte->xref(),
+            'personen' => (object) $personen,
+            'familien' => (object) $familien,
         ];
+    }
+
+    /**
+     * Die XREFs aller von $mitte aus erreichbaren sichtbaren Personen (A2-1): Mitte, Vorfahren über alle sichtbaren
+     * Elternfamilien, Nachkommen über die zählenden Familien und die Partner der Mitte und der Nachkommen.
+     *
+     * @return array<string,true>
+     */
+    public function erreichbar(Individual $mitte): array
+    {
+        $erreichbar = [];
+
+        foreach ($this->suche($mitte)['personen'] as $person) {
+            $erreichbar[$person->xref()] = true;
+        }
+
+        return $erreichbar;
     }
 
     /**
@@ -180,164 +190,151 @@ class TreeBuilder
     }
 
     /**
-     * Gewählte Elternfamilie einer Person samt Alternativen. „vorhanden“ ist auch wahr, wenn nur eine für den Benutzer
-     * verborgene Elternfamilie verknüpft ist (dann ohne Familienobjekt: zwei verborgene Slots).
+     * V und M einer Familie im Graphen nach der Slot-Regel (elternSlots()). Eingabe und Ausgabe je Elternteil: XREF =
+     * sichtbar, false = verknüpft, aber verborgen, null = nicht verknüpft. Ohne sichtbaren Elternteil sind beide false.
      *
-     * @return array{vorhanden:bool,familie:Family|null,alternativen:list<string>,sichtbare:list<array{family:string,pedigree:string}>}
+     * @return array{V:string|false|null,M:string|false|null}
      */
-    private function elternInfo(Individual $person, string|null $gewuenscht): array
+    public static function familienSlots(string|false|null $vater, string|false|null $mutter): array
     {
-        $liste    = [];
-        $familien = [];
+        $sichtbar = static fn (string|false|null $wert): bool|null => $wert === null ? null : $wert !== false;
+        $slots    = self::elternSlots(true, $sichtbar($vater), $sichtbar($mutter));
+        $wert     = static fn (string $slot, string|false|null $eingabe): string|false|null => match ($slot) {
+            self::SICHTBAR  => $eingabe,
+            self::VERBORGEN => false,
+            default         => null,
+        };
 
-        foreach ($person->childFamilies() as $familie) {
-            // childFamilies() filtert bei SHOW_PRIVATE_RELATIONSHIPS=1 nicht nach Zugriff: selbst prüfen.
-            if (!$familie->canShow()) {
+        return ['V' => $wert($slots['V'], $vater), 'M' => $wert($slots['M'], $mutter)];
+    }
+
+    /**
+     * Die Elternfamilien einer Person in der Reihenfolge des Graphen: die Standardwahl von elternWahl() zuerst
+     * (leiblich bzw. ohne PEDI, sonst die erste), danach die übrigen in webtrees-Reihenfolge; mit Bezeichnung.
+     *
+     * @param list<array{family:string,pedigree:string}> $familien
+     *
+     * @return list<array{family:string,label:string}>
+     */
+    public static function elternfamilienReihenfolge(array $familien): array
+    {
+        $standard = self::elternWahl(
+            array_map(static fn (array $eintrag): array => $eintrag + ['sichtbar' => true], $familien),
+            null,
+        )['gewaehlt'];
+
+        $liste = [];
+
+        foreach ($familien as $eintrag) {
+            $zeile = ['family' => $eintrag['family'], 'label' => StationBuilder::pedigreeLabel($eintrag['pedigree'])];
+
+            if ($eintrag['family'] === $standard) {
+                array_unshift($liste, $zeile);
+            } else {
+                $liste[] = $zeile;
+            }
+        }
+
+        return $liste;
+    }
+
+    /**
+     * Die eine Breitensuche (A2-1). Nach oben über alle sichtbaren Elternfamilien, nach unten über die zählenden
+     * Familien; Partner kommen hinzu, werden aber nicht weiter verfolgt (keine eigenen Eltern, E3). Verborgene Personen
+     * werden nicht aufgenommen, die Suche geht an ihnen nicht weiter.
+     *
+     * @return array{
+     *     personen:array<string,Individual>,
+     *     eltern:array<string,list<array{family:string,label:string}>>,
+     *     elternVerborgen:array<string,bool>,
+     *     ehen:array<string,list<Family>>,
+     *     familien:array<string,Family>
+     * }
+     */
+    private function suche(Individual $mitte): array
+    {
+        $personen         = [$mitte->xref() => $mitte];
+        $eltern           = [];
+        $eltern_verborgen = [];
+        $ehen             = [];
+        $familien         = [];
+        $warteschlange    = [[$mitte, self::HOCH], [$mitte, self::RUNTER]];
+
+        while ($warteschlange !== []) {
+            [$person, $richtung] = array_shift($warteschlange);
+            $xref                = $person->xref();
+
+            if ($richtung === self::HOCH) {
+                if (isset($eltern[$xref])) {
+                    continue;
+                }
+
+                $liste = [];
+
+                foreach ($person->childFamilies() as $familie) {
+                    // childFamilies() filtert bei SHOW_PRIVATE_RELATIONSHIPS=1 nicht nach Zugriff: selbst prüfen.
+                    if (!$familie->canShow()) {
+                        continue;
+                    }
+
+                    $familien[$familie->xref()] = $familie;
+                    $liste[]                    = ['family' => $familie->xref(), 'pedigree' => $this->station_builder->pedigree($person, $familie)];
+
+                    foreach ([$familie->husband(Auth::PRIV_HIDE), $familie->wife(Auth::PRIV_HIDE)] as $elternteil) {
+                        if ($elternteil instanceof Individual && $elternteil->canShow()) {
+                            $personen[$elternteil->xref()] ??= $elternteil;
+                            $warteschlange[]                = [$elternteil, self::HOCH];
+                        }
+                    }
+                }
+
+                $eltern[$xref]           = self::elternfamilienReihenfolge($liste);
+                $eltern_verborgen[$xref] = $liste === [] && $this->station_builder->hasParentLink($person);
+
                 continue;
             }
 
-            $familien[$familie->xref()] = $familie;
-            $liste[]                    = [
-                'family'   => $familie->xref(),
-                'pedigree' => $this->station_builder->pedigree($person, $familie),
-                'sichtbar' => $this->hatSichtbareEltern($familie),
-            ];
+            if (isset($ehen[$xref])) {
+                continue;
+            }
+
+            $ehen[$xref] = $this->family_builder->countedFamilies($person);
+
+            foreach ($ehen[$xref] as $familie) {
+                $familien[$familie->xref()] = $familie;
+                $partner                    = $familie->spouse($person, Auth::PRIV_HIDE);
+
+                if ($partner instanceof Individual && $partner->canShow()) {
+                    $personen[$partner->xref()] ??= $partner;
+                }
+
+                foreach ($this->family_builder->allChildren($familie) as $kind) {
+                    if ($kind->canShow()) {
+                        $personen[$kind->xref()] ??= $kind;
+                        $warteschlange[]          = [$kind, self::RUNTER];
+                    }
+                }
+            }
         }
 
-        $wahl = self::elternWahl($liste, $gewuenscht);
-
         return [
-            'vorhanden'    => $liste !== [] || $this->station_builder->hasParentLink($person),
-            'familie'      => $wahl['gewaehlt'] === null ? null : $familien[$wahl['gewaehlt']],
-            'alternativen' => $wahl['alternativen'],
-            'sichtbare'    => array_values(array_map(
-                static fn (array $eintrag): array => ['family' => $eintrag['family'], 'pedigree' => $eintrag['pedigree']],
-                array_filter($liste, static fn (array $eintrag): bool => $eintrag['sichtbar']),
-            )),
+            'personen'        => $personen,
+            'eltern'          => $eltern,
+            'elternVerborgen' => $eltern_verborgen,
+            'ehen'            => $ehen,
+            'familien'        => $familien,
         ];
     }
 
     /**
-     * Alle sichtbaren Elternfamilien der Mitte zum Umschalten – nur, wenn es eine Alternative zur gewählten gibt
-     * (also ≥ 2 sichtbare, oder die gewählte ist verborgen und es gibt eine sichtbare).
-     *
-     * @param array{vorhanden:bool,familie:Family|null,alternativen:list<string>,sichtbare:list<array{family:string,pedigree:string}>} $eltern
-     *
-     * @return list<array{family:string,label:string}>
+     * Ein Elternteil oder Kind im Graphen: XREF, wenn sichtbar; false, wenn verknüpft, aber verborgen; null ohne Person.
      */
-    private function elternfamilienListe(array $eltern): array
+    private function slotWert(Individual|null $person): string|false|null
     {
-        if ($eltern['alternativen'] === []) {
-            return [];
+        if (!$person instanceof Individual) {
+            return null;
         }
 
-        return array_map(
-            static fn (array $eintrag): array => ['family' => $eintrag['family'], 'label' => StationBuilder::pedigreeLabel($eintrag['pedigree'])],
-            $eltern['sichtbare'],
-        );
-    }
-
-    /**
-     * Die Elternknoten von $person (Schlüssel $key) und rekursiv deren Eltern bis Tiefe 3.
-     *
-     * @param array{vorhanden:bool,familie:Family|null,alternativen:list<string>,sichtbare:list<array{family:string,pedigree:string}>} $eltern
-     * @param list<array<string,mixed>>                                                                                                  $knoten
-     */
-    private function vorfahren(array $eltern, string $key, int $tiefe, Kinship $kinship, array &$knoten): void
-    {
-        $familie = $eltern['familie'];
-        $vater   = $familie?->husband(Auth::PRIV_HIDE);
-        $mutter  = $familie?->wife(Auth::PRIV_HIDE);
-
-        $slots = self::elternSlots(
-            $eltern['vorhanden'],
-            $vater instanceof Individual ? $vater->canShow() : null,
-            $mutter instanceof Individual ? $mutter->canShow() : null,
-        );
-
-        foreach (['V' => $vater, 'M' => $mutter] as $slot => $person) {
-            if ($slots[$slot] === self::FEHLT) {
-                continue;
-            }
-
-            $kind_key = $key . '.' . $slot;
-
-            if ($slots[$slot] === self::VERBORGEN || !$person instanceof Individual) {
-                $knoten[] = ['key' => $kind_key, 'card' => ['visible' => false]];
-
-                continue;
-            }
-
-            $eigene = $tiefe < self::TIEFE_OBEN ? $this->elternInfo($person, null) : null;
-            $node   = ['key' => $kind_key, 'card' => PersonCard::make($person, $kinship)];
-
-            if ($eigene !== null && $eigene['alternativen'] !== []) {
-                $node['weitereEltern'] = true;
-            }
-
-            $knoten[] = $node;
-
-            if ($eigene !== null) {
-                $this->vorfahren($eigene, $kind_key, $tiefe + 1, $kinship, $knoten);
-            }
-        }
-    }
-
-    /**
-     * Kinder der gewählten Ehe (alle, auch verborgene) mit Partner und Kindern ihrer ersten zählenden Ehe.
-     *
-     * @param list<array<string,mixed>> $knoten
-     */
-    private function nachkommen(Family $ehe, Kinship $kinship, array &$knoten): void
-    {
-        foreach ($this->family_builder->allChildren($ehe) as $i => $kind) {
-            $key  = 'm.k' . $i;
-            $card = PersonCard::make($kind, $kinship);
-
-            // Verborgenes Kind: nur der Platzhalter, nichts darunter.
-            if (!$card['visible']) {
-                $knoten[] = ['key' => $key, 'card' => $card];
-
-                continue;
-            }
-
-            $ehen = $this->family_builder->countedFamilies($kind);
-            $node = ['key' => $key, 'card' => $card];
-
-            if (count($ehen) >= 2) {
-                $node['weitereEhe'] = true;
-            }
-
-            $knoten[] = $node;
-
-            if ($ehen === []) {
-                continue;
-            }
-
-            $partner = $ehen[0]->spouse($kind, Auth::PRIV_HIDE);
-
-            if ($partner instanceof Individual) {
-                $knoten[] = ['key' => $key . '.p', 'card' => PersonCard::make($partner, $kinship)];
-            }
-
-            foreach ($this->family_builder->allChildren($ehen[0]) as $j => $enkel) {
-                $knoten[] = ['key' => $key . '.k' . $j, 'card' => PersonCard::make($enkel, $kinship)];
-            }
-        }
-    }
-
-    /**
-     * Eine Elternfamilie ist umschaltbar, wenn sie selbst sichtbar ist und mindestens ein Elternteil sichtbar ist.
-     */
-    private function hatSichtbareEltern(Family $familie): bool
-    {
-        if (!$familie->canShow()) {
-            return false;
-        }
-
-        $vater  = $familie->husband(Auth::PRIV_HIDE);
-        $mutter = $familie->wife(Auth::PRIV_HIDE);
-
-        return ($vater instanceof Individual && $vater->canShow()) || ($mutter instanceof Individual && $mutter->canShow());
+        return $person->canShow() ? $person->xref() : false;
     }
 }

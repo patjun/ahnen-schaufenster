@@ -116,8 +116,10 @@ schaufenster_login() {
 }
 
 # Prüft, ob ein Text im Rumpf vorkommt. Aufruf: assert_contains <rumpf> <text> <beschreibung>
+# Here-String statt Pipe: mit pipefail würde grep -q bei großen Eingaben printf per SIGPIPE abbrechen und die
+# Pipeline als fehlgeschlagen melden (assert_not_contains hielte einen Fund dann für „nicht gefunden“).
 assert_contains() {
-    if printf '%s' "$1" | grep -qF -- "$2"; then
+    if grep -qF -- "$2" <<< "$1"; then
         echo "OK   $3"
     else
         echo "FAIL $3 (nicht gefunden: '$2')"
@@ -126,7 +128,7 @@ assert_contains() {
 }
 
 assert_not_contains() {
-    if printf '%s' "$1" | grep -qF -- "$2"; then
+    if grep -qF -- "$2" <<< "$1"; then
         echo "FAIL $3 (unerwartet gefunden: '$2')"
         SMOKE_FAILURES=$((SMOKE_FAILURES + 1))
     else
