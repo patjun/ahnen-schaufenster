@@ -82,9 +82,11 @@ Jede XREF in `V`, `M` und `kinder` ist ein Schlüssel von `personen`.
 
 `baum[&person=<XREF>]` bettet den Graphen als `data-graf` ein (`{"graf": …}` wie die API) und dazu:
 
-- `data-ziel`: die angefragte XREF, wenn sie die XREF-Form hat, sonst leer. Der Server prüft nicht, ob die Person
+- `data-ziel`: die angefragte XREF, wenn sie die XREF-Form hat; `?`, wenn `person=` angegeben, aber keine gültige
+  XREF-Form ist (kommt nie im Graphen vor, der Browser zeigt also den Hinweis); leer ohne oder mit leerem `person=`.
+  Der Server prüft nicht, ob die Person
   existiert, sichtbar oder erreichbar ist; ob sie im Graphen vorkommt, entscheidet der Browser.
 - `data-meldung`: der feste Hinweis „Diese Person kommt in deinem Baum nicht vor. Du siehst deine eigene Familie.“,
-  den der Browser zeigt, wenn das Ziel nicht im Graphen ist (nicht erreichbar, verborgen, unbekannt).
+  den der Browser zeigt, wenn das Ziel nicht im Graphen ist (nicht erreichbar, verborgen, unbekannt, ungültig).
 
 Bis auf `data-ziel` ist die Seite für jedes `person=` gleich.

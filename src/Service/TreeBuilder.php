@@ -12,8 +12,8 @@ use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Services\RelationshipService;
 
 use function array_map;
-use function array_shift;
 use function array_unshift;
+use function count;
 
 /**
  * Der Graph der Baum-Ansicht (Sanduhr): alle Personen, die von der Mitte aus erreichbar sind, mit ihren Eltern- und
@@ -260,8 +260,9 @@ class TreeBuilder
         $familien         = [];
         $warteschlange    = [[$mitte, self::HOCH], [$mitte, self::RUNTER]];
 
-        while ($warteschlange !== []) {
-            [$person, $richtung] = array_shift($warteschlange);
+        // Lesezeiger statt array_shift(): kein Umkopieren der Warteschlange je Schritt.
+        for ($i = 0; $i < count($warteschlange); $i++) {
+            [$person, $richtung] = $warteschlange[$i];
             $xref                = $person->xref();
 
             if ($richtung === self::HOCH) {

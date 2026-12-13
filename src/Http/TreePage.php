@@ -24,9 +24,9 @@ use function route;
  * data-graf (docs/baum-json.md); Aufklappen und Umschalten laufen im Browser, ohne Nachladen. Mitte ist immer der
  * Betrachter (StartPerson::forUser()).
  *
- * ?person=<XREF>: Ziel, zu dem der Browser die Äste aufklappt (data-ziel, nur die geprüfte XREF-Form, sonst leer). Ob die
- * Person im Graphen vorkommt, entscheidet erst der Browser; ist sie nicht darin (nicht erreichbar, verborgen, unbekannt),
- * zeigt er data-meldung. Die Seite verrät damit nichts: sie hängt außer data-ziel nicht von ?person= ab.
+ * ?person=<XREF>: Ziel, zu dem der Browser die Äste aufklappt (data-ziel: die geprüfte XREF-Form; ohne oder mit leerem
+ * person= leer; bei ungültiger Form ZIEL_UNGUELTIG). Ob die Person im Graphen vorkommt, entscheidet erst der Browser; ist
+ * sie nicht darin (nicht erreichbar, verborgen, unbekannt, ungültig), zeigt er data-meldung. Die Seite verrät damit nichts: sie hängt außer data-ziel nicht von ?person= ab.
  */
 class TreePage implements RequestHandlerInterface
 {
@@ -35,8 +35,11 @@ class TreePage implements RequestHandlerInterface
     /** Meldung der Straße, wenn die gewünschte Startperson (?start=) nicht angezeigt werden kann (unbekannt und verborgen gleich). */
     public const string MELDUNG_UNSICHTBAR = 'Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.';
 
-    /** Hinweis, den der Browser zeigt, wenn das Ziel (?person=) nicht im Graphen ist (nicht erreichbar, verborgen, unbekannt gleich). */
+    /** Hinweis, den der Browser zeigt, wenn das Ziel (?person=) nicht im Graphen ist (nicht erreichbar, verborgen, unbekannt, ungültig gleich). */
     public const string MELDUNG_NICHT_IM_BAUM = 'Diese Person kommt in deinem Baum nicht vor. Du siehst deine eigene Familie.';
+
+    /** data-ziel bei ungültiger XREF-Form: keine XREF, kommt also nie im Graphen vor – der Browser zeigt den Hinweis. */
+    public const string ZIEL_UNGUELTIG = '?';
 
     /**
      * Assets der Baum-Ansicht: wie die Straße, plus baum-modell.js und baum.js; Lebensweg und Karte laden bei Bedarf.
@@ -102,9 +105,20 @@ class TreePage implements RequestHandlerInterface
 
         return $this->pageResponse($this->module, 'baum', $this->data(
             graf: ['graf' => $graf],
-            // Nur die Form wird geprüft, nicht die Person: sonst unterschiede sich die Seite für verborgen und unbekannt.
-            ziel: Validator::queryParams($request)->isXref()->string('person', ''),
+            ziel: $this->ziel($request),
         ), assets: self::ASSETS);
+    }
+
+    /**
+     * data-ziel aus ?person=: die XREF bei gültiger Form, ZIEL_UNGUELTIG bei ungültiger, leer ohne Angabe. Nur die Form wird
+     * geprüft, nicht die Person: sonst unterschiede sich die Seite für verborgen, unbekannt und nicht erreichbar.
+     */
+    private function ziel(ServerRequestInterface $request): string
+    {
+        $angefragt = Validator::queryParams($request)->string('person', '');
+        $xref      = Validator::queryParams($request)->isXref()->string('person', '');
+
+        return $angefragt !== '' && $xref === '' ? self::ZIEL_UNGUELTIG : $xref;
     }
 
     /**

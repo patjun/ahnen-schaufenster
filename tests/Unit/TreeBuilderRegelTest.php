@@ -129,6 +129,7 @@ final class TreeBuilderRegelTest extends TestCase
     {
         self::assertSame($erwartet, TreeBuilder::elternSlots($familie, $vater, $mutter));
     }
+
     public function testElternfamilienLeerOhneFamilie(): void
     {
         self::assertSame([], TreeBuilder::elternfamilienReihenfolge([]));

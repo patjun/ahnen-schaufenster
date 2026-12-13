@@ -196,7 +196,8 @@ assert_eq "$(get_status "${SEITE}&person=${STIEFMUTTER}")" "200" "Verborgenes Zi
 assert_eq "$(printf '%s' "$sp_stief" | attr ziel)" "$STIEFMUTTER" "Verborgenes Ziel: data-ziel bleibt die XREF-Form"
 assert_eq "$(printf '%s' "$sp_unbekannt" | attr ziel)" "I999999999" "Unbekanntes Ziel: data-ziel bleibt die XREF-Form"
 assert_eq "$(printf '%s' "$sp_foo" | attr ziel)" "FOO" "FOO: data-ziel bleibt die XREF-Form"
-assert_eq "$(printf '%s' "$sp_unsinn" | attr ziel)" "" "Ungültige Form: data-ziel leer"
+assert_eq "$(printf '%s' "$sp_unsinn" | attr ziel)" "?" "Ungültige Form: data-ziel = ? (nie im Graphen, Hinweis erscheint)"
+assert_eq "$(get "${SEITE}&person=" | attr ziel)" "" "Leeres person=: data-ziel leer"
 assert_eq "$(printf '%s' "$sp_stief" | attr meldung)" "$MELDUNG" "Verborgenes Ziel: data-meldung"
 assert_eq "$(printf '%s' "$sp_stief" | attr graf | jq -r '.graf.mitte')" "$ICH" "Verborgenes Ziel: Graph von ${ICH}"
 for paar in "sp_stief:verborgen" "sp_unbekannt:unbekannt" "sp_familie:Familien-XREF" "sp_foo:FOO" "sp_unsinn:ungültig"; do
