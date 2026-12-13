@@ -12,12 +12,17 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium, webkit } from 'playwright';
+import { tabFolge } from '../../resources/js/baum-modell.js';
 
 const BASE_URL = process.env.BASE_URL ?? 'https://privat__webtrees.test';
 const KONTO = process.env.KONTO ?? 'test-patrick';
 const PASSWORT = process.env.PASSWORT ?? 'schaufenster-test';
 const BROWSER = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const url = (route) => `${BASE_URL}/index.php?route=${encodeURIComponent(route)}`;
+const MELDUNG = 'Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.';
+const NETZFEHLER = 'Laden fehlgeschlagen – erneut versuchen';
+// Playwright-WebKit fokussiert Knöpfe mit Tab nicht (macOS-Voreinstellung „Tastaturnavigation“ aus); mit Alt+Tab schon.
+const TAB = process.env.BROWSER === 'webkit' ? 'Alt+Tab' : 'Tab';
 
 function liesBaum() {
     let text;
@@ -45,8 +50,8 @@ let browser;
 before(async () => { browser = await BROWSER.launch(); });
 after(async () => { await browser?.close(); });
 
-/** Meldet sich an und öffnet die Baum-Ansicht (`mitte` optional). */
-async function seite({ breite = 1440, hoehe = 900, bewegung = false, mitte = null } = {}) {
+/** Meldet sich an (Testkonto `konto`) und öffnet die Baum-Ansicht (`mitte` optional). */
+async function seite({ breite = 1440, hoehe = 900, bewegung = false, mitte = null, konto = KONTO } = {}) {
     const context = await browser.newContext({
         viewport: { width: breite, height: hoehe },
         ignoreHTTPSErrors: true,
@@ -57,9 +62,11 @@ async function seite({ breite = 1440, hoehe = 900, bewegung = false, mitte = nul
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const fehler = [];
-    page.on('pageerror', (e) => fehler.push(e.message));
+    // „ResizeObserver loop completed …“ meldet WebKit bei zeitlich knappen Größenänderungen (descendants.js, map.js); das ist
+    // nach Spezifikation harmlos und kein Fehler der Seite.
+    page.on('pageerror', (e) => { if (!/^ResizeObserver loop/.test(e.message)) fehler.push(e.message); });
     for (let i = 0; i < 3; i++) await page.goto(url('/schaufenster'));
-    await page.fill('#username', KONTO);
+    await page.fill('#username', konto);
     await page.fill('#password', PASSWORT);
     await Promise.all([page.waitForURL(/schaufenster/), page.click('button[type=submit]')]);
     await page.goto(url('/tree/tree1/schaufenster/baum') + (mitte ? `&mitte=${encodeURIComponent(mitte)}` : ''));
@@ -245,6 +252,39 @@ async function ersetzeBaum(page, antwort) {
 
 const hinweiseVon = (page, key) => page.$$eval(`#baum .baum-kaesten .kasten[data-key="${key}"] .kasten-hinweis`, (h) => h.map((x) => x.textContent));
 
+/** Stellt die Schriftstufe des Ansicht-Menüs ein und wartet, bis der Baum neu gemessen und angeordnet ist. */
+async function schriftStufe(page, schrift) {
+    await page.evaluate((x) => document.documentElement.setAttribute('data-schrift', x), schrift);
+    await page.waitForFunction((x) => {
+        const probe = document.querySelector('#baum .baum-probe').getBoundingClientRect().height;
+        return document.documentElement.dataset.schrift === x && Math.abs(parseFloat(document.querySelector('#baum .baum-ebene').style.getPropertyValue('--kasten-h')) - probe) <= 1;
+    }, schrift);
+}
+
+/**
+ * Überlappungen und abgeschnittener Inhalt unter allen Kästchen und Bedienknöpfen an der Mitte (`.baum-steuer`).
+ * Ein Kästchen gilt als abgeschnitten, wenn sein Inhalt höher ist als es selbst, ein Knopf auch bei zu breitem Inhalt.
+ */
+function layoutBefund(page) {
+    return page.$$eval('#baum .baum-kaesten .kasten, #baum .baum-steuer', (elemente) => {
+        const r = elemente.map((e) => ({
+            name: e.matches('.baum-steuer') ? `steuer:${e.className.split(' ').pop()}` : e.dataset.key,
+            ...e.getBoundingClientRect().toJSON(),
+            abgeschnitten: e.scrollHeight > e.clientHeight + 1 || (e.matches('.baum-steuer') && e.scrollWidth > e.clientWidth + 1),
+        }));
+        const ueberlappt = [];
+        for (let i = 0; i < r.length; i++) {
+            for (let j = i + 1; j < r.length; j++) {
+                const a = r[i];
+                const b = r[j];
+                if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) ueberlappt.push(`${a.name}/${b.name}`);
+            }
+        }
+
+        return { ueberlappt, abgeschnitten: r.filter((k) => k.abgeschnitten).map((k) => k.name) };
+    });
+}
+
 test('Hinweise an den Kästchen; Kästchen überlappen und kürzen nichts, auch bei Schrift 200 %', { skip: SKIP }, () => lauf({}, async (page) => {
     await ersetzeBaum(page, () => hinweisBaum());
     await page.click('#baum button.kasten[data-key="m.V"]');
@@ -258,23 +298,8 @@ test('Hinweise an den Kästchen; Kästchen überlappen und kürzen nichts, auch 
     assert.equal(await page.$eval('#baum .baum-kaesten .kasten[data-key="m.k1"]', (k) => k.tagName), 'BUTTON', 'Klick auf das Kästchen bleibt „zur Mitte machen“');
 
     for (const schrift of ['100', '200']) {
-        await page.evaluate((x) => document.documentElement.setAttribute('data-schrift', x), schrift);
-        await page.waitForFunction((x) => {
-            const probe = document.querySelector('#baum .baum-probe').getBoundingClientRect().height;
-            return document.documentElement.dataset.schrift === x && Math.abs(parseFloat(document.querySelector('#baum .baum-ebene').style.getPropertyValue('--kasten-h')) - probe) <= 1;
-        }, schrift);
-        const befund = await page.$$eval('#baum .baum-kaesten .kasten', (kaesten) => {
-            const r = kaesten.map((k) => ({ key: k.dataset.key, ...k.getBoundingClientRect().toJSON(), abgeschnitten: k.scrollHeight > k.clientHeight + 1 }));
-            const ueberlappt = [];
-            for (let i = 0; i < r.length; i++) {
-                for (let j = i + 1; j < r.length; j++) {
-                    const a = r[i];
-                    const b = r[j];
-                    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) ueberlappt.push(`${a.key}/${b.key}`);
-                }
-            }
-            return { ueberlappt, abgeschnitten: r.filter((k) => k.abgeschnitten).map((k) => k.key) };
-        });
+        await schriftStufe(page, schrift);
+        const befund = await layoutBefund(page);
         assert.deepEqual(befund.ueberlappt, [], `keine überlappenden Kästchen bei ${schrift} %`);
         assert.deepEqual(befund.abgeschnitten, [], `kein abgeschnittener Inhalt bei ${schrift} %`);
     }
@@ -425,4 +450,286 @@ test('Lebensweg im Baum: Person außerhalb des Baums bleibt im Lebensweg, „★
     await page.waitForFunction(mitteIst, baum.PARTNERIN);
     assert.equal(adressMitte(page), baum.PARTNERIN);
     assert.equal(await verlaufsLaenge(page), eintraege + 1, 'pushState');
+}));
+
+// ── Zoom, unbekannte Mitte, Fehlerfälle beim Mitte-Wechsel ───────────────────
+
+const skala = (page) => page.$eval('#baum .baum-ebene', (e) => parseFloat(/scale\(([\d.]+)\)/.exec(e.style.transform)?.[1]));
+const ebenenLage = (page) => page.$eval('#baum .baum-ebene', (e) => e.style.transform);
+
+/** Abruf des Baums dieser Person (nicht ihrer Verwandten mit ähnlicher Kennung). */
+const abrufFuer = (xref) => (u) => new RegExp(`/api/baum/${xref}(?:[&?]|$)`).test(decodeURIComponent(u.href));
+
+/** Kennung eines Vorfahren der Mitte, der kein Kästchen der Mitte selbst ist. */
+const ersterVorfahr = (page) => page.$eval('#baum .baum-kaesten button.kasten[data-key="m.V"], #baum .baum-kaesten button.kasten[data-key="m.M"]', (k) => k.dataset.xref);
+
+test('Zoom-Knöpfe: ＋ vergrößert, － verkleinert, ⊙ Mitte stellt die Ausgangsansicht wieder her', { skip: SKIP }, () => lauf({}, async (page) => {
+    assert.equal(await skala(page), 1);
+    await page.click('#baum .baum-zoom button[aria-label="Vergrößern"]');
+    const gross = await skala(page);
+    assert.ok(gross > 1, `vergrößert (${gross})`);
+    await page.click('#baum .baum-zoom button[aria-label="Vergrößern"]');
+    assert.ok(await skala(page) > gross, 'noch größer');
+    await page.click('#baum .baum-zoom button[aria-label="Verkleinern"]');
+    await page.click('#baum .baum-zoom button[aria-label="Verkleinern"]');
+    await page.click('#baum .baum-zoom button[aria-label="Verkleinern"]');
+    assert.ok(await skala(page) < 1, 'kleiner als die Ausgangsgröße');
+    assert.equal(await mitteXref(page), ICH, 'Zoomen wechselt die Mitte nicht');
+
+    // Verschieben und vergrößern, dann „⊙ Mitte“: wieder Maßstab 1 und die Mitte in der Mitte der Fläche.
+    const kasten = await page.$('#baum button.kasten[data-key="m.V"], #baum button.kasten[data-key="m.M"]');
+    const r = await kasten.boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width / 2 + 90, r.y + r.height / 2 + 60, { steps: 5 });
+    await page.mouse.up();
+    await page.click('#baum .baum-zoom button[aria-label="Vergrößern"]');
+    assert.equal(await page.getByRole('button', { name: '⊙ Mitte' }).textContent(), '⊙ Mitte');
+    await page.getByRole('button', { name: '⊙ Mitte' }).click();
+    assert.equal(await skala(page), 1);
+    const versatz = await page.evaluate(() => {
+        const k = document.querySelector('#baum .kasten.mitte').getBoundingClientRect();
+        const f = document.querySelector('#baum .baum-flaeche').getBoundingClientRect();
+        return [k.left + k.width / 2 - (f.left + f.width / 2), k.top + k.height / 2 - (f.top + f.height / 2)];
+    });
+    assert.ok(Math.abs(versatz[0]) <= 2 && Math.abs(versatz[1]) <= 2, `Mitte wieder zentriert (${versatz})`);
+}));
+
+for (const [name, mitte] of [['unbekannte Kennung', 'I999999999'], ['ungültige Kennung', 'keine kennung!']]) {
+    test(`?mitte= mit ${name}: eigener Baum, feste Meldung, Adresse mit der eigenen Person`, { skip: SKIP }, () => lauf({ mitte }, async (page) => {
+        assert.equal(await mitteXref(page), ICH);
+        assert.equal(await page.textContent('#baum .baum-meldung'), MELDUNG);
+        assert.equal(await page.getAttribute('#baum .baum-meldung', 'role'), 'status');
+        assert.equal(adressMitte(page), ICH, 'Adresse zeigt die eigene Person');
+        assert.equal(await page.isHidden('#baum .heimweg'), true);
+    }));
+}
+
+test('Netzfehler beim Mitte-Wechsel: Mitte, Adresse und Verlauf bleiben, „erneut versuchen“ holt den Baum', { skip: SKIP }, () => lauf({}, async (page) => {
+    const ziel = await ersterVorfahr(page);
+    let ausfall = true;
+    await page.route(abrufFuer(ziel), (route) => (ausfall ? route.abort() : route.continue()));
+    const adresse = page.url();
+    const eintraege = await verlaufsLaenge(page);
+
+    await page.click(`#baum button.kasten[data-xref="${ziel}"]`);
+    await page.waitForSelector('#baum .baum-meldung .baum-erneut');
+    assert.equal(await page.textContent('#baum .baum-meldung'), NETZFEHLER);
+    assert.equal(await mitteXref(page), ICH, 'Mitte bleibt');
+    assert.equal(page.url(), adresse, 'Adresse unverändert');
+    assert.equal(await verlaufsLaenge(page), eintraege, 'kein neuer Verlaufseintrag');
+    assert.equal(await page.getAttribute('#baum .baum-flaeche', 'aria-busy'), null, 'nicht mehr „beschäftigt“');
+
+    ausfall = false;
+    await page.click('#baum .baum-erneut');
+    await page.waitForFunction(mitteIst, ziel);
+    assert.equal(adressMitte(page), ziel, 'Wiederholung wechselt die Mitte und die Adresse');
+    assert.equal(await verlaufsLaenge(page), eintraege + 1, 'erst jetzt ein Verlaufseintrag');
+    assert.equal(await page.textContent('#baum .baum-meldung'), '', 'Meldung weg');
+}));
+
+test('Verborgene Antwort beim Mitte-Wechsel: eigener Baum mit Meldung, Adresse ersetzt (kein neuer Verlaufseintrag)', { skip: SKIP }, () => lauf({}, async (page) => {
+    // Erst ein echter Wechsel (pushState), damit „ersetzt“ von „neu angelegt“ unterscheidbar ist.
+    const erster = await ersterVorfahr(page);
+    await klickeZurMitte(page, erster);
+    assert.equal(adressMitte(page), erster);
+    const eintraege = await verlaufsLaenge(page);
+    const ziel = await page.$eval('#baum .baum-ebene > .baum-kaesten button.kasten:not(.mitte)', (k) => k.dataset.xref);
+    assert.notEqual(ziel, ICH, 'Ziel ist nicht die eigene Person');
+    await page.route(abrufFuer(ziel), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ baum: null, hidden: true }) }));
+
+    await page.click(`#baum .baum-ebene > .baum-kaesten button.kasten[data-xref="${ziel}"]`);
+    await page.waitForFunction(mitteIst, ICH);
+    assert.equal(await page.textContent('#baum .baum-meldung'), MELDUNG);
+    assert.equal(adressMitte(page), ICH, 'Adresse zeigt die eigene Person');
+    assert.equal(await verlaufsLaenge(page), eintraege, 'replaceState: Länge des Verlaufs unverändert');
+    assert.equal(await page.isHidden('#baum .heimweg'), true, 'zu Hause');
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), 'm', 'Fokus auf der Mitte');
+    assert.equal(await page.getAttribute('#baum .baum-flaeche', 'aria-busy'), null);
+}));
+
+test('Antwort 401 beim Mitte-Wechsel: Hinweis „Deine Anmeldung ist abgelaufen“ mit „Neu anmelden“, Mitte und Adresse bleiben', { skip: SKIP }, () => lauf({}, async (page) => {
+    const ziel = await ersterVorfahr(page);
+    await page.route(abrufFuer(ziel), (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+    const adresse = page.url();
+    const eintraege = await verlaufsLaenge(page);
+    const anmelden = await page.$eval('#baum', (b) => b.dataset.login);
+    assert.ok(anmelden, 'Anmeldeadresse im Gerüst');
+
+    await page.click(`#baum button.kasten[data-xref="${ziel}"]`);
+    await page.waitForSelector('#baum .baum-meldung a');
+    assert.equal(await page.textContent('#baum .baum-meldung'), 'Deine Anmeldung ist abgelaufen. Neu anmelden');
+    assert.equal(await page.textContent('#baum .baum-meldung a'), 'Neu anmelden');
+    assert.equal(await page.getAttribute('#baum .baum-meldung a', 'href'), anmelden, 'Link zur Anmeldung');
+    assert.equal(await page.locator('#baum .baum-erneut').count(), 0, 'kein „erneut versuchen“: Wiederholen hilft nicht');
+    assert.equal(await mitteXref(page), ICH, 'Mitte bleibt');
+    assert.equal(page.url(), adresse, 'Adresse unverändert');
+    assert.equal(await verlaufsLaenge(page), eintraege, 'kein neuer Verlaufseintrag');
+    assert.equal(await page.getAttribute('#baum .baum-flaeche', 'aria-busy'), null);
+}));
+
+test('Zwei Klicks, die erste Antwort kommt spät: die jüngere Mitte gewinnt, die späte Antwort wird verworfen', { skip: SKIP }, () => lauf({}, async (page) => {
+    const [erster, zweiter] = await page.$$eval('#baum .baum-kaesten button.kasten[data-key="m.V"], #baum .baum-kaesten button.kasten[data-key="m.M"]', (k) => k.map((x) => x.dataset.xref));
+    assert.ok(erster && zweiter && erster !== zweiter, 'zwei Vorfahren zur Auswahl');
+    const eintraege = await verlaufsLaenge(page);
+    let spaet = 0;
+    await page.route(abrufFuer(erster), async (route) => {
+        await new Promise((fertig) => setTimeout(fertig, 1500));
+        spaet++;
+        await route.continue().catch(() => {});
+    });
+
+    await page.click(`#baum button.kasten[data-xref="${erster}"]`);
+    await page.click(`#baum button.kasten[data-xref="${zweiter}"]`);
+    await page.waitForFunction(mitteIst, zweiter);
+    assert.equal(adressMitte(page), zweiter);
+    // Die späte Antwort trifft jetzt ein und darf weder Mitte noch Adresse noch Verlauf anfassen.
+    await new Promise((fertig) => setTimeout(fertig, 2200));
+    assert.equal(spaet, 1, 'die verzögerte Antwort ist eingetroffen');
+    assert.equal(await mitteXref(page), zweiter, 'Mitte bleibt die jüngere');
+    assert.equal(adressMitte(page), zweiter);
+    assert.equal(await verlaufsLaenge(page), eintraege + 1, 'genau ein neuer Verlaufseintrag');
+    assert.equal(await page.getAttribute('#baum .baum-flaeche', 'aria-busy'), null);
+}));
+
+// ── Bedienknöpfe an der Mitte: Überlappung, Kontrast, Bewegung ───────────────
+
+/** Erfundener Baum mit langen Bezeichnungen der Umschalter (Mitte I1 hat zwei Ehen und zwei Elternfamilien). */
+function langeSteuerBaum() {
+    const baum = beispiel();
+    baum.baum.elternfamilien = [
+        { family: 'F2', label: 'Leibliche Eltern' },
+        { family: 'F9', label: 'Adoptiveltern und Pflegeeltern der Großmutter mütterlicherseits' },
+    ];
+    baum.baum.ehen = [
+        { family: 'F1', label: 'Ehe 1 von 12 ⇄' },
+        { family: 'F7', label: 'Ehe 10 von 12 ⇄ Zweitehe nach der Scheidung' },
+    ];
+
+    return baum;
+}
+
+test('Bedienknöpfe an der Mitte: auch mit langen Bezeichnungen keine Überlappung und nichts abgeschnitten, bei 100 % und 200 %', { skip: SKIP }, () => lauf({}, async (page) => {
+    await ersetzeBaum(page, () => langeSteuerBaum());
+    await page.click('#baum button.kasten[data-key="m.V"]');
+    await page.waitForFunction(mitteIst, 'I1');
+    assert.equal(await page.textContent('#baum .baum-steuer-eltern'), '⇄ Adoptiveltern und Pflegeeltern der Großmutter mütterlicherseits');
+    assert.equal(await page.$$eval('#baum .baum-steuer', (b) => b.length), 3, 'Umschalter für Eltern und Ehe und Lebensweg');
+
+    for (const schrift of ['100', '200']) {
+        await schriftStufe(page, schrift);
+        const befund = await layoutBefund(page);
+        assert.deepEqual(befund.ueberlappt, [], `keine Überlappung bei ${schrift} %`);
+        assert.deepEqual(befund.abgeschnitten, [], `nichts abgeschnitten bei ${schrift} %`);
+    }
+}));
+
+test('Hochkontrast: gelbe Ränder auf Schwarz, weiße Zweige, auch mit Schrift 200 % keine Überlappung', { skip: SKIP }, () => lauf({}, async (page) => {
+    await page.evaluate(() => document.documentElement.setAttribute('data-kontrast', 'an'));
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-kontrast-aktiv'));
+    const stil = await page.$eval('#baum .baum-kaesten button.kasten:not(.mitte)', (k) => {
+        const c = getComputedStyle(k);
+        return { rand: c.borderTopColor, flaeche: c.backgroundColor };
+    });
+    assert.deepEqual(stil, { rand: 'rgb(255, 255, 0)', flaeche: 'rgb(0, 0, 0)' });
+    assert.equal(await page.$eval('#baum .baum-linien path', (p) => getComputedStyle(p).stroke), 'rgb(255, 255, 255)', 'Zweige weiß');
+    assert.equal(await page.$eval('#baum .baum-steuer-lebensweg', (b) => getComputedStyle(b).backgroundColor), 'rgb(0, 0, 0)');
+
+    for (const schrift of ['100', '200']) {
+        await schriftStufe(page, schrift);
+        const befund = await layoutBefund(page);
+        assert.deepEqual(befund.ueberlappt, [], `keine Überlappung im Hochkontrast bei ${schrift} %`);
+        assert.deepEqual(befund.abgeschnitten, [], `nichts abgeschnitten im Hochkontrast bei ${schrift} %`);
+    }
+}));
+
+test('prefers-reduced-motion: Mitte wechselt ohne Geist-Ebene und ohne Übergänge, Zoom ohne Gleiten', { skip: SKIP }, () => lauf({ bewegung: false }, async (page) => {
+    await page.evaluate(() => {
+        window.__geister = 0;
+        new MutationObserver((liste) => {
+            for (const m of liste) for (const n of m.addedNodes) if (n.classList?.contains('baum-geist')) window.__geister++;
+        }).observe(document.querySelector('#baum'), { childList: true, subtree: true });
+    });
+    assert.equal(await page.$eval('#baum button.kasten', (k) => getComputedStyle(k).transitionDuration), '0s', 'keine Hover-Überblendung');
+    await page.click('#baum .baum-zoom button[aria-label="Vergrößern"]');
+    assert.equal(await page.$eval('#baum .baum-ebene', (e) => e.classList.contains('weich')), false, 'Zoom springt statt zu gleiten');
+
+    const ziel = await ersterVorfahr(page);
+    await klickeZurMitte(page, ziel);
+    assert.equal(await page.evaluate(() => window.__geister), 0, 'nie eine Geist-Ebene');
+    assert.equal(await page.$$eval('#baum .baum-geist', (g) => g.length), 0);
+}));
+
+test('Gegenprobe zu prefers-reduced-motion: mit Bewegung entsteht beim Wechsel eine Geist-Ebene und die Kästchen überblenden', { skip: SKIP }, () => lauf({ bewegung: true }, async (page) => {
+    await page.evaluate(() => {
+        window.__geister = 0;
+        new MutationObserver((liste) => {
+            for (const m of liste) for (const n of m.addedNodes) if (n.classList?.contains('baum-geist')) window.__geister++;
+        }).observe(document.querySelector('#baum'), { childList: true, subtree: true });
+    });
+    assert.notEqual(await page.$eval('#baum button.kasten', (k) => getComputedStyle(k).transitionDuration), '0s');
+    await klickeZurMitte(page, await ersterVorfahr(page));
+    assert.ok(await page.evaluate(() => window.__geister) >= 1, 'Geist-Ebene beim Gleiten');
+}));
+
+// ── Tastatur ─────────────────────────────────────────────────────────────────
+
+test('Tastatur: Tab-Reihenfolge Kopf → Mitte → Bedienknöpfe → Partner → Vorfahren → Nachkommen → Zoom; Enter macht zur Mitte', { skip: SKIP }, () => lauf({}, async (page) => {
+    // Erwartet: tabFolge() aus dem Baum der Seite, nur sichtbare Kästchen, die Bedienknöpfe direkt hinter der Mitte.
+    const daten = JSON.parse(await page.$eval('#baum', (b) => b.dataset.baum));
+    const knoten = daten.baum.knoten;
+    const sichtbar = new Set(knoten.filter((k) => k.card?.visible === true && k.card.xref).map((k) => k.key));
+    const steuer = await page.$$eval('#baum .baum-steuer', (b) => b.map((x) => `steuer:${x.className.split(' ').pop()}`));
+    const erwartet = tabFolge(knoten).filter((k) => sichtbar.has(k)).flatMap((k) => (k === 'm' ? ['m', ...steuer] : [k]));
+    assert.ok(erwartet.length >= 5, `genug Kästchen (${erwartet.length})`);
+
+    const bezeichnung = () => page.evaluate(() => {
+        const a = document.activeElement;
+        if (a?.closest('.kasten')) return a.closest('.kasten').dataset.key;
+        if (a?.closest('.baum-steuerung')) return `steuer:${a.className.split(' ').pop()}`;
+        if (a?.closest('.kopf')) return 'kopf';
+        if (a?.closest('.baum-zoom')) return 'zoom';
+        return a?.tagName ?? 'nichts';
+    });
+
+    await page.focus('#baum .kopf a.baum-strasse');
+    const folge = ['kopf'];
+    for (let i = 0; i < erwartet.length + 12 && folge.at(-1) !== 'zoom'; i++) {
+        await page.keyboard.press(TAB);
+        folge.push(await bezeichnung());
+    }
+    const ersteMitte = folge.indexOf('m');
+    assert.ok(ersteMitte > 0, 'der Kopf kommt vor der Mitte');
+    assert.ok(folge.slice(0, ersteMitte).every((x) => x === 'kopf'), `vor der Mitte nur der Kopf (${folge.slice(0, ersteMitte)})`);
+    assert.deepEqual(folge.slice(ersteMitte, ersteMitte + erwartet.length), erwartet, 'Reihenfolge der Kästchen und Bedienknöpfe');
+    assert.deepEqual([...new Set(folge.slice(ersteMitte + erwartet.length))], ['zoom'], 'danach die Zoom-Knöpfe');
+
+    // Enter auf einem Vorfahren macht ihn zur Mitte; der Fokus liegt danach auf der neuen Mitte.
+    const vorfahr = await ersterVorfahr(page);
+    await page.focus(`#baum .baum-ebene > .baum-kaesten button.kasten[data-xref="${vorfahr}"]`);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(mitteIst, vorfahr);
+    assert.equal(adressMitte(page), vorfahr);
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.key), 'm', 'Fokus auf der neuen Mitte');
+}));
+
+// ── Konto ohne Personenverknüpfung ───────────────────────────────────────────
+
+test('Konto ohne Personenverknüpfung: Baum der Ersatz-Startperson ohne Verwandtschaftszeilen und ohne direkte Linie', { skip: SKIP }, () => lauf({ konto: 'test-ohne-person' }, async (page) => {
+    const start = await mitteXref(page);
+    assert.ok(start, 'es gibt eine Mitte');
+    assert.equal(adressMitte(page), start);
+    assert.equal(await page.textContent('#baum .baum-meldung'), '', 'keine Meldung');
+    assert.equal(await page.isHidden('#baum .heimweg'), true);
+    assert.equal(await page.$$eval('#baum .baum-kaesten .kasten-bezug', (z) => z.length), 0, 'keine Verwandtschaftszeile');
+    assert.equal(await page.$$eval('#baum .kasten.direkt', (z) => z.length), 0, 'keine direkte Linie');
+    assert.equal(await page.$$eval('#baum .baum-kaesten .kasten.mitte .kasten-bezug', (z) => z.length), 0);
+
+    // Wechsel zu einer anderen Person: auch dort keine Verwandtschaft, „Nach Hause“ führt zurück.
+    const andere = await page.$eval('#baum .baum-kaesten button.kasten:not(.mitte)', (k) => k.dataset.xref);
+    await klickeZurMitte(page, andere);
+    assert.equal(await page.$$eval('#baum .baum-kaesten .kasten-bezug', (z) => z.length), 0, 'nach dem Wechsel keine Verwandtschaftszeile');
+    assert.equal(await page.isVisible('#baum .heimweg'), true);
+    await page.click('#baum .heimweg');
+    await page.waitForFunction(mitteIst, start);
 }));

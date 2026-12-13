@@ -122,6 +122,12 @@ const PAARE = [
     { name: 'Zweig im Baum (Grund)', vorne: 'var(--baum-zweig)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
     { name: 'Zweig im Baum (Scheibe)', vorne: 'var(--baum-zweig)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
     { name: 'Rand Zoom-Knopf im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    // Bedienknöpfe an der Mitte (.baum-steuer) tragen denselben Rand auf --baum-knopf; beim Überfahren wechselt er auf Gold.
+    { name: 'Rand Knopf an der Mitte im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Zoom-/Steuerknopf im Baum beim Überfahren', vorne: 'var(--gold-hell)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    { name: 'Fokusring im Baum (Scheibe)', vorne: 'var(--gold-hell)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Link „In der Straße zeigen“ (Kopf oben)', vorne: 'var(--gedaempft)', hinten: ['var(--nacht)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Link „In der Straße zeigen“ (Kopf unten)', vorne: 'var(--gedaempft)', hinten: ['rgba(var(--nacht-rgb), .6)', 'var(--grund)'], min: 3, minKontrast: 3 },
     { name: 'Rand Gasse', vorne: 'var(--rand-knopf)', hinten: ['rgba(var(--scheibe-rgb), .7)', 'var(--grund)'], min: 3, minKontrast: 3 },
     // Dekorative Rahmen und Trennlinien: nur im Kontrastmodus ≥ 3:1.
     { name: 'Trennlinie Kopf', vorne: 'var(--rand-22)', hinten: ['var(--nacht)'], minKontrast: 3 },

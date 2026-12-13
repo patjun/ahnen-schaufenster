@@ -48,7 +48,7 @@ before(async () => { browser = await BROWSER.launch(); });
 after(async () => { await browser?.close(); });
 
 /** Meldet sich an und öffnet die Straße, mit `start` (optional) als ?start=. */
-async function seite({ breite = 1440, hoehe = 900, start = null } = {}) {
+async function seite({ breite = 1440, hoehe = 900, start = null, konto = KONTO, mitFamilie = true } = {}) {
     const context = await browser.newContext({
         viewport: { width: breite, height: hoehe },
         ignoreHTTPSErrors: true,
@@ -59,16 +59,21 @@ async function seite({ breite = 1440, hoehe = 900, start = null } = {}) {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const fehler = [];
-    page.on('pageerror', (e) => fehler.push(e.message));
+    // „ResizeObserver loop completed …“ meldet WebKit bei zeitlich knappen Größenänderungen (descendants.js, map.js); das ist
+    // nach Spezifikation harmlos und kein Fehler der Seite.
+    page.on('pageerror', (e) => { if (!/^ResizeObserver loop/.test(e.message)) fehler.push(e.message); });
     for (let i = 0; i < 3; i++) await page.goto(url('/schaufenster'));
-    await page.fill('#username', KONTO);
+    await page.fill('#username', konto);
     await page.fill('#password', PASSWORT);
     await Promise.all([page.waitForURL(/schaufenster/), page.click('button[type=submit]')]);
     if (start) {
         await page.goto(`${url('/tree/tree1/schaufenster')}&start=${encodeURIComponent(start)}`);
     }
     await page.waitForSelector('.station-start .fenster-start');
-    await page.waitForSelector('section.familie[data-index="0"]', { state: 'attached' });
+    if (mitFamilie) {
+        // (Die Ersatz-Startperson eines Kontos ohne Personenverknüpfung kann ohne Nachkommen sein: dann gibt es keine Familienseite.)
+        await page.waitForSelector('section.familie[data-index="0"]', { state: 'attached' });
+    }
     await page.waitForSelector('.station[data-index="0"]:not(.station-laden)');
 
     return { page, context, fehler };
@@ -111,7 +116,7 @@ test('?start= unbekannt: eigene Familie mit Meldung, kein „Nach Hause“', { s
     assert.equal(new URL(page.url()).searchParams.has('start'), false, 'start auch hier aus der Adresse genommen');
 }));
 
-test('Im Baum zeigen: Link neben dem Kartenknopf, an sichtbaren Fenstern links und rechts, nicht an „nicht sichtbar“', { skip: SKIP }, () => lauf({}, async (page, context) => {
+test('Im Baum zeigen: Link neben dem Kartenknopf, an sichtbaren Fenstern links und rechts', { skip: SKIP }, () => lauf({}, async (page, context) => {
     const felder = page.locator('.station-start .karte-feld');
     assert.ok(await felder.count() >= 1, 'Startfenster trägt den Verweis');
     const knopf = felder.first().locator('> button.karte');
@@ -128,8 +133,7 @@ test('Im Baum zeigen: Link neben dem Kartenknopf, an sichtbaren Fenstern links u
     // Rechte Seite (Elternfenster) und linke Seite (Familie) haben ihn auch.
     assert.ok(await page.locator('.station[data-index="0"] .karte-feld > a.im-baum').count() >= 1, 'Elternfenster');
     assert.ok(await page.locator('section.familie .karte-feld > a.im-baum').count() >= 1, 'Familie links');
-    // Verborgene Karten und kleine Geschwisterkarten: kein Verweis.
-    assert.equal(await page.locator('.karte-leer').locator('xpath=..').locator('a.im-baum').count(), 0, 'nicht sichtbar: kein Verweis');
+    // Kleine Geschwisterkarten: kein Verweis. (Verborgene Karten: eigener Test mit test-pfad, hier gäbe es keine.)
     assert.equal(await page.locator('.karte-klein').locator('xpath=ancestor::*[contains(@class,"karte-feld")]').count(), 0, 'Geschwisterkarten ohne Verweis');
 
     // Mittelklick öffnet den Baum in einem neuen Tab; die Straße bleibt. (Playwright-WebKit kennt den Mittelklick nicht.)
@@ -161,4 +165,39 @@ test('Lebensweg der Straße: „Im Baum zeigen“ schließt ihn und öffnet den 
     await page.waitForSelector('#baum .kasten.mitte');
     assert.equal(await page.$eval('#baum .kasten.mitte', (k) => k.dataset.xref), xref);
     assert.equal(await page.locator('.leben').count(), 0, 'Lebensweg zu');
+}));
+
+test('Verborgene Karten (test-pfad): „nicht sichtbar“ ohne Verweis „Im Baum zeigen“, sichtbare daneben mit', { skip: SKIP }, () => lauf({ konto: 'test-pfad' }, async (page) => {
+    // Die zweite Ehe des Vaters (Stiefmutter) ist für test-pfad verborgen: im Elternfenster zur nächsten Ehe blättern.
+    await page.click('.station[data-index="0"] button[aria-label="Nächste Ehe"]');
+    // Nicht vacuous: es gibt mindestens eine verborgene Karte, und ihre Nachbarin ist sichtbar und trägt den Verweis.
+    const leer = page.locator('.station[data-index="0"] .karte-leer');
+    await leer.first().waitFor();
+    assert.ok(await leer.count() >= 1, 'mindestens eine verborgene Karte');
+    assert.match(await leer.first().textContent(), /nicht sichtbar/);
+    assert.equal(await page.locator('.karte-leer a.im-baum').count(), 0, 'kein Link in einer verborgenen Karte');
+    assert.equal(await page.locator('.karte-leer ~ a.im-baum, .karte-leer + a.im-baum').count(), 0, 'kein Link als Geschwister einer verborgenen Karte');
+    assert.equal(await page.locator('.karte-feld > .karte-leer').count(), 0, 'verborgene Karte steht nie in einem Feld mit Verweis');
+    assert.equal(await page.locator('.fenster-verborgen a.im-baum').count(), 0, 'kein Link an einem verborgenen Fenster');
+    assert.equal(await page.locator('.karte-leer button').count(), 0, 'verborgene Karte ist kein Knopf');
+    assert.ok(await page.locator('.station[data-index="0"] .karte-feld > a.im-baum').count() >= 1, 'die sichtbare Person im selben Fenster hat ihn');
+}));
+
+test('Konto ohne Personenverknüpfung, ?start= mit sichtbarer Person: Straße beginnt dort, ohne Verwandtschaftszeile, ohne Absturz', { skip: SKIP }, () => lauf({ konto: 'test-ohne-person', start: PARTNERIN }, async (page) => {
+    assert.equal(await startXref(page), PARTNERIN);
+    assert.equal(await page.locator('.strasse-meldung').count(), 0, 'sichtbar: keine Meldung');
+    assert.equal(await page.locator('.beziehung').count(), 0, 'keine Verwandtschaftszeile');
+    assert.equal(await page.locator('.direkt-zeichen').count(), 0, 'keine direkte Linie');
+    assert.equal(await page.isVisible('button.heimweg'), true, '„Nach Hause“ führt zur Ersatz-Startperson');
+    assert.ok(await page.locator('.station-start .karte-feld > a.im-baum').count() >= 1, '„Im Baum zeigen“ geht auch ohne Betrachter');
+    await page.click('button.heimweg');
+    await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref !== x, PARTNERIN);
+    assert.equal(await page.locator('.beziehung').count(), 0, 'auch zu Hause keine Verwandtschaftszeile');
+}));
+
+test('Konto ohne Personenverknüpfung, ?start= unbekannt: Ersatz-Startperson mit Meldung, ohne Verwandtschaftszeile', { skip: SKIP }, () => lauf({ konto: 'test-ohne-person', start: 'I999999999', mitFamilie: false }, async (page) => {
+    assert.equal(await page.textContent('.strasse-meldung'), MELDUNG);
+    assert.equal(await page.locator('.beziehung').count(), 0, 'keine Verwandtschaftszeile');
+    assert.equal(await page.isHidden('button.heimweg'), true, 'schon bei der Ersatz-Startperson');
+    assert.equal(new URL(page.url()).searchParams.has('start'), false);
 }));
