@@ -1,0 +1,277 @@
+// Baum-Ansicht (Sanduhr) ohne DOM: Lage der Kästen, Linien, Ahnenschwund, Gleit-Paarung, Tab-Reihenfolge.
+// Reines ES-Modul; der Browser lädt diese Datei direkt. Eingabe ist das Baum-JSON (docs/baum-json.md).
+
+/**
+ * @typedef {{key: string, card: {visible?: boolean, xref?: string}}} Knoten
+ * @typedef {{breite: number, hoehe: number, abstandX: number, abstandY: number, abstandPaar: number}} Masse
+ * @typedef {{key: string, x: number, y: number}} Kasten
+ * @typedef {{von: string, nach: string, punkte: Array<[number, number]>}} Linie
+ * @typedef {{links: number, oben: number, rechts: number, unten: number}} Rahmen
+ */
+
+/** Anzahl der Pfadsegmente eines Schlüssels ("m.V.M" -> 3). */
+const segmente = (key) => key.split('.').length;
+
+/** Kinder eines Schlüssels (`<key>.k<i>`), nach Index aufsteigend. */
+function kinderVon(key, vorhanden) {
+    const muster = new RegExp(`^${key.replace(/\./g, '\\.')}\\.k(\\d+)$`);
+
+    return [...vorhanden]
+        .map((k) => [k, muster.exec(k)])
+        .filter(([, treffer]) => treffer)
+        .sort((a, b) => Number(a[1][1]) - Number(b[1][1]))
+        .map(([k]) => k);
+}
+
+/**
+ * Vereinfachter Reingold-Tilford: legt einen Teilbaum relativ zur Mitte seiner Wurzel-Einheit an.
+ * Eine Einheit ist ein Kasten oder ein Paar (Person + Partner); `kinder` sind die Einheiten der nächsten Reihe.
+ * Geschwister werden von links nach rechts so weit geschoben, dass sie in jeder gemeinsamen Reihe Abstand halten
+ * (direkte Geschwister `abstandGeschwister`, tiefere Reihen `abstandX`); die Wurzel steht mittig über dem ersten und
+ * letzten Kind.
+ *
+ * @param {{key: string, breite: number, kinder: Array<object>}} einheit
+ * @param {{geschwister: number, x: number}} abstaende
+ * @returns {{kontur: Array<{l: number, r: number}>, lage: Map<string, number>}} Kontur je Reihe (Kanten) und Mitte je Einheit
+ */
+function teilbaum(einheit, abstaende) {
+    const lage = new Map([[einheit.key, 0]]);
+    const kontur = [{ l: -einheit.breite / 2, r: einheit.breite / 2 }];
+    const teile = einheit.kinder.map((kind) => teilbaum(kind, abstaende));
+    if (teile.length === 0) {
+        return { kontur, lage };
+    }
+
+    const versatz = [];
+    let gesamt = [];
+    for (const teil of teile) {
+        let dx = 0;
+        if (versatz.length > 0) {
+            dx = -Infinity;
+            const tiefe = Math.min(gesamt.length, teil.kontur.length);
+            for (let d = 0; d < tiefe; d++) {
+                dx = Math.max(dx, gesamt[d].r - teil.kontur[d].l + (d === 0 ? abstaende.geschwister : abstaende.x));
+            }
+        }
+        versatz.push(dx);
+        teil.kontur.forEach((s, d) => {
+            gesamt[d] = gesamt[d]
+                ? { l: Math.min(gesamt[d].l, s.l + dx), r: Math.max(gesamt[d].r, s.r + dx) }
+                : { l: s.l + dx, r: s.r + dx };
+        });
+    }
+
+    const mitte = (versatz[0] + versatz[versatz.length - 1]) / 2;
+    teile.forEach((teil, i) => {
+        for (const [key, x] of teil.lage) {
+            lage.set(key, x + versatz[i] - mitte);
+        }
+    });
+    gesamt.forEach((s) => kontur.push({ l: s.l - mitte, r: s.r - mitte }));
+
+    return { kontur, lage };
+}
+
+/** Entfernt doppelte Punkte und Zwischenpunkte auf gerader Strecke zwischen ihren Nachbarn. */
+function vereinfache(punkte) {
+    const ohneDoppelte = punkte.filter((p, i) => i === 0 || p[0] !== punkte[i - 1][0] || p[1] !== punkte[i - 1][1]);
+    const zwischen = (a, b, c) => Math.min(a, c) <= b && b <= Math.max(a, c);
+
+    return ohneDoppelte.filter((b, i, alle) => {
+        const a = alle[i - 1];
+        const c = alle[i + 1];
+        if (!a || !c) {
+            return true;
+        }
+
+        return !((a[0] === b[0] && b[0] === c[0] && zwischen(a[1], b[1], c[1]))
+            || (a[1] === b[1] && b[1] === c[1] && zwischen(a[0], b[0], c[0])));
+    });
+}
+
+/**
+ * Rechtwinkliger Zweig vom Kind zu seinen Eltern (oben bei Vorfahren, unten bei Nachkommen): von der Kante des Kindes
+ * zur halben Höhe zwischen den Reihen, waagerecht unter/über die Eltern, dann bei einem Paar in die Lücke zwischen
+ * beiden auf halber Kastenhöhe mit einem Querstrich von Kasten zu Kasten (der Querstrich wird ab der Mitte doppelt
+ * gezogen), bei einem einzelnen Elternteil bis an dessen Kante.
+ */
+function zweig(kind, eltern, masse) {
+    const richtung = Math.sign(eltern[0].y - kind.y);
+    const halbeHoehe = masse.hoehe / 2;
+    const ebene = (kind.y + eltern[0].y) / 2;
+    const ziel = eltern.length === 2 ? (eltern[0].x + eltern[1].x) / 2 : eltern[0].x;
+    const punkte = [[kind.x, kind.y + richtung * halbeHoehe], [kind.x, ebene], [ziel, ebene]];
+    if (eltern.length === 2) {
+        punkte.push([ziel, eltern[0].y], [eltern[0].x + masse.breite / 2, eltern[0].y], [eltern[1].x - masse.breite / 2, eltern[1].y]);
+    } else {
+        punkte.push([ziel, eltern[0].y - richtung * halbeHoehe]);
+    }
+
+    return vereinfache(punkte);
+}
+
+/**
+ * Lage aller Kästen der Sanduhr. Die Mitte steht bei (0, 0); x, y sind Kastenmittelpunkte. Vorfahren-Generation g
+ * liegt bei y = -g·(hoehe+abstandY), Kinder bei +1·, Enkel bei +2·. Der Partner steht rechts im Abstand abstandPaar.
+ * Vorfahren stehen mittig über ihrem Kind (Wurzel: Mitte), Nachkommen mittig unter dem Paar Mitte∞Partner bzw.
+ * Kind∞Partner. Nachbarn derselben Reihe halten abstandX, auch über Teilbäume hinweg. Fehlende Knoten belegen keinen
+ * Platz, verborgene denselben wie sichtbare.
+ *
+ * Linien: je Kind mit Eltern im Baum genau eine; `von` ist immer das Kind, `nach` der linke Elternteil des Paars
+ * (Vater bzw. die Person vor ihrem Partner) oder der einzige vorhandene. Partner haben keine eigene Linie.
+ *
+ * @param {{knoten: Array<Knoten>}} baum Inhalt von `baum` im Baum-JSON
+ * @param {Masse} masse Pixel
+ * @returns {{kaesten: Array<Kasten>, linien: Array<Linie>, rahmen: Rahmen}} Kästen in Tab-Reihenfolge
+ */
+export function layout(baum, masse) {
+    const vorhanden = new Set(baum.knoten.map((k) => k.key));
+    const reihe = masse.hoehe + masse.abstandY;
+    const paarAbstand = masse.breite + masse.abstandPaar;
+    /** @type {Map<string, {x: number, y: number}>} */
+    const lage = new Map();
+    const linien = [];
+    if (!vorhanden.has('m')) {
+        return { kaesten: [], linien, rahmen: { links: 0, oben: 0, rechts: 0, unten: 0 } };
+    }
+
+    // Vorfahren: Einheit = ein Kasten, Kinder im Teilbaum = Vater und Mutter.
+    const vorfahr = (key) => ({
+        key,
+        breite: masse.breite,
+        kinder: [`${key}.V`, `${key}.M`].filter((k) => vorhanden.has(k)).map(vorfahr),
+    });
+    const oben = teilbaum(vorfahr('m'), { geschwister: masse.abstandPaar, x: masse.abstandX });
+    for (const [key, x] of oben.lage) {
+        lage.set(key, { x, y: (1 - segmente(key)) * reihe });
+    }
+
+    // Nachkommen: Einheit = Person oder Paar Person∞Partner, Mitte der Einheit = Paarmitte.
+    const hatPartner = (key) => vorhanden.has(`${key}.p`);
+    const nachkomme = (key, tiefe) => ({
+        key,
+        breite: hatPartner(key) ? masse.breite + paarAbstand : masse.breite,
+        kinder: tiefe < 2 ? kinderVon(key, vorhanden).map((k) => nachkomme(k, tiefe + 1)) : [],
+    });
+    const unten = teilbaum(nachkomme('m', 0), { geschwister: masse.abstandX, x: masse.abstandX });
+    const wurzelMitte = hatPartner('m') ? paarAbstand / 2 : 0;
+    for (const [key, mitte] of unten.lage) {
+        const x = mitte + wurzelMitte;
+        const y = (segmente(key) - 1) * reihe;
+        const versatz = hatPartner(key) ? paarAbstand / 2 : 0;
+        if (key !== 'm') {
+            lage.set(key, { x: x - versatz, y });
+        }
+        if (hatPartner(key)) {
+            lage.set(`${key}.p`, { x: x + versatz, y });
+        }
+    }
+
+    for (const key of lage.keys()) {
+        const ahnen = [`${key}.V`, `${key}.M`].filter((k) => lage.has(k));
+        if (ahnen.length > 0) {
+            linien.push({ von: key, nach: ahnen[0], punkte: zweig(lage.get(key), ahnen.map((k) => lage.get(k)), masse) });
+        }
+        const elternKey = key.match(/^(.*)\.k\d+$/)?.[1];
+        if (elternKey) {
+            const eltern = [elternKey, `${elternKey}.p`].filter((k) => lage.has(k));
+            linien.push({ von: key, nach: elternKey, punkte: zweig(lage.get(key), eltern.map((k) => lage.get(k)), masse) });
+        }
+    }
+
+    const kaesten = tabFolge(baum.knoten).map((key) => ({ key, ...lage.get(key) }));
+    const xs = kaesten.map((k) => k.x);
+    const ys = kaesten.map((k) => k.y);
+    const rahmen = {
+        links: Math.min(...xs) - masse.breite / 2,
+        oben: Math.min(...ys) - masse.hoehe / 2,
+        rechts: Math.max(...xs) + masse.breite / 2,
+        unten: Math.max(...ys) + masse.hoehe / 2,
+    };
+
+    return { kaesten, linien, rahmen };
+}
+
+/** Sichtbare Knoten mit XREF. */
+const sichtbare = (knoten) => knoten.filter((k) => k.card?.visible === true && k.card.xref);
+
+/**
+ * Ahnenschwund: Schlüssel sichtbarer Knoten, deren XREF mindestens zweimal vorkommt. Verborgene nie.
+ *
+ * @param {Array<Knoten>} knoten
+ * @returns {Set<string>}
+ */
+export function mehrfach(knoten) {
+    const anzahl = new Map();
+    for (const k of sichtbare(knoten)) {
+        anzahl.set(k.card.xref, (anzahl.get(k.card.xref) ?? 0) + 1);
+    }
+
+    return new Set(sichtbare(knoten).filter((k) => anzahl.get(k.card.xref) >= 2).map((k) => k.key));
+}
+
+/** Je XREF der Schlüssel mit dem kürzesten Pfad, bei Gleichstand der lexikografisch kleinste. */
+function besteJeXref(knoten) {
+    const beste = new Map();
+    for (const { key, card } of sichtbare(knoten)) {
+        const bisher = beste.get(card.xref);
+        if (bisher === undefined || segmente(key) < segmente(bisher) || (segmente(key) === segmente(bisher) && key < bisher)) {
+            beste.set(card.xref, key);
+        }
+    }
+
+    return beste;
+}
+
+/**
+ * Paarung alter und neuer Kästen für das Gleiten über die XREF sichtbarer Knoten. Bei mehrfachen XREFs zählt je Seite
+ * nur das Vorkommen mit dem kürzesten Pfad (Gleichstand: kleinster Schlüssel); die übrigen bleiben ungepaart.
+ *
+ * @param {Array<Knoten>} altKnoten
+ * @param {Array<Knoten>} neuKnoten
+ * @returns {Map<string, string>} neuKey → altKey
+ */
+export function paare(altKnoten, neuKnoten) {
+    const alt = besteJeXref(altKnoten);
+    const ergebnis = new Map();
+    for (const [xref, neuKey] of besteJeXref(neuKnoten)) {
+        if (alt.has(xref)) {
+            ergebnis.set(neuKey, alt.get(xref));
+        }
+    }
+
+    return ergebnis;
+}
+
+/**
+ * Tab-Reihenfolge: `m`, `m.p`, Vorfahren nach Generation (nah → fern), je Generation von links nach rechts (V vor M),
+ * dann Nachkommen tiefen-zuerst je Kind (`m.k0`, `m.k0.p`, `m.k0.k0`, …, `m.k1`, …).
+ *
+ * @param {Array<Knoten>} knoten
+ * @returns {Array<string>}
+ */
+export function tabFolge(knoten) {
+    const vorhanden = new Set(knoten.map((k) => k.key));
+    const folge = ['m', 'm.p'].filter((k) => vorhanden.has(k));
+
+    // V = 0, M = 1: der binäre Vergleich gleich langer Pfade ist die Reihenfolge von links nach rechts.
+    const binaer = (key) => key.replace(/V/g, '0').replace(/M/g, '1');
+    const vorfahren = [...vorhanden].filter((k) => /^m(\.[VM])+$/.test(k));
+    vorfahren.sort((a, b) => segmente(a) - segmente(b) || (binaer(a) < binaer(b) ? -1 : 1));
+    folge.push(...vorfahren);
+
+    const absteigen = (key, tiefe) => {
+        for (const kind of kinderVon(key, vorhanden)) {
+            folge.push(kind);
+            if (vorhanden.has(`${kind}.p`)) {
+                folge.push(`${kind}.p`);
+            }
+            if (tiefe < 2) {
+                absteigen(kind, tiefe + 1);
+            }
+        }
+    };
+    absteigen('m', 1);
+
+    return folge;
+}
