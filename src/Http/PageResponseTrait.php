@@ -6,6 +6,7 @@ namespace Jungbluth\AhnenSchaufenster\Http;
 
 use Fig\Http\Message\StatusCodeInterface;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Http\RequestHandlers\Logout;
 use Fisharebest\Webtrees\Registry;
 use Jungbluth\AhnenSchaufenster\Service\Ansicht;
 use Jungbluth\AhnenSchaufenster\SchaufensterModule;
@@ -20,6 +21,31 @@ use function view;
  */
 trait PageResponseTrait
 {
+    /**
+     * Seitenwerte, die Straße und Baum gemeinsam brauchen: Lebensweg-Route (mit Platzhalter für die XREF), Leaflet,
+     * Anmelde- und Abmelde-Adresse, Silhouetten.
+     *
+     * @return array{leben:string,leaflet:array{js:string,css:string},login:string,abmelden:string,silhouetten:array<string,string>}
+     */
+    private function gemeinsameDaten(SchaufensterModule $module): array
+    {
+        return [
+            'leben'       => route(LifeApi::class, ['xref' => StreetPage::XREF_PLACEHOLDER]),
+            'leaflet'     => [
+                'js'  => $module->assetUrl('vendor/leaflet/leaflet.js'),
+                'css' => $module->assetUrl('vendor/leaflet/leaflet.css'),
+            ],
+            'login'       => route(LoginPage::class),
+            // webtrees' eigene Abmeldung (POST, von der CSRF-Prüfung ausgenommen).
+            'abmelden'    => route(Logout::class),
+            'silhouetten' => [
+                'M' => $module->assetUrl('img/silhouette-m.svg'),
+                'F' => $module->assetUrl('img/silhouette-f.svg'),
+                'U' => $module->assetUrl('img/silhouette-u.svg'),
+            ],
+        ];
+    }
+
     /**
      * @param array<string,mixed>  $data
      * @param array{css?:list<string>,import_map?:array<string,string>,script?:string} $assets

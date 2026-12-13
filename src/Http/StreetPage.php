@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Jungbluth\AhnenSchaufenster\Http;
 
 use Fisharebest\Webtrees\Auth;
-use Fisharebest\Webtrees\Http\RequestHandlers\Logout;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Services\RelationshipService;
@@ -119,19 +118,6 @@ class StreetPage implements RequestHandlerInterface
             'card'        => $card,
             'api'         => route(StationApi::class, ['xref' => self::XREF_PLACEHOLDER]),
             'familie'     => route(FamilyApi::class, ['xref' => self::XREF_PLACEHOLDER]),
-            'leben'       => route(LifeApi::class, ['xref' => self::XREF_PLACEHOLDER]),
-            'leaflet'     => [
-                'js'  => $this->module->assetUrl('vendor/leaflet/leaflet.js'),
-                'css' => $this->module->assetUrl('vendor/leaflet/leaflet.css'),
-            ],
-            'login'       => route(LoginPage::class),
-            // webtrees' eigene Abmeldung (POST, von der CSRF-Prüfung ausgenommen).
-            'abmelden'    => route(Logout::class),
-            'silhouetten' => [
-                'M' => $this->module->assetUrl('img/silhouette-m.svg'),
-                'F' => $this->module->assetUrl('img/silhouette-f.svg'),
-                'U' => $this->module->assetUrl('img/silhouette-u.svg'),
-            ],
-        ];
+        ] + $this->gemeinsameDaten($this->module);
     }
 }
