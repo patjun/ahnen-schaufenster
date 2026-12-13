@@ -141,6 +141,9 @@ assert_eq "$(printf '%s' "$s_vater" | attr mitte)" "$vater" "?mitte= sichtbare P
 assert_eq "$(printf '%s' "$s_vater" | attr meldung)" "" "?mitte= sichtbar: keine Meldung"
 assert_eq "$(printf '%s' "$s_vater" | attr baum | jq -r '.baum.mitte')" "$vater" "?mitte= sichtbar: Baum der Mitte"
 assert_eq "$(printf '%s' "$s_vater" | attr home)" "$ICH" "?mitte= sichtbar: home bleibt der eigene Datensatz"
+# Ehe und Elternfamilie gehören nicht in die Adresse: ?ehe=/?familie= ändern den eingebetteten Baum nicht (Grundstellung).
+assert_eq "$(get "${SEITE}&mitte=${vater}&ehe=${ELTERNFAMILIE}&familie=${ELTERNFAMILIE}" | attr baum)" "$(printf '%s' "$s_vater" | attr baum)" "?ehe=/?familie= im Seitenaufruf ändern data-baum nicht"
+assert_eq "$(printf '%s' "$s_vater" | attr baum | jq -r '.baum.ehe')" "$VATER_WEITERE_EHE" "Seite: Mitte mit zwei Ehen zeigt die erste Ehe"
 s_stief_p="$(get "${SEITE}&mitte=${STIEFMUTTER}")"
 assert_eq "$(printf '%s' "$s_stief_p" | attr mitte)" "$STIEFMUTTER" "test-patrick sieht die Stiefmutter als Mitte"
 

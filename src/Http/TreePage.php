@@ -37,15 +37,15 @@ class TreePage implements RequestHandlerInterface
     private const array ASSETS = [
         'css'        => ['css/baum.css', 'css/leben.css'],
         'import_map' => [
-            'schaufenster/dom.js'        => 'js/dom.js',
-            'schaufenster/model.js'      => 'js/model.js',
-            'schaufenster/karte.js'      => 'js/karte.js',
-            'schaufenster/life.js'       => 'js/life.js',
-            'schaufenster/map.js'        => 'js/map.js',
-            'schaufenster/abmelden.js'   => 'js/abmelden.js',
-            'schaufenster/ansicht.js'    => 'js/ansicht.js',
+            'schaufenster/dom.js'         => 'js/dom.js',
+            'schaufenster/model.js'       => 'js/model.js',
+            'schaufenster/karte.js'       => 'js/karte.js',
+            'schaufenster/life.js'        => 'js/life.js',
+            'schaufenster/map.js'         => 'js/map.js',
+            'schaufenster/abmelden.js'    => 'js/abmelden.js',
+            'schaufenster/ansicht.js'     => 'js/ansicht.js',
             'schaufenster/baum-modell.js' => 'js/baum-modell.js',
-            'schaufenster/baum.js'       => 'js/baum.js',
+            'schaufenster/baum.js'        => 'js/baum.js',
         ],
         'script'     => 'js/baum.js',
     ];
@@ -86,6 +86,7 @@ class TreePage implements RequestHandlerInterface
         }
 
         // Gewünschte Mitte: sichtbare Person oder – bei jeder Art von Fehlschlag, nicht unterscheidbar – die Startperson.
+        // Roh gelesen, damit auch ungültige Eingaben (isXref() liefert dafür '') die Meldung auslösen und nicht still ignoriert werden.
         $angefragt = Validator::queryParams($request)->string('mitte', '');
         $xref      = Validator::queryParams($request)->isXref()->string('mitte', '');
         $mitte     = $xref === '' ? null : $this->start_person->visible($tree, $xref);
@@ -96,16 +97,14 @@ class TreePage implements RequestHandlerInterface
             $mitte   = $start;
         }
 
-        $ehe     = Validator::queryParams($request)->isXref()->string('ehe', '');
-        $familie = Validator::queryParams($request)->isXref()->string('familie', '');
-
         $baum = $this->tree_builder->buildFuerBetrachter(
             $mitte,
             // Bezug nur auf die eigene, verknüpfte Person; bei einer Ersatz-Startperson gibt es keinen Betrachter.
             $this->start_person->ownRecord($tree, $user),
             $this->relationship_service,
-            $ehe === '' ? null : $ehe,
-            $familie === '' ? null : $familie,
+            // Nur die Mitte gehört in die Adresse: Neuladen und geteilte Links zeigen die Grundstellung (erste Ehe, leibliche Eltern).
+            null,
+            null,
         );
 
         return $this->pageResponse($this->module, 'baum', $this->data(
