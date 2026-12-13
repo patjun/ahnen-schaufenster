@@ -29,8 +29,13 @@ const SIDES = {
  * @param {HTMLElement} root
  * @param {{apiBase: string, start: object, onOpenPerson: (xref: string) => void,
  *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string,
- *          familie?: {element: HTMLElement, neustart: (card: object) => void}}} opts
+ *          familie?: {element: HTMLElement, neustart: (card: object) => void},
+ *          home?: object, baumUrl?: string, meldung?: string}} opts
  *        apiBase: Station-API mit dem Platzhalter "XREF-PLATZHALTER" für die XREF des Kindes
+ *        home: Karte, zu der „Nach Hause“ führt (eigene Person bzw. Ersatz-Startperson); ohne Angabe die Startperson.
+ *              Beginnt die Straße bei einer anderen Person (?start=), erscheint „Nach Hause“ sofort.
+ *        baumUrl: Adresse der Baum-Ansicht ohne Parameter; dann tragen die Fenster den Verweis „Im Baum zeigen“
+ *        meldung: Hinweis unter dem Kopf ('' = keiner)
  *        logoutUrl: Logout-Route von webtrees; dann trägt der Kopf „Abmelden“
  *        familie: Baustein „Deine Familie“ (descendants.js) für die linke Seite; ohne ihn nur die Vorfahren
  */
@@ -46,11 +51,12 @@ class Street {
         this.root = root;
         this.apiBase = opts.apiBase;
         this.start = opts.start;
-        /** Die Startperson beim Aufruf (der angemeldete Benutzer); `start` wechselt mit restartFrom(). */
-        this.home = opts.start;
+        /** Wohin „Nach Hause“ führt: der angemeldete Benutzer (bzw. Ersatz-Startperson); `start` wechselt mit restartFrom(). */
+        this.home = opts.home ?? opts.start;
+        this.meldung = opts.meldung ?? '';
         this.onOpenPerson = opts.onOpenPerson ?? (() => {});
-        /** Karten und Scheiben (karte.js) mit den Silhouetten und dem Klick auf eine Person. */
-        this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson });
+        /** Karten und Scheiben (karte.js) mit den Silhouetten, dem Klick auf eine Person und dem Verweis in den Baum. */
+        this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson, baumUrl: opts.baumUrl ?? '' });
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
         /** Linke Seite „Deine Familie“ (descendants.js) oder null. */
@@ -92,7 +98,8 @@ class Street {
             tabindex: '0',
             'aria-label': this.familie ? 'Straße: links Nachkommen, rechts Vorfahren' : 'Straße der Vorfahren, nach rechts in die Vergangenheit',
         });
-        this.root.append(header, this.lane,
+        this.root.append(header, ...(this.meldung ? [el('p', { class: 'meldung strasse-meldung', role: 'status' }, this.meldung)] : []),
+            this.lane,
             el('button', { type: 'button', class: 'blaettern zurueck', 'aria-label': this.familie ? 'Nach links, Richtung Gegenwart und Familie' : 'Zurück in die Gegenwart', onclick: () => this.page(-1) }, '‹'),
             el('button', { type: 'button', class: 'blaettern vor', 'aria-label': 'Weiter in die Vergangenheit', onclick: () => this.page(1) }, '›'),
         );

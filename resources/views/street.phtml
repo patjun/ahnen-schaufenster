@@ -9,6 +9,9 @@ declare(strict_types=1);
  * @var string                    $tree         Baumname
  * @var string                    $hinweis      Meldung für den Besucher (leer = keine)
  * @var array<string,mixed>|null  $card         Karte der Startperson (PersonCard)
+ * @var array<string,mixed>|null  $home         Karte der eigenen Person bzw. Ersatz-Startperson („Nach Hause“)
+ * @var string                    $meldung      Hinweis zum Anfang (leer = keiner)
+ * @var string                    $baum_url     Adresse der Baum-Ansicht (ohne Parameter)
  * @var string                    $api          Station-API mit Platzhalter für die XREF
  * @var string                    $familie      Familien-API (linke Seite) mit Platzhalter für die XREF
  * @var string                    $leben        Lebensweg-API mit Platzhalter für die XREF
@@ -25,6 +28,9 @@ $json = static fn (mixed $value): string => json_encode($value, JSON_UNESCAPED_U
      data-tree="<?= e($tree) ?>"
     <?php if ($card !== null) : ?>
      data-start-card="<?= e($json($card)) ?>"
+     data-home-card="<?= e($json($home)) ?>"
+     data-meldung="<?= e($meldung) ?>"
+     data-baum-url="<?= e($baum_url) ?>"
      data-api="<?= e($api) ?>"
      data-familie="<?= e($familie) ?>"
      data-leben="<?= e($leben) ?>"

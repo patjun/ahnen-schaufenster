@@ -360,6 +360,21 @@ export function mitParameter(adresse, name, wert, basis) {
 }
 
 /**
+ * Adresse ohne einen Parameter; alle anderen (auch `route=`) und der Anker bleiben.
+ *
+ * @param {string} adresse absolut oder relativ zu `basis`
+ * @param {string} name
+ * @param {string} [basis] in der Regel location.href
+ * @returns {string} absolute Adresse
+ */
+export function ohneParameter(adresse, name, basis = undefined) {
+    const url = new URL(adresse, basis);
+    url.searchParams.delete(name);
+
+    return url.href;
+}
+
+/**
  * Adresse der Baum-API für eine Mitte. `parameter` (z. B. ehe, familie) nur mit Wert.
  *
  * @param {string} api Adresse mit dem Platzhalter XREF-PLATZHALTER

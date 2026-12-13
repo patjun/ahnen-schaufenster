@@ -1,6 +1,7 @@
 // Einstieg: liest die Daten, die StreetPage in #strasse ablegt, baut die Straße auf und öffnet beim Klick auf eine
-// Person ihren Lebensweg.
+// Person ihren Lebensweg. Von dort und von jedem Fenster aus führt „Im Baum zeigen“ in die Baum-Ansicht.
 import { mountStreet } from 'schaufenster/street.js';
+import { mitParameter, ohneParameter } from 'schaufenster/baum-modell.js';
 import { nachkommen } from 'schaufenster/descendants.js';
 import { openLife } from 'schaufenster/life.js';
 import { useLeaflet } from 'schaufenster/map.js';
@@ -13,6 +14,7 @@ if (root && root.dataset.startCard) {
     const silhouettes = JSON.parse(root.dataset.silhouetten ?? '{}');
     const loginUrl = root.dataset.login ?? '';
     const logoutUrl = root.dataset.abmelden ?? '';
+    const baumUrl = root.dataset.baumUrl ?? '';
     useLeaflet(JSON.parse(root.dataset.leaflet ?? '{}'));
 
     const openPerson = (xref, origin) => {
@@ -28,6 +30,10 @@ if (root && root.dataset.startCard) {
             isStart: (other) => street.start.xref === other,
             onNavigate: (other) => street.navigateTo(other),
             onRestartFrom: (other, card) => street.restartFrom(other, card),
+            // Ohne Baum-Adresse (Hinweisseiten) gibt es den Knopf nicht.
+            onShowInTree: baumUrl ? (other) => {
+                window.location.href = mitParameter(baumUrl, 'mitte', other, window.location.href);
+            } : undefined,
         });
     };
 
@@ -40,6 +46,7 @@ if (root && root.dataset.startCard) {
             logoutUrl,
             onOpenPerson: openPerson,
             onRestartFrom: (xref, card) => street.restartFrom(xref, card),
+            baumUrl,
         })
         : null;
 
@@ -51,5 +58,15 @@ if (root && root.dataset.startCard) {
         logoutUrl,
         familie,
         onOpenPerson: openPerson,
+        // Karte der eigenen Person: „Nach Hause“ führt dorthin, auch wenn die Straße bei einer anderen beginnt (?start=).
+        home: root.dataset.homeCard ? JSON.parse(root.dataset.homeCard) : undefined,
+        baumUrl,
+        meldung: root.dataset.meldung ?? '',
     });
+
+    // ?start= war nur für den Einstieg gedacht: aus der Adresse nehmen, damit Neuladen und Lesezeichen nicht dabei bleiben.
+    const adresse = new URL(window.location.href);
+    if (adresse.searchParams.has('start')) {
+        window.history.replaceState(window.history.state, '', ohneParameter(adresse.href, 'start'));
+    }
 }

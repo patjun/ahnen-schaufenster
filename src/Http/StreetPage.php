@@ -24,6 +24,10 @@ use function route;
 /**
  * Die Straße: Startfenster (serverseitig als JSON) und Gerüst, in das street.js die Stationen nachlädt.
  * Bezug ist immer der angemeldete Benutzer.
+ *
+ * ?start=<XREF>: die Straße beginnt bei dieser Person (wie nach „Zur Hauptperson machen“; nichts wird gemerkt). Ist sie
+ * unbekannt, keine Person oder verborgen, zeigt die Seite (identisch für alle drei Fälle) den eigenen Datensatz bzw. die
+ * Ersatz-Startperson und dieselbe Meldung wie die Baum-Seite. „Nach Hause“ führt immer zur eigenen Person (data-home-card).
  */
 class StreetPage implements RequestHandlerInterface
 {
@@ -41,6 +45,7 @@ class StreetPage implements RequestHandlerInterface
             'schaufenster/karte.js'  => 'js/karte.js',
             'schaufenster/street.js' => 'js/street.js',
             'schaufenster/descendants.js' => 'js/descendants.js',
+            'schaufenster/baum-modell.js' => 'js/baum-modell.js',
             'schaufenster/life.js'   => 'js/life.js',
             'schaufenster/map.js'    => 'js/map.js',
             'schaufenster/abmelden.js' => 'js/abmelden.js',
@@ -85,37 +90,62 @@ class StreetPage implements RequestHandlerInterface
             ), assets: self::MESSAGE_ASSETS);
         }
 
+        // Gewünschter Anfang: sichtbare Person oder – bei jeder Art von Fehlschlag, nicht unterscheidbar – die Startperson.
+        // Roh gelesen, damit auch ungültige Eingaben (isXref() liefert dafür '') die Meldung auslösen und nicht still ignoriert werden.
+        $angefragt = Validator::queryParams($request)->string('start', '');
+        $xref      = Validator::queryParams($request)->isXref()->string('start', '');
+        $anfang    = $xref === '' ? null : $this->start_person->visible($tree, $xref);
+        $meldung   = '';
+
+        if (!$anfang instanceof Individual) {
+            $meldung = $angefragt === '' ? '' : TreePage::MELDUNG_UNSICHTBAR;
+            $anfang  = $start;
+        }
+
         // Die Oberfläche ist deutsch: Daten und Beziehungsnamen in deutscher Form, unabhängig von der Kontosprache.
         $previous = I18N::languageTag();
         I18N::init('de');
 
         try {
             // Bezug nur auf die eigene, verknüpfte Person; bei einer Ersatz-Startperson gibt es keinen Betrachter.
-            $viewer = $this->start_person->ownRecord($tree, $user);
-            $card   = PersonCard::make($start, new Kinship($this->relationship_service, $viewer));
+            $kinship = new Kinship($this->relationship_service, $this->start_person->ownRecord($tree, $user));
+            $card    = PersonCard::make($anfang, $kinship);
+            $home    = $anfang->xref() === $start->xref() ? $card : PersonCard::make($start, $kinship);
         } finally {
             I18N::init($previous);
         }
 
         return $this->pageResponse($this->module, 'street', $this->data(
             tree: $tree->name(),
-            start: $start->xref(),
+            start: $anfang->xref(),
             card: $card,
+            home: $home,
+            meldung: $meldung,
         ), assets: self::ASSETS);
     }
 
     /**
-     * @param array<string,mixed>|null $card
+     * @param array<string,mixed>|null $card Karte der Startperson
+     * @param array<string,mixed>|null $home Karte der eigenen Person bzw. Ersatz-Startperson
      *
      * @return array<string,mixed>
      */
-    private function data(string $tree, string $hinweis = '', string $start = '', array|null $card = null): array
-    {
+    private function data(
+        string $tree,
+        string $hinweis = '',
+        string $start = '',
+        array|null $card = null,
+        array|null $home = null,
+        string $meldung = '',
+    ): array {
         return [
             'start'       => $start,
             'tree'        => $tree,
             'hinweis'     => $hinweis,
             'card'        => $card,
+            'home'        => $home,
+            'meldung'     => $meldung,
+            'baum_url'    => route(TreePage::class),
             'api'         => route(StationApi::class, ['xref' => self::XREF_PLACEHOLDER]),
             'familie'     => route(FamilyApi::class, ['xref' => self::XREF_PLACEHOLDER]),
         ] + $this->gemeinsameDaten($this->module);

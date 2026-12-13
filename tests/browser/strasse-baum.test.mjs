@@ -1,0 +1,164 @@
+// Browser-Abläufe der Verknüpfung Straße ↔ Baum auf der Straße (0.5.0) gegen die lokale webtrees-Kopie (Testkonto wie in
+// familie.test.mjs):
+//   node --test tests/browser/strasse-baum.test.mjs                 (Chromium)
+//   BROWSER=webkit node --test tests/browser/strasse-baum.test.mjs  (WebKit)
+// Testdaten (Kennungen) kommen zur Laufzeit aus tests/smoke/baum.sh (nicht eingecheckt); fehlt die Datei, werden alle
+// Tests mit Grund übersprungen. Keine echten Namen in dieser Datei.
+//
+// Geprüft: ?start= (sichtbar: „Nach Hause“ sofort und zurück zu dir, Adresse ohne start; unbekannt: Meldung, eigene Familie),
+// der Verweis „Im Baum zeigen“ an sichtbaren Fenstern (Geschwister des Kartenknopfs, echter Link, links und rechts, nicht
+// an „nicht sichtbar“) und der Knopf „Im Baum zeigen“ im Lebensweg der Straße.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { chromium, webkit } from 'playwright';
+
+const BASE_URL = process.env.BASE_URL ?? 'https://privat__webtrees.test';
+const KONTO = process.env.KONTO ?? 'test-patrick';
+const PASSWORT = process.env.PASSWORT ?? 'schaufenster-test';
+const BROWSER = process.env.BROWSER === 'webkit' ? webkit : chromium;
+const url = (route) => `${BASE_URL}/index.php?route=${encodeURIComponent(route)}`;
+const MELDUNG = 'Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.';
+
+function liesBaum() {
+    let text;
+    try {
+        text = readFileSync(new URL('../smoke/baum.sh', import.meta.url), 'utf8');
+    } catch {
+        return null;
+    }
+    const werte = {};
+    for (const zeile of text.split('\n')) {
+        const treffer = zeile.match(/^([A-Z_0-9]+)=(?:"([^"]*)"|'([^']*)'|([^\s#]*))/);
+        if (treffer) {
+            werte[treffer[1]] = treffer[2] ?? treffer[3] ?? treffer[4];
+        }
+    }
+
+    return werte;
+}
+
+const baum = liesBaum();
+const FEHLT = ['ICH', 'PARTNERIN'].filter((k) => !baum?.[k]);
+const SKIP = !baum ? 'tests/smoke/baum.sh fehlt' : (FEHLT.length ? `baum.sh ohne ${FEHLT.join(', ')}` : false);
+const { ICH, PARTNERIN } = baum ?? {};
+
+let browser;
+before(async () => { browser = await BROWSER.launch(); });
+after(async () => { await browser?.close(); });
+
+/** Meldet sich an und öffnet die Straße, mit `start` (optional) als ?start=. */
+async function seite({ breite = 1440, hoehe = 900, start = null } = {}) {
+    const context = await browser.newContext({
+        viewport: { width: breite, height: hoehe },
+        ignoreHTTPSErrors: true,
+        reducedMotion: 'reduce',
+    });
+    // Die Ansicht nie ins (geteilte) Testkonto schreiben.
+    await context.route('**/*api%2Fansicht*', (route) => route.fulfill({ status: 204, body: '' }));
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const fehler = [];
+    page.on('pageerror', (e) => fehler.push(e.message));
+    for (let i = 0; i < 3; i++) await page.goto(url('/schaufenster'));
+    await page.fill('#username', KONTO);
+    await page.fill('#password', PASSWORT);
+    await Promise.all([page.waitForURL(/schaufenster/), page.click('button[type=submit]')]);
+    if (start) {
+        await page.goto(`${url('/tree/tree1/schaufenster')}&start=${encodeURIComponent(start)}`);
+    }
+    await page.waitForSelector('.station-start .fenster-start');
+    await page.waitForSelector('section.familie[data-index="0"]', { state: 'attached' });
+    await page.waitForSelector('.station[data-index="0"]:not(.station-laden)');
+
+    return { page, context, fehler };
+}
+
+async function lauf(optionen, ablauf) {
+    const { page, context, fehler } = await seite(optionen);
+    try {
+        await ablauf(page, context);
+        assert.deepEqual(fehler, [], 'Konsole ohne Seitenfehler');
+    } finally {
+        await context.close();
+    }
+}
+
+const startXref = (page) => page.$eval('.station-start', (s) => s.dataset.startXref);
+
+test('Nach Hause nach ?start=: Straße beginnt bei der Person, „Nach Hause“ sofort sichtbar und führt zu dir, Adresse ohne start', { skip: SKIP }, () => lauf({ start: PARTNERIN }, async (page) => {
+    assert.equal(await startXref(page), PARTNERIN, 'Startfenster der angefragten Person');
+    assert.equal(await page.isVisible('button.heimweg'), true, '„Nach Hause“ von Anfang an sichtbar');
+    assert.equal(await page.locator('.strasse-meldung').count(), 0, 'sichtbare Person: keine Meldung');
+    assert.equal(new URL(page.url()).searchParams.has('start'), false, 'start aus der Adresse genommen');
+    assert.ok(new URL(page.url()).searchParams.get('route'), 'route= bleibt (rewrite_urls=0)');
+
+    await page.click('button.heimweg');
+    await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, ICH);
+    assert.equal(await page.isHidden('button.heimweg'), true, 'bei dir angekommen: „Nach Hause“ verschwindet');
+
+    // Neuladen zeigt (ohne start in der Adresse) die eigene Familie.
+    await page.reload();
+    await page.waitForSelector('.station-start .fenster-start');
+    assert.equal(await startXref(page), ICH, 'nichts wird gemerkt');
+}));
+
+test('?start= unbekannt: eigene Familie mit Meldung, kein „Nach Hause“', { skip: SKIP }, () => lauf({ start: 'I999999999' }, async (page) => {
+    assert.equal(await startXref(page), ICH);
+    assert.equal(await page.textContent('.strasse-meldung'), MELDUNG);
+    assert.equal(await page.getAttribute('.strasse-meldung', 'role'), 'status');
+    assert.equal(await page.isHidden('button.heimweg'), true);
+    assert.equal(new URL(page.url()).searchParams.has('start'), false, 'start auch hier aus der Adresse genommen');
+}));
+
+test('Im Baum zeigen: Link neben dem Kartenknopf, an sichtbaren Fenstern links und rechts, nicht an „nicht sichtbar“', { skip: SKIP }, () => lauf({}, async (page, context) => {
+    const felder = page.locator('.station-start .karte-feld');
+    assert.ok(await felder.count() >= 1, 'Startfenster trägt den Verweis');
+    const knopf = felder.first().locator('> button.karte');
+    const xref = await knopf.getAttribute('data-xref');
+    const link = felder.first().locator('> a.im-baum');
+    assert.equal(await link.textContent(), 'Im Baum zeigen');
+    // Geschwister des Kartenknopfs, nicht darin; echter Link mit Adresse der Baum-Seite und mitte=.
+    assert.equal(await page.locator('button a').count(), 0, 'kein Link im Knopf');
+    assert.equal(await page.locator('a button').count(), 0, 'kein Knopf im Link');
+    const ziel = new URL(await link.getAttribute('href'), page.url());
+    assert.match(decodeURIComponent(ziel.href), /\/schaufenster\/baum/);
+    assert.equal(ziel.searchParams.get('mitte'), xref);
+
+    // Rechte Seite (Elternfenster) und linke Seite (Familie) haben ihn auch.
+    assert.ok(await page.locator('.station[data-index="0"] .karte-feld > a.im-baum').count() >= 1, 'Elternfenster');
+    assert.ok(await page.locator('section.familie .karte-feld > a.im-baum').count() >= 1, 'Familie links');
+    // Verborgene Karten und kleine Geschwisterkarten: kein Verweis.
+    assert.equal(await page.locator('.karte-leer').locator('xpath=..').locator('a.im-baum').count(), 0, 'nicht sichtbar: kein Verweis');
+    assert.equal(await page.locator('.karte-klein').locator('xpath=ancestor::*[contains(@class,"karte-feld")]').count(), 0, 'Geschwisterkarten ohne Verweis');
+
+    // Mittelklick öffnet den Baum in einem neuen Tab; die Straße bleibt. (Playwright-WebKit kennt den Mittelklick nicht.)
+    if (BROWSER === chromium) {
+        const neu = context.waitForEvent('page');
+        await link.click({ button: 'middle' });
+        const tab = await neu;
+        await tab.waitForLoadState('domcontentloaded');
+        assert.equal(new URL(tab.url()).searchParams.get('mitte'), xref, 'neuer Tab mit mitte=');
+        await tab.close();
+    }
+
+    // Normaler Klick: Baum mit dieser Person in der Mitte.
+    await Promise.all([page.waitForURL(/schaufenster%2Fbaum|schaufenster\/baum/), link.click()]);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await page.$eval('#baum .kasten.mitte', (k) => k.dataset.xref), xref);
+}));
+
+test('Lebensweg der Straße: „Im Baum zeigen“ schließt ihn und öffnet den Baum bei dieser Person', { skip: SKIP }, () => lauf({}, async (page) => {
+    const karte = page.locator('.station[data-index="0"] .karte-feld > button.karte').first();
+    const xref = await karte.getAttribute('data-xref');
+    await karte.click();
+    await page.waitForSelector('.leben .leben-raster');
+    const knopf = page.locator('.leben .im-baum-zeigen');
+    assert.equal(await knopf.isVisible(), true, 'Knopf im Lebensweg der Straße');
+    assert.equal(await knopf.textContent(), 'Im Baum zeigen');
+
+    await Promise.all([page.waitForURL(/schaufenster%2Fbaum|schaufenster\/baum/), knopf.click()]);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await page.$eval('#baum .kasten.mitte', (k) => k.dataset.xref), xref);
+    assert.equal(await page.locator('.leben').count(), 0, 'Lebensweg zu');
+}));

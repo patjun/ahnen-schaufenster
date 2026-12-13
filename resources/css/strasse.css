@@ -27,6 +27,7 @@ body.schaufenster:has(#strasse.strasse) {
 }
 
 .strasse button:focus-visible,
+.strasse a.im-baum:focus-visible,
 .strasse .bahn:focus-visible {
     outline: 2px solid var(--gold-hell);
     outline-offset: 3px;
@@ -201,7 +202,7 @@ body.schaufenster:has(#strasse.strasse) {
     align-items: stretch;
 }
 
-:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) .karte {
+:root[data-schmal]:is([data-schrift="150"], [data-schrift="200"]) :is(.karte, .karte-feld) {
     width: 100%;
 }
 
@@ -429,6 +430,43 @@ body.schaufenster:has(#strasse.strasse) {
     border-radius: 4px;
     background: none;
     text-align: center;
+}
+
+/* Fenster mit Verweis „Im Baum zeigen“: der Verweis steht als Geschwister unter dem Kartenknopf (kein Link im Knopf). */
+.karte-feld {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--karte-b);
+}
+
+.karte-feld > .karte {
+    width: 100%;
+}
+
+a.im-baum {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 .6rem;
+    color: var(--gedaempft);
+    font-size: .8rem;
+    letter-spacing: .04em;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+a.im-baum:hover,
+a.im-baum:focus-visible {
+    color: var(--gold-hell);
+}
+
+/* Hinweis unter dem Kopf (?start= unbekannt oder verborgen); schmaler als die Meldung der Hinweisseiten. */
+.schaufenster .strasse-meldung {
+    flex: none;
+    margin: .5rem 1.5rem 0;
+    padding: .4rem .8rem;
+    font-size: .9rem;
 }
 
 button.karte {

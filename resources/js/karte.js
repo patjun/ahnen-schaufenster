@@ -6,6 +6,7 @@
 
 import { firstName, eventLine } from 'schaufenster/model.js';
 import { el } from 'schaufenster/dom.js';
+import { mitParameter } from 'schaufenster/baum-modell.js';
 
 /**
  * Scheiben eines Fensters: zuerst das Elternpaar, dann weitere Ehen von Vater und Mutter.
@@ -57,16 +58,18 @@ export function portraet(card, silhouettes = {}, fallbackSex = 'U') {
  * Fabrik für die Bausteine, die Silhouetten und den Klick auf eine Karte brauchen.
  *
  * @param {{silhouettes?: {M?: string, F?: string, U?: string},
- *          onOpenPerson?: (xref: string, trigger: HTMLElement) => void}} [context]
+ *          onOpenPerson?: (xref: string, trigger: HTMLElement) => void, baumUrl?: string}} [context]
  *        silhouettes: Bild-URLs für fehlende Fotos (nach Geschlecht M/F/U)
  *        onOpenPerson: wird mit der XREF und dem angeklickten Knopf aufgerufen
+ *        baumUrl: Adresse der Baum-Ansicht ohne Parameter; nur dann tragen sichtbare Fenster den Verweis „Im Baum zeigen“
  * @returns {{card: (card: ?object, fallbackSex?: string, options?: {small?: boolean, note?: string}) => HTMLElement,
  *            paneNode: (pane: {left: object, right: object, marriage: object, caption: string}) => HTMLElement}}
  */
-export function karten({ silhouettes = {}, onOpenPerson = () => {} } = {}) {
+export function karten({ silhouettes = {}, onOpenPerson = () => {}, baumUrl = '' } = {}) {
     /**
-     * Personenkarte. Sichtbar: Knopf mit Bild/Silhouette, Name, Lebensdaten, Verwandtschaft, Zeichen der direkten Linie.
-     * Verborgen: neutrale Karte „nicht sichtbar“ ohne Daten. Fehlend: „unbekannt“.
+     * Personenkarte. Sichtbar: Knopf mit Bild/Silhouette, Name, Lebensdaten, Verwandtschaft, Zeichen der direkten Linie;
+     * ein Fenster (nicht die kleine Geschwisterkarte) trägt daneben den Verweis „Im Baum zeigen“, wenn die Baum-Adresse
+     * bekannt ist. Verborgen: neutrale Karte „nicht sichtbar“ ohne Daten, ohne Verweis. Fehlend: „unbekannt“.
      */
     function card(card, fallbackSex = 'U', { small = false, note = '' } = {}) {
         const size = small ? ' karte-klein' : '';
@@ -81,7 +84,7 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {} } = {}) {
         const image = portraet(card, silhouettes, fallbackSex);
         const relation = card.relation === 'du' ? 'das bist du' : card.relation;
 
-        return el('button', {
+        const knopf = el('button', {
             type: 'button',
             class: `karte${size}${card.directLine ? ' direkt' : ''}${card.image ? ' mit-foto' : ''}`,
             'data-xref': card.xref,
@@ -96,6 +99,20 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {} } = {}) {
             relation ? el('span', { class: 'beziehung' }, relation) : null,
             note ? el('span', { class: 'halb' }, note) : null,
             card.directLine ? el('span', { class: 'direkt-zeichen' }, '◆ direkte Linie') : null));
+
+        if (!baumUrl || small) {
+            return knopf;
+        }
+
+        // Der Verweis ist ein Geschwister des Kartenknopfs (ein Link im Knopf wäre ungültig) und ein echter Link, damit
+        // auch Mittelklick und „In neuem Tab öffnen“ gehen.
+        return el('div', { class: 'karte-feld' },
+            knopf,
+            el('a', {
+                class: 'im-baum',
+                href: mitParameter(baumUrl, 'mitte', card.xref, window.location.href),
+                'aria-label': card.name ? `Im Baum zeigen: ${card.name}` : null,
+            }, 'Im Baum zeigen'));
     }
 
     /** Inhalt einer Scheibe: Titel (nur bei weiteren Ehen), das Paar mit Ehezeichen und die Hochzeitszeile. */

@@ -31,13 +31,20 @@ const url = (route) => `${BASE_URL}/index.php?route=${encodeURIComponent(route)}
 
 // Läuft im Browser: sammelt je sichtbarem Element (und ::before/::after) die Eigenschaften unter einem stabilen Schlüssel.
 function sammeln({ eigenschaften, groessen, ohneNachkommen = false }) {
+    // 0.5.0: Fenster mit dem Verweis „Im Baum zeigen“ stecken in div.karte-feld (Kartenknopf + Link als Geschwister). Die Hülle
+    // zählt nicht zum Schlüssel (weder im Pfad noch beim Zählen der Geschwister), damit Karten und ihr Inhalt ihren Schlüssel
+    // aus 0.2.0 behalten und weiter mit der Basis verglichen werden; die Hülle selbst wird nicht erfasst.
+    const huelle = (e) => !!e && e.classList.contains('karte-feld');
+    const kinder = (eltern) => [...eltern.children].flatMap((k) => (huelle(k) ? [...k.children] : [k]));
     const schluessel = (el) => {
         const teile = [];
         for (let e = el; e && e.nodeType === 1 && e !== document.documentElement; e = e.parentElement) {
+            if (huelle(e)) continue;
             let teil = e.localName;
             const klassen = [...e.classList].filter((k) => !k.startsWith('leaflet-') || k === 'leaflet-interactive').sort();
             if (klassen.length) teil += '.' + klassen.join('.');
-            const geschwister = e.parentElement ? [...e.parentElement.children].filter((g) => g.localName === e.localName) : [];
+            const eltern = huelle(e.parentElement) ? e.parentElement.parentElement : e.parentElement;
+            const geschwister = eltern ? kinder(eltern).filter((g) => g.localName === e.localName) : [];
             if (geschwister.length > 1) teil += `:${geschwister.indexOf(e)}`;
             teile.unshift(teil);
         }
@@ -50,7 +57,7 @@ function sammeln({ eigenschaften, groessen, ohneNachkommen = false }) {
     };
     const ergebnis = {};
     for (const el of document.querySelectorAll('body *')) {
-        if (el.closest('.leaflet-tile-pane, script, style') || !sichtbar(el)) continue;
+        if (el.closest('.leaflet-tile-pane, script, style') || !sichtbar(el) || huelle(el)) continue;
         if (ohneNachkommen && el.closest('.nachkommen')) continue;
         const key = schluessel(el);
         const inKarte = !!el.closest('.leaflet-container');

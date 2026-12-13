@@ -5,6 +5,7 @@ import {
     jahr,
     lebensjahre,
     mitParameter,
+    ohneParameter,
     apiAdresse,
     istVerschiebung,
     zoomBegrenzen,
@@ -33,6 +34,20 @@ test('lebensjahre: „1887–1962“, nur Geburt, nur Tod, ohne Daten, verborgen
     assert.equal(lebensjahre({ visible: true, birth: null, death: { date: '1931' } }), '† 1931');
     assert.equal(lebensjahre({ visible: true, birth: { place: 'Ort' }, death: null }), '');
     assert.equal(lebensjahre({ visible: false }), '');
+});
+
+test('ohneParameter: entfernt nur den genannten Parameter, route= und andere bleiben (rewrite_urls=0)', () => {
+    const basis = 'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster&start=I12&x=1#oben';
+    assert.equal(
+        ohneParameter(basis, 'start'),
+        'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster&x=1#oben',
+    );
+    assert.equal(
+        ohneParameter('https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster&start=I12', 'start'),
+        'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster',
+    );
+    // ohne den Parameter bleibt die Adresse, wie sie ist
+    assert.equal(ohneParameter('https://example.test/a?x=1', 'start'), 'https://example.test/a?x=1');
 });
 
 test('mitParameter: setzt genau einen Parameter, auch neben route= (rewrite_urls=0)', () => {
