@@ -99,7 +99,7 @@ class Baum {
                     class: 'heimweg',
                     hidden: true,
                     onclick: () => this.wechsle(this.home),
-                }, el('span', { class: 'heimweg-zeichen', 'aria-hidden': 'true' }, '⌂'), ' Nach Hause')),
+                }, el('span', { class: 'heimweg-zeichen', 'aria-hidden': 'true' }, '⌂'), 'Nach Hause')),
             this.kopfRechts = el('div', { class: 'kopf-rechts' },
                 this.strassenLink = el('a', { class: 'baum-strasse', href: this.strasseUrl }, 'In der Straße zeigen'),
                 this.logoutUrl ? logoutForm(this.logoutUrl, this.loginUrl) : null),
@@ -189,8 +189,10 @@ class Baum {
      * gleiten gepaarte Kästchen von ihrem alten Platz an den neuen, die übrigen blenden aus bzw. ein.
      */
     anzeigen(baum, { gleiten = true, fokus = false } = {}) {
-        const alt = { baum: this.baum, kaesten: this.kaesten, lage: this.lage, ansicht: { ...this.ansicht }, inhalt: [...this.ebene.children] };
+        // Erst einen laufenden Übergang beenden (sein Geist fällt weg), dann den Stand festhalten: Die Kästchen stehen
+        // dann an ihren Plätzen nach layout() und gleiten von dort weiter.
         this.uebergangBeenden();
+        const alt = { baum: this.baum, kaesten: this.kaesten, lage: this.lage, ansicht: { ...this.ansicht }, inhalt: [...this.ebene.children] };
 
         this.baum = baum;
         this.lage = layout(baum, this.masse);
@@ -497,6 +499,9 @@ class Baum {
      */
     gestenEinrichten() {
         const f = this.flaeche;
+
+        // Porträts sind Bilder: ihr natives Ziehen würde die Geste mit pointercancel abbrechen.
+        f.addEventListener('dragstart', (event) => event.preventDefault());
 
         f.addEventListener('pointerdown', (event) => {
             if (event.pointerType === 'mouse' && event.button !== 0) {

@@ -120,3 +120,54 @@ test('Ziehen um mehr als 8 px verschiebt die Fläche, ohne die Mitte zu wechseln
     assert.equal(await mitteXref(page), ICH, 'Mitte unverändert');
     assert.notEqual(await page.$eval('#baum .baum-ebene', (e) => e.style.transform), vorher, 'Fläche verschoben');
 }));
+
+test('Ziehen, das auf einem Porträt beginnt, verschiebt die Fläche (kein natives Bild-Ziehen)', { skip: SKIP }, () => lauf({}, async (page) => {
+    const bild = await page.$('#baum button.kasten[data-key="m"] .portraet img');
+    const r = await bild.boundingBox();
+    await page.evaluate(() => {
+        window.__abbruch = 0;
+        window.__bildZiehen = 0;
+        const f = document.querySelector('#baum .baum-flaeche');
+        f.addEventListener('pointercancel', () => { window.__abbruch++; });
+        // Nach dem Handler der Fläche: zählt nur ein Ziehen, das nicht verhindert wurde.
+        document.addEventListener('dragstart', (e) => { if (!e.defaultPrevented) window.__bildZiehen++; });
+    });
+    const vorher = await page.$eval('#baum .baum-ebene', (e) => e.style.transform);
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width / 2 + 60, r.y + r.height / 2 + 40, { steps: 8 });
+    const waehrend = await page.$eval('#baum .baum-ebene', (e) => e.style.transform);
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => window.__bildZiehen), 0, 'kein natives Ziehen des Bildes');
+    assert.equal(await page.evaluate(() => window.__abbruch), 0, 'kein pointercancel durch Bild-Ziehen');
+    assert.notEqual(waehrend, vorher, 'Fläche folgt dem Zeiger');
+    assert.equal(await mitteXref(page), ICH, 'Mitte unverändert');
+}));
+
+test('Zweiter Klick während des Gleitens: kein alter Geist bleibt stehen', { skip: SKIP }, () => lauf({ bewegung: true }, async (page) => {
+    const erster = await page.$eval('#baum button.kasten[data-key="m.V"], #baum button.kasten[data-key="m.M"]', (k) => k.dataset.xref);
+    await page.click(`#baum button.kasten[data-xref="${erster}"]`);
+    await page.waitForFunction((x) => document.querySelector('.baum-ebene > .baum-kaesten .kasten.mitte')?.dataset.xref === x, erster);
+    await page.waitForTimeout(700);
+    // Vorbereitung: Baum des zweiten Ziels vorab holen und danach sofort ausliefern, damit die zweite Antwort sicher
+    // ins laufende Gleiten fällt.
+    const zweiter = await page.$eval('.baum-ebene > .baum-kaesten button.kasten[data-key="m.V"], .baum-ebene > .baum-kaesten button.kasten[data-key="m.M"]', (k) => k.dataset.xref);
+    await page.goBack();
+    await page.waitForFunction((x) => document.querySelector('.baum-ebene > .baum-kaesten .kasten.mitte')?.dataset.xref === x, ICH);
+    await page.waitForTimeout(700);
+
+    // Jetzt: erster Klick (normale Antwort), sobald der Geist steht sofort der zweite (vorab geholte Antwort).
+    const api = await page.$eval('#baum', (b) => b.dataset.api);
+    const zweitAntwort = await page.evaluate(async ([a, x]) => (await fetch(a.replace('XREF-PLATZHALTER', x))).text(), [api, zweiter]);
+    await page.route((u) => decodeURIComponent(u.href).includes(`/api/baum/${zweiter}`), (route) => route.fulfill({ status: 200, contentType: 'application/json', body: zweitAntwort }));
+    await page.click(`#baum button.kasten[data-xref="${erster}"]`);
+    await page.waitForSelector('#baum .baum-geist', { state: 'attached' });
+    await page.$eval(`.baum-ebene > .baum-kaesten button.kasten[data-xref="${zweiter}"]`, (k) => k.click());
+    await page.waitForFunction((x) => document.querySelector('.baum-ebene > .baum-kaesten .kasten.mitte')?.dataset.xref === x, zweiter);
+    assert.equal(await page.$$eval('#baum .baum-geist', (g) => g.length), 1, 'genau ein Geist während des zweiten Gleitens');
+    assert.equal(await page.$$eval('#baum .baum-geist .baum-geist', (g) => g.length), 0, 'kein verschachtelter alter Geist');
+    await page.waitForTimeout(900);
+    assert.equal(await page.$$eval('#baum .baum-geist', (g) => g.length), 0, 'nach dem Gleiten kein Geist mehr');
+    assert.equal(adressMitte(page), zweiter);
+}));
