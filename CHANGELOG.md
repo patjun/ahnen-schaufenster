@@ -11,6 +11,35 @@ Funktionen; **PATCH** für Fehlerbehebungen.
   2.2.6), Syntaxprüfung, Paketinhalt und ein Datenschutz-Wächter gegen echte Namen im Repository
   (`bin/datenschutz-pruefen.sh`). Dazu wöchentliche Dependabot-Aktualisierungen.
 
+## [0.5.0] – 2026-12-13
+
+Die Baum-Ansicht („Sanduhr“): eine Person in der Mitte, oben ihre Vorfahren, darunter ihre Nachkommen.
+
+### Neu
+- **Baum-Ansicht („Sanduhr“)** unter `/tree/tree1/schaufenster/baum`. Die Mitte zeigt die Person mit drei Generationen
+  Vorfahren nach oben und Kindern und Enkeln nach unten (mit den Partnern der Kinder). Ein Klick oder Tipp auf eine
+  Person macht sie zur Mitte, mit einem animierten Übergang. Zurück, Vor und Neuladen zeigen die Mitte wieder in der
+  Grundstellung. Verschieben und Zoomen mit Ziehen, Mausrad, Zwei-Finger-Geste sowie ＋ － und ⊙ Mitte.
+- **Ehen und Elternfamilien:** Hat die Mitte mehrere Ehen oder Elternfamilien, schaltet ein Umschalter daran um. Auf
+  anderen Karten weisen die Hinweise „weitere Ehe“ und „⇄ weitere Eltern“ darauf hin. „◇ kommt mehrfach vor“ markiert
+  Vorfahren, die über mehrere Linien erscheinen.
+- **Lebensweg ▸** an der Mitte öffnet deren Lebensweg; dort gibt es „★ Zur Mitte machen“.
+- **Tastatur:** Die Reihenfolge mit Tab folgt dem Aufbau, Enter wählt eine Karte. Hoher Kontrast und die Schriftstufen
+  gelten auch hier.
+- **„⌂ Nach Hause“** und **„In der Straße zeigen“** verbinden Baum und Straße.
+- **„Im Baum zeigen“** erscheint an jedem sichtbaren Fenster der Straße und im Lebensweg.
+- **Straße bei einer bestimmten Person:** `?start=<XREF>` öffnet die Straße bei dieser Person; „⌂ Nach Hause“ führt
+  dann zurück zur eigenen Person.
+- **Schnittstelle** `GET /tree/tree1/schaufenster/api/baum/{xref}[?ehe=&familie=]`, Format in `docs/baum-json.md`.
+  Verborgene oder unbekannte Personen ergeben `{"baum": null, "hidden": true}`.
+
+### Geändert
+- Verborgene Personen kommen überall nur noch als `{"visible": false}` aus dem Server, ohne Kennung (XREF), Namen
+  und Geschlecht.
+- Verborgene Elternfamilien verraten ihre Kennung nicht mehr.
+- Der Stammbaum endet an verborgenen Personen, in beide Richtungen.
+- Hat eine Elternfamilie keinen sichtbaren Elternteil, zeigt die Straße immer zwei Kästchen „nicht sichtbar“.
+
 ## [0.4.0] – 2026-12-11
 
 Die linke Seite ist jetzt wie die rechte gebaut: Paar in der Mitte, links die Nachkommen.
