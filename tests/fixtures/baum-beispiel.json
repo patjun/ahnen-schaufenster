@@ -1,0 +1,33 @@
+{
+  "baum": {
+    "mitte": "I1",
+    "ehe": "F1",
+    "ehen": [
+      {"family": "F1", "label": "Ehe 1 von 2 ⇄"},
+      {"family": "F7", "label": "Ehe 2 von 2 ⇄"}
+    ],
+    "familie": "F2",
+    "elternfamilien": [
+      {"family": "F2", "label": "Leibliche Eltern"},
+      {"family": "F9", "label": "Adoptiveltern"}
+    ],
+    "knoten": [
+      {"key": "m", "card": {"visible": true, "xref": "I1", "name": "Lukas Brandt", "sex": "M", "birth": {"date": "3. Mai 1950", "place": "Lindau"}, "death": null, "image": null, "relation": "Ich", "directLine": true}},
+      {"key": "m.p", "card": {"visible": true, "xref": "I2", "name": "Sabine Roth", "sex": "F", "birth": {"date": "11. Oktober 1953", "place": "Kiel"}, "death": null, "image": null, "relation": "Ehefrau", "directLine": false}},
+      {"key": "m.V", "card": {"visible": true, "xref": "I4", "name": "Walter Brandt", "sex": "M", "birth": {"date": "24. Januar 1921", "place": "Wiesbaden"}, "death": {"date": "9. Juni 1988", "place": "Lindau"}, "image": null, "relation": "Vater", "directLine": true}},
+      {"key": "m.V.V", "card": {"visible": true, "xref": "I6", "name": "Heinrich Brandt", "sex": "M", "birth": {"date": "1893", "place": "Hannover"}, "death": null, "image": null, "relation": "Großvater väterlicherseits", "directLine": true}},
+      {"key": "m.V.V.V", "card": {"visible": true, "xref": "I7", "name": "Ernst Brandt", "sex": "M", "birth": {"date": "1862", "place": "Hannover"}, "death": {"date": "1931", "place": "Hannover"}, "image": null, "relation": "Urgroßvater väterlicherseits", "directLine": true}},
+      {"key": "m.V.M", "card": {"visible": true, "xref": "I10", "name": "Anna Kessler", "sex": "F", "birth": {"date": "1897", "place": "Celle"}, "death": null, "image": null, "relation": "Großmutter väterlicherseits", "directLine": true}, "weitereEltern": true},
+      {"key": "m.V.M.V", "card": {"visible": true, "xref": "I7", "name": "Ernst Brandt", "sex": "M", "birth": {"date": "1862", "place": "Hannover"}, "death": {"date": "1931", "place": "Hannover"}, "image": null, "relation": "Urgroßvater väterlicherseits", "directLine": true}},
+      {"key": "m.M", "card": {"visible": true, "xref": "I5", "name": "Helga Lenz", "sex": "F", "birth": {"date": "30. August 1926", "place": "Lindau"}, "death": null, "image": null, "relation": "Mutter", "directLine": true}},
+      {"key": "m.M.V", "card": {"visible": false}},
+      {"key": "m.M.M", "card": {"visible": false}},
+      {"key": "m.k0", "card": {"visible": false}},
+      {"key": "m.k1", "card": {"visible": true, "xref": "I11", "name": "Felix Brandt", "sex": "M", "birth": {"date": "4. Juni 1979", "place": "Hamburg"}, "death": null, "image": null, "relation": "Sohn", "directLine": true}, "weitereEhe": true},
+      {"key": "m.k1.p", "card": {"visible": true, "xref": "I12", "name": "Marion Egger", "sex": "F", "birth": {"date": "2. Juli 1981", "place": "Bremen"}, "death": null, "image": null, "relation": "Schwiegertochter", "directLine": false}},
+      {"key": "m.k1.k0", "card": {"visible": true, "xref": "I13", "name": "Lina Brandt", "sex": "F", "birth": {"date": "2. Februar 2005", "place": "Hamburg"}, "death": null, "image": null, "relation": "Enkelin", "directLine": true}},
+      {"key": "m.k1.k1", "card": {"visible": true, "xref": "I14", "name": "Noah Brandt", "sex": "M", "birth": null, "death": null, "image": null, "relation": "Enkel", "directLine": true}},
+      {"key": "m.k2", "card": {"visible": true, "xref": "I15", "name": "Mara Brandt", "sex": "F", "birth": {"date": "17. November 1984", "place": "Berlin"}, "death": null, "image": null, "relation": "Tochter", "directLine": true}}
+    ]
+  }
+}
