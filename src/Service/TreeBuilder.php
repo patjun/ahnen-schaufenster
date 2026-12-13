@@ -166,6 +166,11 @@ class TreeBuilder
         $familien = [];
 
         foreach ($person->childFamilies() as $familie) {
+            // childFamilies() filtert bei SHOW_PRIVATE_RELATIONSHIPS=1 nicht nach Zugriff: selbst prüfen.
+            if (!$familie->canShow()) {
+                continue;
+            }
+
             $familien[$familie->xref()] = $familie;
             $liste[]                    = [
                 'family'   => $familie->xref(),
@@ -297,10 +302,14 @@ class TreeBuilder
     }
 
     /**
-     * Eine Elternfamilie ist umschaltbar, wenn mindestens ein Elternteil sichtbar ist.
+     * Eine Elternfamilie ist umschaltbar, wenn sie selbst sichtbar ist und mindestens ein Elternteil sichtbar ist.
      */
     private function hatSichtbareEltern(Family $familie): bool
     {
+        if (!$familie->canShow()) {
+            return false;
+        }
+
         $vater  = $familie->husband(Auth::PRIV_HIDE);
         $mutter = $familie->wife(Auth::PRIV_HIDE);
 
