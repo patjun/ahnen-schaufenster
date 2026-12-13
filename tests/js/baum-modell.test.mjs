@@ -148,6 +148,41 @@ test('baue: Umschalter an Mitte, Vorfahren (≥ 2 Elternfamilien) und Nachkommen
     assert.deepEqual(mehrAn(baue(graf, zustandMit({ eltern: { m: 'F99' } }))), mehrAn(baue(graf, grundzustand())));
 });
 
+test('baue: Rand-Nachkomme mit zwei Ehen zeigt Partner und Umschalter, „mehr“ nur bei sichtbarem Kind (D16)', () => {
+    const person = (xref, ehen = []) => ({
+        card: { visible: true, xref, name: 'X', sex: 'U', imBaum: true }, elternfamilien: [], elternVerborgen: false, ehen,
+    });
+    const g = {
+        mitte: 'I1',
+        personen: {
+            I1: person('I1', ['F1']), I2: person('I2'), I3: person('I3', ['F2']), I4: person('I4'),
+            I5: person('I5', ['F4', 'F5', 'F6']), I8: person('I8'), I9: person('I9'), I10: person('I10'), I11: person('I11'),
+        },
+        familien: {
+            F1: { V: 'I1', M: 'I2', kinder: ['I3'] },
+            F2: { V: 'I3', M: 'I4', kinder: ['I5'] },
+            F4: { V: 'I5', M: 'I8', kinder: ['I9'] },
+            F5: { V: 'I5', M: 'I10', kinder: [false] },
+            F6: { V: 'I5', M: 'I11', kinder: [] },
+        },
+    };
+    // I5 steht als Enkel (m.k0.k0) am unteren Rand.
+    const grund = baue(g, grundzustand());
+    assert.equal(belegung(grund)['m.k0.k0'], 'I5');
+    assert.equal(belegung(grund)['m.k0.k0.p'], 'I8', 'Partner der ersten Ehe schon am Rand');
+    assert.deepEqual(nachKey(grund).get('m.k0.k0').ehen.map((e) => e.label), ['Ehe 1 von 3 ⇄', 'Ehe 2 von 3 ⇄', 'Ehe 3 von 3 ⇄']);
+    assert.deepEqual(mehrAn(grund), { 'm.k0.k0': 'unten' });
+
+    // Zweite Ehe: Partnerin da, das einzige Kind ist verborgen → kein „mehr“; dritte Ehe ohne Kinder ebenso.
+    for (const [ehe, partner] of [['F5', 'I10'], ['F6', 'I11']]) {
+        const baum = baue(g, zustandMit({ ehe: { 'm.k0.k0': ehe } }));
+        assert.equal(belegung(baum)['m.k0.k0.p'], partner, `${ehe}: Partner am Rand`);
+        assert.deepEqual(mehrAn(baum), {}, `${ehe}: nichts Sichtbares darunter`);
+        assert.equal(nachKey(baum).get('m.k0.k0').ehe, ehe);
+        assert.equal(nachKey(baum).get('m.k0.k0').ehen.length, 3, `${ehe}: Umschalter bleibt`);
+    }
+});
+
 test('baue: zweite Ehe eines Nachkommen – verborgener Partner ohne Kasten, verborgenes Kind als Kästchen', () => {
     const baum = baue(graf, zustandMit({ ehe: { 'm.k0': 'F16' } }));
     const b = belegung(baum);
@@ -272,6 +307,27 @@ test('pfad: Ahnenschwund – gleich lang, segmentweise V vor M', () => {
     assert.deepEqual(pfad(graf, 'I16'), { zustand: grundzustand(), ziel: 'm.V.M.V' });
 });
 
+test('pfad: Gleichstand segmentweise – p vor k0, numerisch k2 vor k10', () => {
+    const karte = (xref) => ({ visible: true, xref, name: 'X', sex: 'U', imBaum: true });
+    const person = (xref, ehen = []) => ({ card: karte(xref), elternfamilien: [], elternVerborgen: false, ehen });
+    // I9 ist Partner (m.p) und erstes Kind (m.k0) derselben Ehe: gleich lang, p kommt vor k0.
+    const partnerVorKind = {
+        mitte: 'I1',
+        personen: { I1: person('I1', ['F1']), I9: person('I9') },
+        familien: { F1: { V: 'I1', M: 'I9', kinder: ['I9'] } },
+    };
+    assert.deepEqual(pfad(partnerVorKind, 'I9'), { zustand: grundzustand(), ziel: 'm.p' });
+
+    // I9 steht als drittes (k2) und als elftes Kind (k10): numerisch k2 < k10, nicht textlich.
+    const kinder = Array.from({ length: 11 }, (_, i) => (i === 2 || i === 10 ? 'I9' : false));
+    const zahlen = {
+        mitte: 'I1',
+        personen: { I1: person('I1', ['F1']), I9: person('I9') },
+        familien: { F1: { V: 'I1', M: null, kinder } },
+    };
+    assert.deepEqual(pfad(zahlen, 'I9'), { zustand: grundzustand(), ziel: 'm.k2' });
+});
+
 test('pfad: jenseits der Ränder werden 3, 5 … oben bzw. 2, 4 … unten aufgeklappt', () => {
     assert.deepEqual(pfad(graf, 'I10'), { zustand: zustandMit({ offen: ['m.V.V.V'] }), ziel: 'm.V.V.V.V' });
     assert.deepEqual(pfad(graf, 'I12'), { zustand: zustandMit({ offen: ['m.V.V.V'] }), ziel: 'm.V.V.V.V.V' });
@@ -381,6 +437,36 @@ test('layout: ungleich tiefe Äste unten (Urenkel und tiefer) überlappen nicht'
     pruefeAbstaende(e);
     // Linie vom tiefsten Kind zu seinem Paar
     assert.ok(e.linien.some((li) => li.von === 'm.k0.k0.k0.k0.k0' && li.nach === 'm.k0.k0.k0.k0'));
+});
+
+test('layout: viele Kinder mit Partnern und Enkeln überlappen nie, Rahmen umschließt alle Kästen', () => {
+    const knoten = [sichtbar('m', 'I1'), sichtbar('m.p', 'I2')];
+    let n = 3;
+    for (let i = 0; i < 9; i++) {
+        // jedes vierte Kind ist verborgen (Kästchen ohne Partner und ohne Kinder)
+        knoten.push(i % 4 === 3 ? verborgen(`m.k${i}`) : sichtbar(`m.k${i}`, `I${n++}`));
+        if (i % 2 === 0) {
+            knoten.push(sichtbar(`m.k${i}.p`, `I${n++}`));
+        }
+        for (let j = 0; j < (i % 3) * 2; j++) {
+            if (i % 4 !== 3) {
+                knoten.push(sichtbar(`m.k${i}.k${j}`, `I${n++}`));
+            }
+        }
+    }
+    const e = layout(baumAus(knoten), MASSE);
+    assert.equal(e.kaesten.length, knoten.length);
+    pruefeAbstaende(e);
+    // Geschwister bleiben in Schlüsselreihenfolge von links nach rechts, auch das verborgene (k3, k7).
+    const l = lagen(e);
+    for (let i = 1; i < 9; i++) {
+        assert.ok(l.get(`m.k${i}`).x > l.get(`m.k${i - 1}`).x, `m.k${i} rechts von m.k${i - 1}`);
+    }
+    // Rahmen umschließt jeden Kasten.
+    for (const k of e.kaesten) {
+        assert.ok(k.x - MASSE.breite / 2 >= e.rahmen.links && k.x + MASSE.breite / 2 <= e.rahmen.rechts, k.key);
+        assert.ok(k.y - MASSE.hoehe / 2 >= e.rahmen.oben && k.y + MASSE.hoehe / 2 <= e.rahmen.unten, k.key);
+    }
 });
 
 test('layout: Kind mit Partner als Paar-Einheit, Enkel mittig unter dem Paar', () => {

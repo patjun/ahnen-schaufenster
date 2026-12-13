@@ -7,7 +7,9 @@
 // Du bleibst immer die Mitte. Geprüft: Grundzustand (3 hoch, 2 runter), „▲ mehr“/„▼ mehr“/„weniger“, die Umschalter an
 // Nachkomme, Vorfahr und Mitte (nur dieser Ast ändert sich), das betätigte Kästchen bleibt stehen (±2 px), Klick öffnet
 // den Lebensweg, „Im Baum zeigen“ darin, ?person= (Pfad offen, Ziel markiert und sichtbar; sonst Hinweis), Telefonbreite,
-// Neuladen = Grundzustand, Tastatur, Zoom und Verschieben. Erfundene Daten: tests/fixtures/baum-graf.json, die per
+// Neuladen = Grundzustand, Zurück verlässt die Seite, Knopfgruppen benachbarter Kästchen überlappen nicht, der Hinweis zu
+// einem unbekannten ?person= verschwindet beim ersten Knopf, der Fokus kehrt nach einem Neuzeichnen bei offenem Lebensweg
+// ans Kästchen zurück, Tastatur, Zoom und Verschieben. Erfundene Daten: tests/fixtures/baum-graf.json, die per
 // route.fulfill statt des echten Graphen in data-graf der Seite steht; der Rest läuft mit den echten Daten des Testkontos.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,9 +61,10 @@ const istBaumSeite = (u) => /schaufenster(%2F|\/)baum(?!%2F|\/)/.test(u.href ?? 
 
 /**
  * Meldet sich an (Testkonto `konto`) und öffnet die Baum-Ansicht, mit `person` als ?person=. `fixture`: die Seite trägt
- * den erfundenen Graphen statt des echten.
+ * den erfundenen Graphen statt des echten (`true`: baum-graf.json, ein Text: dieser Graph als JSON).
  */
 async function seite({ breite = 1440, hoehe = 900, bewegung = false, person = null, konto = KONTO, fixture = false, touch = false } = {}) {
+    const graph = typeof fixture === 'string' ? fixture : FIXTURE;
     const context = await browser.newContext({
         viewport: { width: breite, height: hoehe },
         ignoreHTTPSErrors: true,
@@ -73,7 +76,7 @@ async function seite({ breite = 1440, hoehe = 900, bewegung = false, person = nu
     if (fixture) {
         await context.route(istBaumSeite, async (route) => {
             const antwort = await route.fetch();
-            const html = (await antwort.text()).replace(/data-graf="[^"]*"/, () => `data-graf="${htmlAttribut(FIXTURE)}"`);
+            const html = (await antwort.text()).replace(/data-graf="[^"]*"/, () => `data-graf="${htmlAttribut(graph)}"`);
 
             return route.fulfill({ response: antwort, body: html });
         });
@@ -425,6 +428,38 @@ test('Neuladen zeigt den Grundzustand (Aufklappen und Umschalten werden nicht ge
     assert.deepEqual(await kaesten(page), grund);
 }));
 
+
+test('Zurück verlässt die Baum-Seite, statt Aufklappschritte zurückzunehmen', { skip: SKIP }, () => lauf({ fixture: true }, async (page) => {
+    const baumAdresse = page.url();
+    await betaetige(page, 'm.V.V.V', 'klappen');
+    await betaetige(page, 'm.k0', 'ehe');
+    await page.goBack();
+    await page.waitForFunction((a) => location.href !== a, baumAdresse);
+    assert.equal(await page.locator('#baum').count(), 0, 'nicht mehr auf der Baum-Seite');
+    assert.match(decodeURIComponent(page.url()), /schaufenster/, 'zurück auf der Seite davor');
+}));
+
+// ── Hinweis zu einem unbekannten ?person= ────────────────────────────────────
+
+// Der erste Knopf ist immer „mehr“ oder ein Umschalter („weniger“ gibt es erst danach).
+for (const [name, key, aktion] of [['▲ mehr', 'm.V.V.V', 'klappen'], ['Ehe-Umschalter', 'm.k0', 'ehe'], ['Eltern-Umschalter', 'm', 'eltern']]) {
+    test(`Hinweis zu unbekanntem ?person= steht beim Laden und verschwindet beim ersten Knopf (${name})`, { skip: SKIP }, () => lauf({ fixture: true, person: 'I999999999' }, async (page) => {
+        assert.equal(await page.textContent('#baum .baum-meldung'), MELDUNG);
+        await betaetige(page, key, aktion);
+        assert.equal(await page.textContent('#baum .baum-meldung'), '');
+    }));
+}
+
+test('Hinweis zu unbekanntem ?person= verschwindet bei erfolgreichem „Im Baum zeigen“', { skip: SKIP }, () => lauf({ person: 'I999999999' }, async (page) => {
+    assert.equal(await page.textContent('#baum .baum-meldung'), MELDUNG);
+    await page.locator(`${AKTUELL} > button.kasten[data-key="m.V"], ${AKTUELL} > button.kasten[data-key="m.M"]`).first().click();
+    await page.waitForSelector('.leben .im-baum-zeigen');
+    await page.click('.leben .im-baum-zeigen');
+    await page.waitForFunction(() => !document.querySelector('.leben'));
+    await page.waitForSelector(`${AKTUELL} > .kasten.ziel`);
+    assert.equal(await page.textContent('#baum .baum-meldung'), '');
+}));
+
 // ── Telefon, Verschieben, Zoomen ─────────────────────────────────────────────
 
 /** Überlappungen und abgeschnittener Inhalt unter allen Kästchen und Knöpfen am Kästchen. */
@@ -496,6 +531,83 @@ test('Kästchen und Knöpfe überlappen und kürzen nichts, bei Schrift 100 % un
         assert.deepEqual(befund.ueberlappt, [], `keine Überlappung bei ${schrift} %`);
         assert.deepEqual(befund.abgeschnitten, [], `nichts abgeschnitten bei ${schrift} %`);
     }
+}));
+
+/**
+ * Graph, in dem zwei benachbarte Vorfahren (Vater und Mutter von m.V.V, am Rand) je zwei Elternfamilien haben: über beiden
+ * Kästchen sitzen „▲ mehr“ bzw. „weniger“ und ein Umschalter „⇄ Adoptiveltern“, zusammen breiter als ein Kästchen.
+ */
+function graphMitZweiUmschaltern() {
+    const graf = fixtureGraf();
+    const person = (xref) => ({
+        card: { ...graf.personen.I10.card, xref, name: `Vorfahr ${xref}` },
+        elternfamilien: [], elternVerborgen: false, ehen: [],
+    });
+    const familie = (id, v, m) => {
+        for (const x of [v, m]) graf.personen[x] = person(x);
+        graf.familien[id] = { V: v, M: m, kinder: [] };
+    };
+    familie('F60', 'I40', 'I41');
+    familie('F61', 'I42', 'I43');
+    familie('F62', 'I44', 'I45');
+    graf.personen.I7.elternfamilien.push({ family: 'F60', label: 'Adoptiveltern' });
+    graf.personen.I9.elternfamilien.push({ family: 'F61', label: 'Leibliche Eltern' }, { family: 'F62', label: 'Adoptiveltern' });
+
+    return JSON.stringify({ graf });
+}
+
+/** Knopfgruppen, in denen ein Knopf unter dem anderen steht (umgebrochen). */
+const umgebrocheneGruppen = (page) => page.$$eval(`${AKTUELL} > .baum-schalter`, (g) => g.filter((x) => x.lastElementChild.offsetTop > x.firstElementChild.offsetTop).length);
+
+for (const [name, optionen] of [['Desktop', {}], ['Telefon (44 px)', { breite: 390, hoehe: 844, touch: true }]]) {
+    test(`Knopfgruppen benachbarter Kästchen überlappen sich nicht und nicht die Kästchen (zwei Umschalter, ${name})`, { skip: SKIP }, () => lauf({ fixture: graphMitZweiUmschaltern(), ...optionen }, async (page) => {
+        const pruefe = async (wo) => {
+            const befund = await layoutBefund(page);
+            assert.deepEqual(befund.ueberlappt, [], `keine Überlappung ${wo}`);
+            assert.deepEqual(befund.abgeschnitten, [], `nichts abgeschnitten ${wo}`);
+            // Jede Gruppe ist höchstens so breit wie ihr Kästchen plus Paarabstand.
+            const zuBreit = await page.$$eval(`${AKTUELL} > .baum-schalter`, (gruppen) => gruppen.filter((g) => {
+                const k = document.querySelector(`#baum .baum-kaesten > .kasten[data-key="${g.dataset.key}"]`).getBoundingClientRect();
+                return g.getBoundingClientRect().width > k.width * 1.15;  // Paarabstand ist .75rem bei 9.5rem Kästchenbreite (8 %)
+            }).map((g) => g.dataset.key));
+            assert.deepEqual(zuBreit, [], `Gruppen nicht breiter als Kästchen + Paarabstand ${wo}`);
+        };
+        assert.equal(await text(knopf(page, 'm.V.V.V', 'eltern')), '⇄ Adoptiveltern');
+        assert.equal(await text(knopf(page, 'm.V.V.M', 'eltern')), '⇄ Adoptiveltern');
+        assert.ok(await umgebrocheneGruppen(page) >= 2, 'beide Gruppen sind umgebrochen (nicht leer geprüft)');
+        await pruefe('im Grundzustand');
+
+        await betaetige(page, 'm.V.V.V', 'klappen');
+        await betaetige(page, 'm.V.V.M', 'klappen');
+        assert.equal(await text(knopf(page, 'm.V.V.V', 'klappen')), 'weniger');
+        assert.equal(await text(knopf(page, 'm.V.V.M', 'klappen')), 'weniger');
+        assert.ok(await umgebrocheneGruppen(page) >= 2, 'weniger + Umschalter sind umgebrochen');
+        await pruefe('mit „weniger“ und Umschalter');
+
+        // Tasten und Fokus bleiben benutzbar: die umgebrochenen Knöpfe liegen ganz im Bild der Fläche, wenn man sie hinzieht.
+        await ziehZurMitte(page, `${AKTUELL} > .baum-schalter > .schalter[data-key="m.V.V.M"][data-aktion="eltern"]`);
+        assert.equal(await imBild(page, `${AKTUELL} > .baum-schalter > .schalter[data-key="m.V.V.M"][data-aktion="eltern"]`), true);
+        await schriftStufe(page, '200');
+        await pruefe('bei Schrift 200 %');
+    }));
+}
+
+test('Lebensweg offen und Baum zeichnet neu (Schriftstufe): Schließen gibt den Fokus dem neuen Kästchen derselben Person', { skip: SKIP }, () => lauf({}, async (page) => {
+    const kasten = page.locator(`${AKTUELL} > button.kasten[data-key="m.V"], ${AKTUELL} > button.kasten[data-key="m.M"]`).first();
+    const key = await kasten.getAttribute('data-key');
+    const xref = await kasten.getAttribute('data-xref');
+    await kasten.click();
+    await page.waitForSelector('.leben .leben-name');
+    await page.evaluate((k) => { window.__alt = document.querySelector(`#baum .baum-kaesten > .kasten[data-key="${k}"]`); }, key);
+    // Wie im Ansicht-Menü des Lebenswegs: größere Schrift misst den Baum neu und ersetzt alle Kästchen.
+    await schriftStufe(page, '200');
+    assert.equal(await page.evaluate(() => window.__alt.isConnected), false, 'das angeklickte Kästchen wurde ersetzt');
+    assert.equal(await page.locator('.leben').count(), 1, 'Lebensweg bleibt offen');
+
+    await page.click('.leben .leben-schliessen');
+    await page.waitForFunction(() => !document.querySelector('.leben'));
+    const fokus = await page.evaluate(() => ({ key: document.activeElement?.dataset.key, xref: document.activeElement?.dataset.xref, imBaum: !!document.activeElement?.closest('#baum .baum-ebene > .baum-kaesten'), verbunden: document.activeElement?.isConnected }));
+    assert.deepEqual(fokus, { key, xref, imBaum: true, verbunden: true }, 'Fokus am neuen Kästchen derselben Person');
 }));
 
 test('Telefonbreite: Knöpfe mindestens 44 × 44 px und mit dem Finger treffbar, Verschieben und Zoomen intakt', { skip: SKIP }, () => lauf({ fixture: true, breite: 390, hoehe: 844, touch: true }, async (page) => {
@@ -672,3 +784,18 @@ test('Konto ohne Personenverknüpfung: Baum der Ersatz-Startperson ohne Verwandt
     assert.equal(await page.$$eval('#baum .kasten.direkt', (z) => z.length), 0, 'keine direkte Linie');
     assert.deepEqual(await kaesten(page), erwartet(await grafDerSeite(page), grundzustand()));
 }));
+
+test('Konto ohne Personenverknüpfung: ?person= zeigt eine Person aus dem Baum der Ersatz-Startperson, Mitte bleibt die Ersatzperson', { skip: SKIP }, async () => {
+    let graf;
+    await lauf({ konto: 'test-ohne-person' }, async (page) => { graf = await grafDerSeite(page); });
+    // Der entfernteste Verwandte im Graphen der Ersatzperson (längster Schlüssel): Erreichbarkeit bezieht sich auf sie, nicht auf den Betrachter.
+    const [ziel, treffer] = Object.keys(graf.personen).filter((x) => x !== graf.mitte).map((x) => [x, pfad(graf, x)])
+        .sort((a, b) => b[1].ziel.length - a[1].ziel.length)[0];
+    await lauf({ konto: 'test-ohne-person', person: ziel }, async (page) => {
+        assert.equal(await page.$eval('#baum .kasten.mitte', (k) => k.dataset.xref), graf.mitte, 'Mitte bleibt die Ersatz-Startperson');
+        assert.equal(await page.$eval(`${AKTUELL} > .kasten.ziel`, (k) => k.dataset.key), treffer.ziel);
+        assert.equal(await page.$eval(`${AKTUELL} > .kasten.ziel`, (k) => k.dataset.xref), ziel);
+        assert.equal(await imBild(page, `${AKTUELL} > .kasten.ziel`), true, 'Ziel im Bild');
+        assert.equal(await page.textContent('#baum .baum-meldung'), '', 'keine Meldung');
+    });
+});

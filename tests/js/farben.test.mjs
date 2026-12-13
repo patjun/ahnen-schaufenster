@@ -121,6 +121,8 @@ const PAARE = [
     { name: 'Rand Mitte im Baum', vorne: 'var(--gold-hell)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
     { name: 'Zweig im Baum (Grund)', vorne: 'var(--baum-zweig)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
     { name: 'Zweig im Baum (Scheibe)', vorne: 'var(--baum-zweig)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    // Schrift der Knöpfe am Kästchen (.schalter) und der Zoom-Knöpfe: --gold-hell auf --baum-knopf (baum.css), in beiden Modi.
+    { name: 'Schrift Knopf am Kästchen / Zoom im Baum (gold-hell auf baum-knopf)', vorne: 'var(--gold-hell)', hinten: ['var(--baum-knopf)'], min: 4.5, minKontrast: 7 },
     { name: 'Rand Zoom-Knopf im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
     // Knöpfe am Kästchen (.schalter: mehr/weniger/Umschalter) tragen denselben Rand auf --baum-knopf; beim Überfahren Gold.
     // Sie liegen in der Lücke zwischen den Reihen, also auf dem Grund bzw. der Scheibe.
@@ -167,6 +169,17 @@ for (const modus of ['normal', 'kontrast']) {
         assert.deepEqual(fehler, []);
     });
 }
+
+test('baum.css: Knopf am Kästchen und Zoom-Knopf nutzen genau das geprüfte Paar --gold-hell auf --baum-knopf', () => {
+    const regeln = css('baum.css');
+    for (const selektor of ['.baum-zoom button', '.schalter']) {
+        const start = regeln.indexOf(`${selektor} {`);
+        assert.notEqual(start, -1, selektor);
+        const koerper = regeln.slice(regeln.indexOf('{', start) + 1, regeln.indexOf('}', start));
+        assert.match(koerper, /background:\s*var\(--baum-knopf\)\s*;/, `${selektor}: Hintergrund`);
+        assert.match(koerper, /\bcolor:\s*var\(--gold-hell\)\s*;/, `${selektor}: Schrift`);
+    }
+});
 
 test('keine festen Farbwerte außerhalb der Token-Definitionen', () => {
     const funde = [];

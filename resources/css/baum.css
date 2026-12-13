@@ -295,6 +295,8 @@ button.kasten.ziel:hover {
     position: absolute;
     z-index: 2;
     display: flex;
+    flex-wrap: wrap;  /* baum.js setzt max-width (Kästchen + Paarabstand): was nicht daneben passt, steht darunter */
+    justify-content: center;
     gap: .35rem;
     width: max-content;
     transform: translate(-50%, -50%);

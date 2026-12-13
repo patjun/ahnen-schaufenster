@@ -21,10 +21,12 @@ let openView = null;
  * @param {string} xref
  * @param {{apiBase: string, onNavigate: (xref: string) => void, onRestartFrom?: (xref: string, card: object) => void,
  *          isOnStreet: (xref: string) => boolean, isStart?: (xref: string) => boolean,
- *          origin?: HTMLElement|null, inertRoot?: HTMLElement|null,
+ *          origin?: HTMLElement|null, findOrigin?: () => HTMLElement|null, inertRoot?: HTMLElement|null,
  *          restartLabel?: string, onShowInTree?: (xref: string) => void,
  *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
  *        apiBase: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; origin: die angeklickte Karte (Zoom-Start);
+ *        findOrigin: liefert die Karte neu, wenn die angeklickte inzwischen ersetzt wurde (der Baum zeichnet sich neu, solange
+ *        der Lebensweg offen ist); ihr gibt das Schließen den Fokus zurück;
  *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße bzw. der Baum);
  *        onRestartFrom: nur wenn gesetzt, gibt es den Hauptperson-Knopf (im Baum fehlt er: die Mitte bist immer du);
  *        restartLabel: Beschriftung des Hauptperson-Knopfs nach dem Stern (Standard „Zur Hauptperson machen“);
@@ -121,9 +123,18 @@ class LifeView {
         this.content.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: ZOOM_MS + 120, easing: 'ease-out' });
     }
 
+    /** Die angeklickte Karte, falls es sie noch gibt (sonst über findOrigin neu gesucht), sonst null. */
+    currentOrigin() {
+        if (!this.origin?.isConnected) {
+            this.origin = this.opts.findOrigin?.() ?? this.origin;
+        }
+
+        return this.origin?.isConnected ? this.origin : null;
+    }
+
     originRect() {
-        const origin = this.origin;
-        if (!origin || !origin.isConnected) {
+        const origin = this.currentOrigin();
+        if (!origin) {
             return null;
         }
         const target = origin.querySelector('.bild') ?? origin;
@@ -171,8 +182,8 @@ class LifeView {
                 .finished.then(finish, finish);
         }
 
-        if (toCard && this.origin?.isConnected) {
-            this.origin.focus({ preventScroll: true });
+        if (toCard) {
+            this.currentOrigin()?.focus({ preventScroll: true });
         }
     }
 

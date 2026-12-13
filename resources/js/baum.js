@@ -140,7 +140,8 @@ class Baum {
         new MutationObserver(() => this.neuMessenBald()).observe(document.documentElement,
             { attributes: true, attributeFilter: ['data-schrift', 'data-kontrast-aktiv', 'data-schmal'] });
 
-        this.masse = this.messen();
+        this.basisMasse = this.messen();
+        this.masse = this.basisMasse;
         const start = this.ziel ? pfad(this.graf, this.ziel) : null;
         if (start) {
             this.zustand = start.zustand;
@@ -178,6 +179,8 @@ class Baum {
             hoehe: Math.ceil(r.height),
             abstandX: Math.round(rem * 1.25),
             abstandY: Math.max(Math.round(rem * 2.5), Math.ceil(knopf.height) + Math.round(rem * 0.75)),
+            // Reihenabstand für Knopfgruppen, die in zwei Zeilen umbrechen (zwei Knöpfe, zusammen breiter als ihr Kästchen)
+            abstandY2: Math.max(Math.round(rem * 2.5), 2 * Math.ceil(knopf.height) + Math.round(rem * 0.35) + Math.round(rem * 0.75)),
             abstandPaar: Math.round(rem * 0.75),
         };
     }
@@ -186,10 +189,10 @@ class Baum {
         cancelAnimationFrame(this.messFrame);
         this.messFrame = requestAnimationFrame(() => {
             const masse = this.messen();
-            if (['breite', 'hoehe', 'abstandX', 'abstandY'].every((m) => masse[m] === this.masse[m])) {
+            if (['breite', 'hoehe', 'abstandX', 'abstandY', 'abstandY2'].every((m) => masse[m] === this.basisMasse[m])) {
                 return;
             }
-            this.masse = masse;
+            this.basisMasse = masse;
             const fokus = this.fokusMerken();
             // Die Mitte bleibt an ihrer Bildschirmstelle.
             this.anzeigen({ gleiten: false, anker: 'm' });
@@ -212,6 +215,31 @@ class Baum {
         const altAnker = anker && alt.lage?.kaesten.find((k) => k.key === anker);
 
         this.baum = baue(this.graf, this.zustand);
+        this.masse = this.basisMasse;
+        this.zeichnen();
+        // Brechen Knopfgruppen in zwei Zeilen um (zwei breite Knöpfe über einem Kästchen), braucht die Lücke zwischen den
+        // Reihen die doppelte Höhe: neu anordnen. Der Umbruch hängt nur von der Breite ab, nicht vom Reihenabstand.
+        if (this.gruppenUmbrechen()) {
+            this.masse = { ...this.basisMasse, abstandY: this.basisMasse.abstandY2 };
+            this.zeichnen();
+        }
+
+        const neuAnker = altAnker && this.lage.kaesten.find((k) => k.key === anker);
+        if (neuAnker) {
+            const z = this.ansicht.z;
+            this.ansichtSetzen({
+                x: this.ansicht.x + (altAnker.x - neuAnker.x) * z,
+                y: this.ansicht.y + (altAnker.y - neuAnker.y) * z,
+                z,
+            });
+        }
+        if (gleiten && alt.lage && !reducedMotion()) {
+            this.gleiten(alt);
+        }
+    }
+
+    /** Ordnet `this.baum` mit `this.masse` an und ersetzt den Inhalt der Ebene (Kästchen, Knopfgruppen, Linien). */
+    zeichnen() {
         this.lage = layout(this.baum, this.masse);
         const doppelt = mehrfach(this.baum.knoten);
         const nachKey = new Map(this.baum.knoten.map((k) => [k.key, k]));
@@ -229,19 +257,11 @@ class Baum {
         this.linien = this.linienEbene(this.lage);
         this.ebene.style.setProperty('--kasten-h', `${this.masse.hoehe}px`);
         this.ebene.replaceChildren(this.linien, liste);
+    }
 
-        const neuAnker = altAnker && this.lage.kaesten.find((k) => k.key === anker);
-        if (neuAnker) {
-            const z = this.ansicht.z;
-            this.ansichtSetzen({
-                x: this.ansicht.x + (altAnker.x - neuAnker.x) * z,
-                y: this.ansicht.y + (altAnker.y - neuAnker.y) * z,
-                z,
-            });
-        }
-        if (gleiten && alt.lage && !reducedMotion()) {
-            this.gleiten(alt);
-        }
+    /** Steht in einer Knopfgruppe ein Knopf unter dem anderen (Umbruch)? offsetTop ignoriert den Zoom der Ebene. */
+    gruppenUmbrechen() {
+        return [...this.ebene.querySelectorAll('.baum-schalter')].some((g) => g.lastElementChild.offsetTop > g.firstElementChild.offsetTop);
     }
 
     /**
@@ -320,6 +340,9 @@ class Baum {
         }
 
         const luecke = this.masse.hoehe / 2 + this.masse.abstandY / 2;
+        // Zwei Knopfgruppen nebeneinander (Paar: Abstand abstandPaar) dürfen sich nicht berühren: Breite höchstens Kästchen
+        // plus Paarabstand, was darüber hinausgeht, bricht in eine zweite Zeile um.
+        const hoechstBreite = this.masse.breite + this.masse.abstandPaar - 2;
         const gruppe = (knoepfe, seite, mitteY) => {
             if (knoepfe.length === 0) {
                 return null;
@@ -327,6 +350,7 @@ class Baum {
             const g = el('div', { class: `baum-schalter baum-schalter-${seite}`, 'data-key': knoten.key }, ...knoepfe);
             g.style.left = `${x}px`;
             g.style.top = `${mitteY}px`;
+            g.style.maxWidth = `${hoechstBreite}px`;
 
             return g;
         };
@@ -353,6 +377,8 @@ class Baum {
     zustandAendern(key, aktion, zustand) {
         const tastatur = this.flaeche.contains(document.activeElement);
         this.zustand = zustand;
+        // Der Hinweis zu einem unbekannten ?person= gilt nur für den Anfang.
+        this.meldungSetzen('');
         this.anzeigen({ anker: key });
         if (tastatur) {
             this.fokusWiederherstellen({ key, aktion });
@@ -389,6 +415,8 @@ class Baum {
         openLife(xref, {
             apiBase: this.leben,
             origin: kasten,
+            // Zeichnet der Baum neu, während der Lebensweg offen ist (Schriftstufe), gibt es das Kästchen nur noch neu.
+            findOrigin: () => this.kastenZu(xref, kasten.dataset.key),
             inertRoot: this.root,
             silhouettes: this.silhouetten,
             loginUrl: this.loginUrl,
@@ -418,6 +446,13 @@ class Baum {
         const ziel = this.lage.kaesten.find((k) => k.key === ergebnis.ziel);
         this.ansichtSetzen(zentriereAuf([ziel.x, ziel.y], this.ansicht.z, this.flaecheMasse()), { weich: true });
         this.kaesten.get(ergebnis.ziel)?.focus({ preventScroll: true });
+    }
+
+    /** Das aktuelle Kästchen der Person: am alten Schlüssel, sonst irgendeines mit dieser XREF; sonst null. */
+    kastenZu(xref, key) {
+        const dort = this.kaesten.get(key);
+
+        return dort?.dataset.xref === xref ? dort : ([...this.kaesten.values()].find((k) => k.dataset.xref === xref) ?? null);
     }
 
     meldungSetzen(text) {
