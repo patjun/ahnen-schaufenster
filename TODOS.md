@@ -55,26 +55,7 @@
 
 ## Baum
 
-- **P2 – Aufklappen der Äste im Baum (0.5.1)**
-  - **What:** „▲ mehr“ / „▼ mehr“ an den Rand-Ästen lädt 2 weitere Generationen dieses Astes; „weniger“ klappt zurück.
-  - **Why:** weit zurückschauen und sich selbst gleichzeitig im Bild behalten.
-  - **Pros:** ursprünglicher Wunsch aus der Planung (C2).
-  - **Cons:** Teilbaum-Einsetzen mit relativen Pfadschlüsseln, Layout einseitig gewachsener Äste, API-Grenzen (oben ≤ 4).
-  - **Context:** im Eng-Review 0.5.0 verschoben (D9). Regeln stehen im Designdokument `docs/designs/baum-sanduhr.md` (Abschnitt Aufklappen, R3-1/R3-2). Einstieg: `resources/js/baum-modell.js`, `src/Service/TreeBuilder.php`.
-  - **Depends on:** 0.5.0 veröffentlicht.
-
-- **P3 – Umschalter an inneren Knoten (0.5.1)**
-  - **What:** „Ehe 1 von 2 ⇄“ an Kindern und „⇄ Adoptiveltern“ an Vorfahren direkt im Baum umschalten (heute nur an der Mitte, sonst Hinweis + Klick zur Mitte).
-  - **Why:** ein Klick weniger.
-  - **Pros:** nutzt dieselbe Teilbaum-Mechanik wie das Aufklappen.
-  - **Cons:** Teilbaum-Ersatz, Aufklappungen darunter verfallen.
-  - **Context:** verschoben per D10. **Depends on:** Aufklappen (0.5.1).
-
-- **P3 – Zurück stellt den ganzen Baumzustand wieder her (0.5.1)**
-  - **What:** Browser-Zurück/Vor stellt neben der Mitte auch Aufklappungen und Umschalter aus `history.state` wieder her.
-  - **Why:** Komfort beim Hin- und Herwandern.
-  - **Pros:** fühlt sich „perfekt“ an. **Cons:** Nachladen in fester Reihenfolge, Teilfehler.
-  - **Context:** verschoben per D1. **Depends on:** Aufklappen und innere Umschalter.
+<!-- Aufklappen, innere Umschalter: in 0.5.0 übernommen (Eng-Review 2, E3/E6); Zurück-Wiederherstellung entfällt (E7). -->
 
 - **P3 – Pfeiltasten-Wandern im Baum**
   - **What:** Mit Pfeiltasten von Kästchen zu Kästchen (hoch = Eltern, runter = Kinder, seitlich = Nachbarn).
