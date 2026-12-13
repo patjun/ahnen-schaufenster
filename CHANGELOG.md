@@ -13,25 +13,40 @@ Funktionen; **PATCH** für Fehlerbehebungen.
 
 ## [0.5.0] – 2026-12-13
 
-Die Baum-Ansicht („Sanduhr“): eine Person in der Mitte, oben ihre Vorfahren, darunter ihre Nachkommen.
+Die Baum-Ansicht („Sanduhr“): du in der Mitte, oben deine Vorfahren, darunter deine Nachkommen, mit Aufklappen statt
+Mitte-Wechsel.
 
 ### Neu
-- **Baum-Ansicht („Sanduhr“)** unter `/tree/tree1/schaufenster/baum`. Die Mitte zeigt die Person mit drei Generationen
-  Vorfahren nach oben und Kindern und Enkeln nach unten (mit den Partnern der Kinder). Ein Klick oder Tipp auf eine
-  Person macht sie zur Mitte, mit einem animierten Übergang. Zurück, Vor und Neuladen zeigen die Mitte wieder in der
-  Grundstellung. Verschieben und Zoomen mit Ziehen, Mausrad, Zwei-Finger-Geste sowie ＋ － und ⊙ Mitte.
-- **Ehen und Elternfamilien:** Hat die Mitte mehrere Ehen oder Elternfamilien, schaltet ein Umschalter daran um. Auf
-  anderen Karten weisen die Hinweise „weitere Ehe“ und „⇄ weitere Eltern“ darauf hin. „◇ kommt mehrfach vor“ markiert
+- **Baum-Ansicht („Sanduhr“)** unter `/tree/tree1/schaufenster/baum`. Du bist immer die Mitte (die mit dem Konto
+  verknüpfte Person, ohne sie die Standardperson des Baums). Im Grundzustand zeigt der Baum drei Generationen Vorfahren
+  nach oben und Kinder und Enkel mit den Partnern nach unten. Die Ebenen bleiben stehen. Verschieben und Zoomen mit
+  Ziehen, Mausrad, Zwei-Finger-Geste sowie ＋ － und ⊙ Mitte.
+- **Aufklappen:** „▲ mehr“ an jedem Rand-Ast der Vorfahren und „▼ mehr“ an jedem Rand-Ast der Nachkommen (nur, wenn
+  dahinter etwas Sichtbares liegt) zeigen je zwei weitere Generationen, ohne Obergrenze; „weniger“ klappt wieder zu.
+  Das betätigte Kästchen bleibt an seiner Bildschirmstelle, die übrigen gleiten an ihre neuen Plätze. Partner stehen
+  als Einzelkästchen ohne eigene Eltern, auch am Rand.
+- **Umschalter an jedem Kästchen:** „Ehe 1 von 2 ⇄“ an dir und jedem Nachkommen mit mehreren Ehen (darunter nur die
+  Kinder dieser Ehe), „⇄ Adoptiveltern“ (bzw. die Art der nächsten Familie) an jedem Vorfahren mit weiterer sichtbarer
+  Elternfamilie. Umschalten ersetzt nur diesen Ast; Aufklappungen darin verfallen. „◇ kommt mehrfach vor“ markiert
   Vorfahren, die über mehrere Linien erscheinen.
-- **Lebensweg ▸** an der Mitte öffnet deren Lebensweg; dort gibt es „★ Zur Mitte machen“.
-- **Tastatur:** Die Reihenfolge mit Tab folgt dem Aufbau, Enter wählt eine Karte. Hoher Kontrast und die Schriftstufen
-  gelten auch hier.
-- **„⌂ Nach Hause“** und **„In der Straße zeigen“** verbinden Baum und Straße.
-- **„Im Baum zeigen“** erscheint an jedem sichtbaren Fenster der Straße und im Lebensweg.
-- **Straße bei einer bestimmten Person:** `?start=<XREF>` öffnet die Straße bei dieser Person; „⌂ Nach Hause“ führt
+- **Lebensweg:** Ein Klick oder Tipp auf ein sichtbares Kästchen öffnet den Lebensweg der Person; Personenlinks im
+  Lebensweg öffnen im Baum deren Lebensweg.
+- **Einmal laden:** Die Seite bringt den Graphen aller erreichbaren Personen mit; Aufklappen und Umschalten laufen im
+  Browser, ohne Nachladen und ohne Einträge im Verlauf. Neuladen und geteilte Links zeigen den Grundzustand.
+- **„Im Baum zeigen“** an sichtbaren Fenstern der Straße und im Lebensweg, aber nur an Personen, die im Baum vorkommen
+  (Vorfahren, Nachkommen, Partner von dir und deinen Nachkommen). `baum?person=<XREF>` klappt die Äste bis zu dieser
+  Person auf, hebt sie hervor und schiebt sie ins Bild. Ist sie nicht erreichbar, verborgen oder unbekannt, zeigt der
+  Baum den Grundzustand mit dem Hinweis „Diese Person kommt in deinem Baum nicht vor. Du siehst deine eigene Familie.“
+  (immer derselbe Text und dieselbe Seite).
+- **„In der Straße zeigen“** führt vom Baum zurück zur Straße.
+- **Tastatur:** Die Reihenfolge mit Tab folgt dem Aufbau, Enter öffnet den Lebensweg. Hoher Kontrast und die
+  Schriftstufen gelten auch hier.
+- **Straße bei einer bestimmten Person:** `?start=<XREF>` öffnet die Straße bei dieser Person; „Nach Hause“ führt
   dann zurück zur eigenen Person.
-- **Schnittstelle** `GET /tree/tree1/schaufenster/api/baum/{xref}[?ehe=&familie=]`, Format in `docs/baum-json.md`.
-  Verborgene oder unbekannte Personen ergeben `{"baum": null, "hidden": true}`.
+- **Schnittstelle** `GET /tree/tree1/schaufenster/api/baum` (ohne XREF, ohne Parameter) liefert den Graphen des
+  Betrachters, Format in `docs/baum-json.md`. Die Baum-Seite trägt ihn als `data-graf`.
+- **Verwandtschaftsnamen** („Urgroßvater“ …) enden nach 16 Schritten; sehr ferne Vorfahren erscheinen im Baum ohne
+  Bezeichnung.
 
 ### Geändert
 - Verborgene Personen kommen überall nur noch als `{"visible": false}` aus dem Server, ohne Kennung (XREF), Namen

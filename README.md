@@ -65,27 +65,42 @@ setzen und mit der Person selbst verknüpfen, nicht mit einem Ereignis. Gruppenf
 
 ### Baum (Sanduhr)
 
-Seit 0.5.0 zeigt `/tree/tree1/schaufenster/baum` eine Person in der Mitte: oben drei Generationen Vorfahren, unten
-Kinder und Enkel mit den Partnern der Kinder. Adresse: `index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum`
-(mit `rewrite_urls=1` auch `/tree/tree1/schaufenster/baum`). Mit `mitte=<XREF>` steht eine bestimmte Person in der
-Mitte; ohne Angabe ist es der Startpunkt der Straße (die eigene Person des Kontos, ohne verknüpfte Person die
-Standardperson des Baums ohne Bezug zum Konto). Die Adresse enthält nur die Mitte: Neuladen und geteilte Links zeigen
-die Grundstellung (erste Ehe, leibliche Eltern). Ehe und Elternfamilie wechselt man nur am Umschalter.
+Seit 0.5.0 zeigt `/tree/tree1/schaufenster/baum` den Stammbaum als Sanduhr: **du** stehst immer in der Mitte (die mit dem
+Konto verknüpfte Person, ohne sie die Standardperson des Baums, dann ohne Bezug zum Konto), oben die Vorfahren, unten
+Kinder und Enkel mit ihren Partnern. Adresse: `index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum` (mit
+`rewrite_urls=1` auch `/tree/tree1/schaufenster/baum`). Die Mitte wechselt nie; die Ebenen bleiben stehen.
 
-- **Bedienung:** Klick oder Tipp auf eine Person macht sie zur Mitte (animierter Übergang). Zurück und Vor des Browsers
-  sowie Neuladen zeigen die Mitte in der Grundstellung. Verschieben und Zoomen mit Ziehen, Mausrad, Zwei-Finger-Geste
-  oder ＋ － ⊙ Mitte. Der Lebensweg öffnet sich über „Lebensweg ▸“ an der Mitte; „★ Zur Mitte machen“ setzt die Person
-  dort als Mitte. Über die Tastatur erreichbar (Tab, Enter); Kontrast und Schriftstufen gelten wie in der Straße.
-- **Ehen und Elternfamilien:** Der Umschalter an der Mitte wechselt zwischen mehreren Ehen oder Elternfamilien; auf
-  anderen Karten zeigen „weitere Ehe“ und „⇄ weitere Eltern“, dass es sie gibt. „◇ kommt mehrfach vor“ markiert einen
+Die Seite lädt **einmal** den ganzen Graphen aller Personen, die du erreichst (Vorfahren, Nachkommen, Partner von dir und
+deinen Nachkommen). Aufklappen und Umschalten laufen danach nur im Browser, ohne Nachladen und ohne Einträge im
+Verlauf. Die Adresse enthält keinen Zustand: Neuladen und geteilte Links zeigen den Grundzustand (drei Generationen
+hoch, zwei runter, erste Ehe, leibliche Eltern).
+
+- **Aufklappen:** „▲ mehr“ am obersten Rand-Kästchen jedes Vorfahrenastes und „▼ mehr“ am untersten jedes
+  Nachkommenastes (nur, wenn dahinter etwas Sichtbares liegt) zeigen je zwei weitere Generationen, ohne Obergrenze.
+  „weniger“ klappt den Ast wieder zu. Das Kästchen, an dem man den Knopf betätigt, bleibt an seiner Bildschirmstelle;
+  die anderen gleiten an ihre neuen Plätze. Partner stehen als Einzelkästchen ohne eigene Eltern, auch am Rand.
+- **Umschalter:** An dir und jedem Nachkommen mit mehreren Ehen steht „Ehe 1 von 2 ⇄“ (darunter nur die Kinder dieser
+  Ehe), an jedem Vorfahren mit weiterer sichtbarer Elternfamilie „⇄ Adoptiveltern“ (bzw. die Art der nächsten
+  Familie). Umschalten ersetzt nur diesen Ast; Aufklappungen darin verfallen. „◇ kommt mehrfach vor“ markiert einen
   Vorfahren, der über mehrere Linien im Baum auftaucht.
-- **Verbindung zur Straße:** „In der Straße zeigen“ öffnet die Straße bei der Person; „⌂ Nach Hause“ führt im Baum zur
-  eigenen Person zurück. Umgekehrt führt „Im Baum zeigen“ an jedem sichtbaren Fenster der Straße und im Lebensweg
-  hierher.
+- **Lebensweg:** Klick oder Tipp auf ein sichtbares Kästchen öffnet den Lebensweg der Person; Personenlinks darin
+  öffnen deren Lebensweg. Verschieben und Zoomen mit Ziehen, Mausrad, Zwei-Finger-Geste oder ＋ － ⊙ Mitte. Über die
+  Tastatur erreichbar (Tab, Enter); Kontrast und Schriftstufen gelten wie in der Straße.
+- **Verbindung zur Straße:** „In der Straße zeigen“ öffnet die Straße. Umgekehrt führt „Im Baum zeigen“ (an
+  sichtbaren Fenstern der Straße und im Lebensweg) zu `baum?person=<XREF>`: die Äste bis zu dieser Person werden
+  aufgeklappt (der Weg zählt in Zwei-Generationen-Schritten ab dem Grundrand; eigene Aufklappungen verfallen), die
+  Person ist hervorgehoben und wird ins Bild geschoben. „Im Baum zeigen“ erscheint nur an Personen, die im Baum
+  vorkommen. Die Straße behält `?start=<XREF>` (Einstieg bei einer bestimmten Person, „Nach Hause“ führt zur eigenen).
+- **Nicht im Baum:** Ist die Person aus `person=` weder Vorfahre noch Nachkomme noch Partner von dir oder deinen
+  Nachkommen (Geschwister, Onkel, Tanten und Partner von Vorfahren gehören nicht dazu), ist sie verborgen, unbekannt oder
+  die Angabe ungültig, zeigt der Baum den Grundzustand mit dem Hinweis „Diese Person kommt in deinem Baum nicht vor. Du
+  siehst deine eigene Familie.“ – in allen Fällen derselbe Text und dieselbe Seite.
+- **Verwandtschaftsnamen** („Urgroßvater“, „Großonkel“ …) enden nach 16 Schritten (Kinship `MAX_STEPS`): sehr ferne
+  Vorfahren erscheinen ohne Bezeichnung, bleiben aber im Baum.
 - **Datenschutz:** Der Baum folgt denselben Regeln wie die Straße. Verborgene Personen erscheinen als „nicht sichtbar“
   ohne Kennung, Namen und Bild, und der Aufbau endet an ihnen, in beide Richtungen. Hat eine Elternfamilie keinen
-  sichtbaren Elternteil, stehen immer zwei „nicht sichtbar“-Kästchen. Ist die Mitte verborgen oder unbekannt, antwortet
-  die Schnittstelle mit `{"baum": null, "hidden": true}`.
+  sichtbaren Elternteil, stehen immer zwei „nicht sichtbar“-Kästchen. Ist für das Konto keine Person sichtbar, antwortet
+  die Schnittstelle mit 403.
 
 ### Kartenkacheln (OpenStreetMap)
 
@@ -216,9 +231,12 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   unbekanntes oder verborgenes `{xref}` ergibt `{family:null, hidden:true}` (dieselbe Antwort, damit nichts über die
   Existenz verraten wird); eine sichtbare Person ohne zählende Familie `{family:null}`. Nicht angemeldet: 401
   `{error:"anmeldung"}`; angemeldet ohne Zugang zum Baum oder ohne sichtbare Startperson: 403 (wie bei `station`).
-- `GET /tree/tree1/schaufenster/api/baum/{xref}[?ehe={xref}&familie={xref}]` → `{baum: …|null}`: die Baum-Ansicht mit
-  der Person `{xref}` in der Mitte (Format: [docs/baum-json.md](docs/baum-json.md)). Verborgene, unbekannte oder keine
-  Person: 200 `{"baum": null, "hidden": true}`, für alle drei Fälle gleich. Nicht angemeldet: 401 `{error:"anmeldung"}`.
+- `GET /tree/tree1/schaufenster/api/baum` (ohne XREF, ohne Parameter) → `{graf: …}`: der Graph aller Personen, die der
+  Betrachter erreicht, einmal und vollständig; die Mitte ist immer der Betrachter (Konto-Person, sonst Ersatz-Startperson).
+  Format: [docs/baum-json.md](docs/baum-json.md). Dieselben Daten steckt die Baum-Seite `baum[?person=<XREF>]` in
+  `data-graf`; `person=` bestimmt dort nur `data-ziel` (der Browser klappt die Äste dorthin auf, oder zeigt den Hinweis).
+  Verborgene Personen stehen nie mit Kennung darin. Nicht angemeldet: 401 `{error:"anmeldung"}`; ohne Zugang zum Baum
+  oder ohne sichtbare Person: 403.
 - `POST /tree/tree1/schaufenster/api/ansicht` (Formularfelder `kontrast=an|aus`, `schrift=100|125|150|200`, `_csrf`)
   → 204 ohne Inhalt, speichert die genannten Werte am Konto. Ungültige oder fehlende Werte: 400, es wird nichts
   gespeichert. Nicht angemeldet: 401. Einen falschen CSRF-Token fängt webtrees vorher ab (Umleitung). Die erlaubten

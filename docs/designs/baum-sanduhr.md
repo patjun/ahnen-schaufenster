@@ -6,6 +6,7 @@ Repo: patjun/ahnen-schaufenster
 Status: APPROVED
 Eng-Review: 2026-12-13, D1–D12 eingearbeitet (Ledger am Ende)
 Mode: Builder
+Änderung: 13.12.2026, nach dem ersten Ausprobieren (Abschnitt „Änderung: Aufklappen statt Mitte-Wechsel“ am Ende; er ersetzt C2, C4, C6, C7 teilweise, D1, D9, D10)
 Supersedes: patrick-main-design-20261206-092210.md
 
 ## Problem Statement
@@ -219,7 +220,8 @@ auf dem Server macht Patrick selbst.
 
 ## Später (TODOS.md)
 
-0.5.1: Aufklappen der Äste (D9), Umschalter an inneren Knoten (D10), volle Zurück-Wiederherstellung (D1).
+~~0.5.1: Aufklappen der Äste (D9), Umschalter an inneren Knoten (D10), volle Zurück-Wiederherstellung (D1).~~
+Erledigt in 0.5.0 durch E3/E6/E7 (siehe Abschnitt „Änderung: Aufklappen statt Mitte-Wechsel“); D1 entfällt ganz.
 Ohne Version: Pfeiltasten-Wandern (D8), Druckfassung (D12).
 
 ## What I noticed about how you think
@@ -235,6 +237,72 @@ Ohne Version: Pfeiltasten-Wandern (D8), Druckfassung (D12).
 
 Zeig die Skizze (`patrick-main-sketch-20261213-113657.png`) vor dem Bauen einem Verwandten ohne Erklärung: Findet er
 sich selbst, und kann er sagen, wie er einen Urgroßvater zur Mitte machen würde?
+
+## Änderung: Aufklappen statt Mitte-Wechsel (13.12.2026)
+
+Nach dem ersten Ausprobieren der gebauten Fassung (Mitte-Wechsel) entschieden: Beim Mitte-Wechsel baute sich der Baum um die
+neue Person neu auf, die Ebenen sprangen, die Orientierung ging verloren. Die Fassung mit Mitte-Wechsel wurde nie
+ausgeliefert; 0.5.0 erscheint mit dem Verhalten unten. Die Abschnitte oben beschreiben teils noch den Mitte-Wechsel; wo
+sie dem hier widersprechen, gilt dieser Abschnitt.
+
+### Entscheidungen E1–E7
+
+| # | Entscheidung | ersetzt |
+|---|---|---|
+| E1 | **Du bleibst immer die Mitte** (Betrachter, `StartPerson::forUser()`: eigener Datensatz, sonst die Standardperson ohne Bezug). Kein Mitte-Wechsel im Baum, die Ebenen bleiben stabil: Vorfahren oben, Nachkommen unten. | C4 (Klick = Mitte), C6 (`mitte=`, `pushState` je Mitte), D1 |
+| E2 | **Klick auf ein sichtbares Kästchen öffnet den Lebensweg** dieser Person; Aufklappen läuft über eigene Knöpfe am Rand-Ast. Personenlinks im Lebensweg öffnen im Baum wieder einen Lebensweg (Ruling M); nur „Im Baum zeigen“ führt zum Baum. | C4, „Lebensweg ▸“ nur an der Mitte, „★ Zur Mitte machen“ |
+| E3 | **Aufklappen:** „▲ mehr“ an jedem Rand-Ast der Vorfahren, „▼ mehr“ an jedem Rand-Ast der Nachkommen (nur, wenn jenseits Sichtbares liegt), je **+2 Generationen**, zuklappbar mit „weniger“, keine Obergrenze. Partner bleiben Einzelkästchen ohne eigene Eltern. Start 3 hoch, 2 runter. | C2 (fester Umfang), D9 (Defer) |
+| E4 | **„Im Baum zeigen“ / `baum?person=<XREF>`:** Baum des Betrachters, die Äste bis zu dieser Person werden aufgeklappt, sie wird hervorgehoben und ins Bild geschoben. Der Pfad ersetzt den bisherigen Zustand, eigene Aufklappungen verfallen (Ruling L). | C6 (`mitte=` als neue Mitte) |
+| E5 | **Nicht erreichbare Personen** (weder Vorfahr noch Nachkomme noch Partner von dir oder deinen Nachkommen): „Im Baum zeigen“ erscheint nur an erreichbaren Personen (`card.imBaum`). Ein Link zu einer anderen Person öffnet den Baum mit dem Hinweis „Diese Person kommt in deinem Baum nicht vor. Du siehst deine eigene Familie.“ (Ruling E); derselbe Text und dieselbe Seite für nicht erreichbar, verborgen, unbekannt und ungültig (Ruling H). Geschwister, Onkel, Tanten und Partner von Vorfahren sind nicht erreichbar. | – |
+| E6 | **Umschalter an jedem Kästchen:** „Ehe i von n ⇄“ an dir und jedem Nachkommen mit mehreren Ehen (darunter nur Kinder dieser Ehe), „⇄ <nächste Elternfamilie>“ an jedem Vorfahren mit weiterer sichtbarer Elternfamilie (Ruling K). Umschalten ersetzt nur diesen Ast; Aufklappungen darin verfallen (an der Mitte nur der betroffene Ast, Ruling I). | D10 (Defer), C7 (Umschalter nur an der Mitte), Hinweise „weitere Ehe“ / „⇄ weitere Eltern“ |
+| E7 | **Neuladen und Teilen zeigen den Grundzustand** (3/2 plus Pfad zur verlinkten Person). Aufklappen und Umschalten legen keine Browser-Zurück-Einträge an. | D1, C6 (`replaceState`/`pushState`/`popstate`) |
+
+Entfallen sind damit auch „⌂ Nach Hause“ im Baum (die Straße behält es bei `?start=`), „★ Zur Mitte machen“, die
+Mitte-Wechsel-Animation, `wechsle()` mit `history` und der Epochen-Wächter für Mitte-Wechsel. Das Gleiten (`paare()`) bleibt
+für Auf-/Zuklappen und Umschalten.
+
+### Entscheidungen des Eng-Reviews 2 (D14–D16)
+
+| # | Entscheidung | ersetzt |
+|---|---|---|
+| D14 | **Einmal alles laden.** Die Seite bettet den Graphen aller erreichbaren Personen ein (`data-graf`); Aufklappen, Zuklappen und Umschalten laufen nur im Browser. Gemessen lokal (148 Personen, 79 Familien): 0,235 s, 36 KB (6 KB gzip). Der Zustand (`offen`, `ehe`, `eltern`, Pfadschlüssel `m`, `m.V`, `m.k0.p` …) lebt nur in `baum-modell.js`; PHP kennt keine Pfadschlüssel. | D13 (Gesamtzustand über die API je Klick) und die Teilbaum-/Zustands-Parameter (`offen=`, `wahl=`, `ehe=`, `familie=`, `mitte=`), die Route `api/baum/{xref}` und die Tiefengrenzen `tiefe < 2` |
+| D15 | **Geklicktes bleibt stehen:** Nach Auf-/Zuklappen und Umschalten wird die Ansicht so verschoben, dass das betätigte Kästchen an derselben Bildschirmstelle bleibt; die Nachbarn gleiten, die Zeilen sind fest (der Zeilenabstand kommt aus einer Worst-Case-Messung über den ganzen Graphen, Ruling O). | – (neu) |
+| D16 | **Partner immer zeigen:** Jeder sichtbare Nachkomme zeigt den Partner der gewählten Ehe und gegebenenfalls „Ehe i von n ⇄“, auch am Rand. Ein verborgener Partner ergibt keinen Kasten (Ruling D). | – (neu) |
+
+### Architektur nach D14
+
+```
+TreePage / api/baum ──► TreeBuilder::grafFuerBetrachter(mitte)       (PHP, einmal je Seitenaufruf)
+                         ├─ erreichbar(mitte): Vorfahren (alle sichtbaren Elternfamilien),
+                         │                     Nachkommen (zählende Familien), Partner der Mitte/Nachkommen
+                         ├─ personen{xref: card (+imBaum) + elternfamilien[] + ehen[]}
+                         └─ familien{F: V/M (xref | false verborgen | null), kinder[]}
+                                     │  (verborgene nie mit XREF)
+                                     ▼
+baum.js ── zustand {offen, ehe, eltern} ──► baum-modell.js
+            ▲  Klick mehr/weniger/⇄ ändert nur den Zustand   ├─ baue(graf, zustand) → Knoten mit Pfadschlüsseln, `mehr` je Rand
+            │                                                 ├─ aufklappen / zuklappen / waehleEhe / waehleEltern
+            └── Anker: Bildschirmlage des Kästchens (D15)     ├─ pfad(graf, ziel) → Zustand (kürzester Schlüssel, dann kleinster)
+                                                              └─ layout / paare / tabFolge (rekursiv, ungleich tief)
+```
+
+- `baum[?person=X]` trägt `data-graf`, `data-ziel` (die XREF bei gültiger Form, `?` bei ungültiger, sonst leer) und
+  `data-meldung`. Ob das Ziel im Graphen steht, entscheidet der Browser; die Seite hängt außer `data-ziel` nicht von
+  `person=` ab und verrät so nichts über verborgene oder unbekannte Personen.
+- `GET api/baum` (ohne XREF, ohne Parameter) liefert denselben Graphen (Smoke-Tests, Format in `docs/baum-json.md`).
+  Ist für das Konto keine Person sichtbar: 403 `{"error":"keine-person"}` statt `{"baum": null, "hidden": true}`.
+- `erreichbar()` ist die einzige Erreichbarkeitssuche; ihre Menge liefert den Graphen und das Karten-Kennzeichen `imBaum`
+  (Straße, Station, Familie und Lebensweg tragen es an sichtbaren Karten).
+- Kein Nachladen je Klick: kein Epochen-Wächter, keine Netzfehler beim Aufklappen, keine Verlaufseinträge (E7).
+- Bezeichnungen der Verwandtschaft enden bei `Kinship::MAX_STEPS` = 16: sehr ferne Vorfahren erscheinen ohne Bezeichnung
+  (akzeptiert, in README vermerkt).
+
+### Welche früheren Entscheidungen damit ersetzt sind
+
+C2 (fester Umfang, kein Aufklappen), C4 (Klick = Mitte), C6 (`mitte=`, `history`), Teile von C7 (Umschalter nur an der
+Mitte, Hinweise „weitere Ehe“), D1 (Zurück-Wiederherstellung), D9 und D10 (aufgeschoben, jetzt in 0.5.0 umgesetzt), D13
+(durch D14). Unverändert bindend bleiben C1, C3, C5, C8, C9, D4, D5, D6, D11 und die Datenschutz-Regeln (verborgene Personen nie
+mit XREF, Baum endet an ihnen, gleiche Antwort für verborgen und unbekannt).
 
 ---
 Entscheidungsprotokoll (Eng-Review D1–D12, Reviewer Concerns) liegt im gstack-Projektordner, nicht im Repo.
