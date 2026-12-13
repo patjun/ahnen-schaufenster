@@ -1,5 +1,318 @@
-/* Die Baum-Ansicht (Sanduhr). Gerüst; die Gestaltung folgt mit baum.js. Farben aus schaufenster.css. */
+/* Die Baum-Ansicht (Sanduhr): Kästchen als kleine Fensterrahmen, Linien wie Zweige. Farben und Schrift aus
+   schaufenster.css, der Kopf aus strasse.css. Die Kästchengröße misst baum.js an einem unsichtbaren Probe-Kästchen. */
 
-#baum {
-    min-height: 100vh;
+body.schaufenster:has(#baum.baum) {
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse 120% 80% at 50% 45%, var(--scheibe) 0%, var(--grund) 70%),
+        var(--grund);
+}
+
+#baum.baum {
+    --kasten-b: 9.5rem;
+
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* :where() hält die Spezifität niedrig, damit .kasten und .baum-zoom ihre Schriftgröße behalten. */
+:where(.baum) button {
+    font: inherit;
+    color: inherit;
+}
+
+/* ── Kopf: links Titel und „⌂ Nach Hause“, rechts Straße, Ansicht, Abmelden ── */
+
+.baum .kopf {
+    grid-template-columns: 1fr auto;
+}
+
+.baum .kopf-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem 1rem;
+}
+
+a.baum-strasse {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: .2rem .8rem;
+    border: 1px solid var(--gedaempft);
+    border-radius: 3px;
+    color: var(--gedaempft);
+    font-size: .8rem;
+    letter-spacing: .06em;
+    text-decoration: none;
+}
+
+a.baum-strasse:hover,
+a.baum-strasse:focus-visible {
+    border-color: var(--gold);
+    color: var(--gold-hell);
+}
+
+.baum :focus-visible {
+    outline: 2px solid var(--gold-hell);
+    outline-offset: 3px;
+}
+
+/* ── Bühne: Fläche zum Verschieben/Zoomen, darüber Meldung und Zoom-Knöpfe ── */
+
+.baum-buehne {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+.baum-flaeche {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;  /* eigene Geste: Ziehen verschiebt, zwei Finger zoomen */
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.baum-flaeche.zieht {
+    cursor: grabbing;
+}
+
+.baum-flaeche[aria-busy="true"] {
+    cursor: progress;
+}
+
+.baum-ebene {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+}
+
+.baum-ebene.weich {
+    transition: transform .35s ease;
+}
+
+.baum-geist {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+.baum-linien {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.baum-linien path {
+    fill: none;
+    stroke: var(--baum-zweig);
+    stroke-width: 2;
+    /* Der Ehebalken kehrt in der Polylinie um 180° um: runde Ecken statt Gehrungsspitze. */
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.baum-meldung {
+    position: absolute;
+    top: .75rem;
+    left: 50%;
+    z-index: 5;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    transform: translateX(-50%);
+    background: var(--grund);
+}
+
+.schaufenster .baum-meldung:empty {
+    display: none;
+}
+
+.baum-meldung button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gold-hell);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    cursor: pointer;
+}
+
+.baum-zoom {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+}
+
+.baum-zoom button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: .2rem .6rem;
+    border: 1px solid var(--rand-knopf);
+    border-radius: 3px;
+    background: var(--baum-knopf);
+    color: var(--gold-hell);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.baum-zoom button:hover {
+    border-color: var(--gold-hell);
+}
+
+/* ── Kästchen ─────────────────────────────────────────────────────────────── */
+
+.kasten {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;  /* alle Kästchen sind so hoch wie die Probe: kürzere Inhalte stehen mittig */
+    width: var(--kasten-b);
+    height: var(--kasten-h, auto);
+    padding: .5rem .45rem .45rem;
+    overflow: hidden;
+    border: 2px solid var(--baum-kasten-rand);
+    border-radius: 3px;
+    background: var(--baum-kasten);
+    /* Innerer Falz wie ein Fensterrahmen, darunter ein leichter Schatten. */
+    box-shadow: inset 0 0 0 3px var(--baum-kasten), inset 0 0 0 4px var(--rand-30), 0 4px 12px rgba(var(--schatten-rgb), .35);
+    color: var(--text);
+    font-size: .9rem;
+    line-height: 1.25;
+    text-align: center;
+}
+
+button.kasten {
+    cursor: pointer;
+    transition: background-color .2s;
+}
+
+button.kasten:hover {
+    background: var(--baum-kasten-hover);
+    box-shadow: inset 0 0 0 3px var(--baum-kasten-hover), inset 0 0 0 4px var(--rand-30), 0 4px 12px rgba(var(--schatten-rgb), .35);
+}
+
+.kasten:focus-visible {
+    outline-width: 3px;
+}
+
+.kasten.mitte {
+    border-width: 3px;
+    border-color: var(--gold-hell);
+    box-shadow: inset 0 0 0 3px var(--baum-kasten), inset 0 0 0 4px var(--rand-50), 0 0 0 4px rgba(var(--gold-hell-rgb), .22), 0 0 22px rgba(var(--gold-hell-rgb), .25);
+}
+
+.portraet {
+    display: block;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    overflow: hidden;
+    border: 2px solid var(--gedaempft);
+    border-radius: 50%;
+    background: var(--holz);
+}
+
+.portraet img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mit-foto .portraet img {
+    filter: sepia(.12) saturate(.92);
+}
+
+.kasten.direkt .portraet {
+    border-color: var(--gold-hell);
+}
+
+.kasten-name,
+.kasten-bezug {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+}
+
+.kasten-name {
+    margin-top: .35rem;
+    color: var(--text);
+}
+
+.kasten-jahre {
+    margin-top: .1rem;
+    color: var(--text-hell);
+    font-size: .85em;
+}
+
+.kasten-bezug {
+    margin-top: .15rem;
+    color: var(--gedaempft);
+    font-size: .85em;
+    font-style: italic;
+}
+
+.kasten-hinweis {
+    margin-top: .2rem;
+    color: var(--gold-hell);
+    font-size: .75em;
+    letter-spacing: .02em;
+}
+
+.kasten.verborgen {
+    border-style: dashed;
+}
+
+.kasten.verborgen .portraet {
+    opacity: .55;
+}
+
+.kasten.verborgen .kasten-name {
+    color: var(--gedaempft);
+    font-style: italic;
+}
+
+:root[data-kontrast-aktiv] .kasten.verborgen .portraet {
+    opacity: 1;
+}
+
+/* Probe-Kästchen: alle Zeilen in voller Länge, unsichtbar; seine Größe gilt für alle Kästchen. */
+.baum-probe {
+    top: 0;
+    left: -10000px;
+    height: auto;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .baum-ebene.weich,
+    button.kasten {
+        transition: none;
+    }
+}
+
+/* Schmale Ansicht: der Straßen-Verweis so klein wie „Abmelden“ daneben. */
+:where(:root[data-schmal]) a.baum-strasse {
+    min-height: 32px;
+    padding: .15rem .5rem;
+    font-size: .72rem;
 }

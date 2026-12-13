@@ -1,4 +1,5 @@
-// Baum-Ansicht (Sanduhr) ohne DOM: Lage der Kästen, Linien, Ahnenschwund, Gleit-Paarung, Tab-Reihenfolge.
+// Baum-Ansicht (Sanduhr) ohne DOM: Lage der Kästen, Linien, Ahnenschwund, Gleit-Paarung, Tab-Reihenfolge; dazu die
+// reinen Hilfen der Ansicht (Lebensjahre, Adressen, Klick oder Verschieben, Zoom).
 // Reines ES-Modul; der Browser lädt diese Datei direkt. Eingabe ist das Baum-JSON (docs/baum-json.md).
 
 /**
@@ -274,4 +275,114 @@ export function tabFolge(knoten) {
     absteigen('m', 1);
 
     return folge;
+}
+
+// ── Hilfen der Ansicht (ohne DOM, von baum.js genutzt) ───────────────────────
+
+/**
+ * Jahr eines Lebensdatums: die erste drei- oder vierstellige Zahl („3. Mai 1950“ → „1950“, „um 1850“ → „1850“).
+ *
+ * @param {{date?: ?string}|null} ereignis
+ * @returns {string} '' ohne Jahr
+ */
+export function jahr(ereignis) {
+    return String(ereignis?.date ?? '').match(/(?<!\d)\d{3,4}(?!\d)/)?.[0] ?? '';
+}
+
+/**
+ * Lebensjahre eines Kästchens: „1887–1962“, nur Geburt „1979“, nur Tod „† 1931“, sonst ''.
+ *
+ * @param {{visible?: boolean, birth?: ?object, death?: ?object}} card
+ * @returns {string}
+ */
+export function lebensjahre(card) {
+    if (!card || card.visible === false) {
+        return '';
+    }
+    const geburt = jahr(card.birth);
+    const tod = jahr(card.death);
+    if (geburt && tod) {
+        return `${geburt}–${tod}`;
+    }
+
+    return geburt || (tod ? `† ${tod}` : '');
+}
+
+/**
+ * Adresse mit genau einem gesetzten Parameter. Der Server erzeugt die Adressen (auch `index.php?route=…`), der Client
+ * ändert nur Parameter.
+ *
+ * @param {string} adresse absolut oder relativ zu `basis`
+ * @param {string} name
+ * @param {string} wert
+ * @param {string} basis in der Regel location.href
+ * @returns {string} absolute Adresse
+ */
+export function mitParameter(adresse, name, wert, basis) {
+    const url = new URL(adresse, basis);
+    url.searchParams.set(name, wert);
+
+    return url.href;
+}
+
+/**
+ * Adresse der Baum-API für eine Mitte. `parameter` (z. B. ehe, familie) nur mit Wert.
+ *
+ * @param {string} api Adresse mit dem Platzhalter XREF-PLATZHALTER
+ * @param {string} xref
+ * @param {Object<string, ?string>} [parameter]
+ * @returns {string}
+ */
+export function apiAdresse(api, xref, parameter = {}) {
+    const url = new URL(api.replace('XREF-PLATZHALTER', encodeURIComponent(xref)));
+    for (const [name, wert] of Object.entries(parameter)) {
+        if (wert) {
+            url.searchParams.set(name, wert);
+        }
+    }
+
+    return url.href;
+}
+
+/** Ab dieser Strecke (px, ausschließlich) zwischen Drücken und Loslassen ist es Verschieben, kein Klick. */
+export const KLICK_GRENZE = 8;
+
+/** Verschieben statt Klick? */
+export function istVerschiebung(dx, dy) {
+    return Math.hypot(dx, dy) > KLICK_GRENZE;
+}
+
+/** Grenzen des Zooms. */
+export const ZOOM = Object.freeze({ min: 0.3, max: 2.5 });
+
+export function zoomBegrenzen(z) {
+    return Math.min(ZOOM.max, Math.max(ZOOM.min, z));
+}
+
+/**
+ * Ansicht = Verschiebung (x, y) und Maßstab z der Ebene: Bildschirm = (x + ex·z, y + ey·z).
+ * Zoomt um `faktor` so, dass der Punkt `punkt` (Fläche) auf derselben Stelle der Ebene bleibt.
+ *
+ * @param {{x: number, y: number, z: number}} ansicht
+ * @param {number} faktor
+ * @param {[number, number]} punkt
+ * @returns {{x: number, y: number, z: number}}
+ */
+export function zoomUm(ansicht, faktor, [px, py]) {
+    const z = zoomBegrenzen(ansicht.z * faktor);
+    const k = z / ansicht.z;
+
+    return { x: px - (px - ansicht.x) * k, y: py - (py - ansicht.y) * k, z };
+}
+
+/**
+ * Ansicht, in der der Ebenen-Punkt `punkt` in der Mitte der Fläche steht.
+ *
+ * @param {[number, number]} punkt
+ * @param {number} z
+ * @param {{breite: number, hoehe: number}} flaeche
+ * @returns {{x: number, y: number, z: number}}
+ */
+export function zentriereAuf([ex, ey], z, flaeche) {
+    return { x: flaeche.breite / 2 - ex * z, y: flaeche.hoehe / 2 - ey * z, z };
 }

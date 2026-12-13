@@ -95,6 +95,9 @@ const FLAECHEN = {
     kopf: ['var(--nacht)'],
     'kopf-unten': ['rgba(var(--nacht-rgb), .6)', 'var(--grund)'],
     'knopf-dunkel': ['rgba(var(--grund-rgb), .85)', 'var(--scheibe)'],
+    'baum-kasten': ['var(--baum-kasten)'],
+    'baum-kasten-hover': ['var(--baum-kasten-hover)'],
+    'baum-knopf': ['var(--baum-knopf)'],
 };
 const TEXTE = ['--text', '--gedaempft', '--gold', '--gold-hell', '--text-hell', '--text-notiz'];
 
@@ -113,6 +116,12 @@ const PAARE = [
     { name: 'Rand Lebensweg zurück', vorne: 'var(--rand-knopf)', hinten: ['rgba(var(--grund-rgb), .85)', 'var(--scheibe)'], min: 3, minKontrast: 3 },
     { name: 'Rand Wegweiser (Schild, kein Bedienelement)', vorne: 'var(--rand-50)', hinten: ['var(--nacht)'], minKontrast: 3 },
     { name: 'Rand externer Verweis', vorne: 'var(--rand-knopf)', hinten: ['rgba(var(--grund-rgb), .55)', 'var(--papier)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Kästchen im Baum (Grund)', vorne: 'var(--baum-kasten-rand)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Kästchen im Baum (Scheibe)', vorne: 'var(--baum-kasten-rand)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Mitte im Baum', vorne: 'var(--gold-hell)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Zweig im Baum (Grund)', vorne: 'var(--baum-zweig)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Zweig im Baum (Scheibe)', vorne: 'var(--baum-zweig)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Zoom-Knopf im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
     { name: 'Rand Gasse', vorne: 'var(--rand-knopf)', hinten: ['rgba(var(--scheibe-rgb), .7)', 'var(--grund)'], min: 3, minKontrast: 3 },
     // Dekorative Rahmen und Trennlinien: nur im Kontrastmodus ≥ 3:1.
     { name: 'Trennlinie Kopf', vorne: 'var(--rand-22)', hinten: ['var(--nacht)'], minKontrast: 3 },
@@ -147,7 +156,7 @@ for (const modus of ['normal', 'kontrast']) {
 
 test('keine festen Farbwerte außerhalb der Token-Definitionen', () => {
     const funde = [];
-    for (const name of ['schaufenster.css', 'strasse.css', 'leben.css']) {
+    for (const name of ['schaufenster.css', 'strasse.css', 'leben.css', 'baum.css']) {
         css(name).split('\n').forEach((zeile, i) => {
             if (FARBWERT.test(zeile) && !/^\s*--[\w-]+\s*:/.test(zeile)) {
                 funde.push(`${name}:${i + 1}: ${zeile.trim()}`);
@@ -158,7 +167,7 @@ test('keine festen Farbwerte außerhalb der Token-Definitionen', () => {
 });
 
 test('Tokens nur in schaufenster.css definiert (Kontrastblock erreicht alle)', () => {
-    for (const name of ['strasse.css', 'leben.css']) {
+    for (const name of ['strasse.css', 'leben.css', 'baum.css']) {
         const farbTokens = css(name).split('\n').filter((z) => /^\s*--[\w-]+\s*:/.test(z) && FARBWERT.test(z));
         assert.deepEqual(farbTokens, [], name);
     }

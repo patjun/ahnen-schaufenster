@@ -33,9 +33,12 @@ class TreePage implements RequestHandlerInterface
     /** Meldung, wenn die gewünschte Mitte nicht angezeigt werden kann (für unbekannt und verborgen gleich). */
     public const string MELDUNG_UNSICHTBAR = 'Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.';
 
-    /** Assets der Baum-Ansicht: wie die Straße, plus baum-modell.js und baum.js; Lebensweg und Karte laden bei Bedarf. */
+    /**
+     * Assets der Baum-Ansicht: wie die Straße, plus baum-modell.js und baum.js; Lebensweg und Karte laden bei Bedarf.
+     * strasse.css liefert den gemeinsamen Kopf (Titel, „⌂ Nach Hause“, Abmelden), baum.css den Baum.
+     */
     private const array ASSETS = [
-        'css'        => ['css/baum.css', 'css/leben.css'],
+        'css'        => ['css/strasse.css', 'css/baum.css', 'css/leben.css'],
         'import_map' => [
             'schaufenster/dom.js'         => 'js/dom.js',
             'schaufenster/model.js'       => 'js/model.js',

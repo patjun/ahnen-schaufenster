@@ -1,0 +1,88 @@
+// Reine Hilfen der Baum-Ansicht (baum-modell.js): Lebensjahre, Adressen, Klick/Verschieben, Zoom, Zentrieren.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    jahr,
+    lebensjahre,
+    mitParameter,
+    apiAdresse,
+    istVerschiebung,
+    zoomBegrenzen,
+    zoomUm,
+    zentriereAuf,
+    ZOOM,
+} from '../../resources/js/baum-modell.js';
+
+test('jahr: erste drei- oder vierstellige Zahl des Datums, sonst leer', () => {
+    assert.equal(jahr({ date: '3. Mai 1950', place: 'X' }), '1950');
+    assert.equal(jahr({ date: '11. Oktober 1953' }), '1953');
+    assert.equal(jahr({ date: '1893' }), '1893');
+    assert.equal(jahr({ date: 'um 1850' }), '1850');
+    assert.equal(jahr({ date: 'zwischen 1850 und 1860' }), '1850');
+    assert.equal(jahr({ date: '12. März 987' }), '987');
+    assert.equal(jahr({ date: null, place: 'Ort' }), '');
+    assert.equal(jahr(null), '');
+    assert.equal(jahr({ date: 'Mai' }), '');
+});
+
+test('lebensjahre: „1887–1962“, nur Geburt, nur Tod, ohne Daten, verborgen', () => {
+    assert.equal(lebensjahre({ visible: true, birth: { date: '1887' }, death: { date: '9. Juni 1962' } }), '1887–1962');
+    assert.equal(lebensjahre({ visible: true, birth: { date: '4. Juni 1979' }, death: null }), '1979');
+    assert.equal(lebensjahre({ visible: true, birth: null, death: { date: '1931' } }), '† 1931');
+    assert.equal(lebensjahre({ visible: true, birth: { place: 'Ort' }, death: null }), '');
+    assert.equal(lebensjahre({ visible: false }), '');
+});
+
+test('mitParameter: setzt genau einen Parameter, auch neben route= (rewrite_urls=0)', () => {
+    const basis = 'https://example.test/seite';
+    assert.equal(
+        mitParameter('https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum', 'mitte', 'I12', basis),
+        'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum&mitte=I12',
+    );
+    assert.equal(mitParameter('https://example.test/tree/tree1/schaufenster/baum', 'mitte', 'I1', basis),
+        'https://example.test/tree/tree1/schaufenster/baum?mitte=I1');
+    // ersetzt einen vorhandenen Wert statt ihn zu verdoppeln
+    assert.equal(mitParameter('https://example.test/b?mitte=X1', 'mitte', 'I2', basis), 'https://example.test/b?mitte=I2');
+    // relative Adresse gegen die Basis
+    assert.equal(mitParameter('index.php?route=%2Fx', 'start', 'I3', 'https://example.test/sub/seite'),
+        'https://example.test/sub/index.php?route=%2Fx&start=I3');
+});
+
+test('apiAdresse: Platzhalter durch die XREF ersetzen, optionale Parameter ohne leere Werte', () => {
+    const api = 'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fapi%2Fbaum%2FXREF-PLATZHALTER';
+    assert.equal(apiAdresse(api, 'I5'), 'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fapi%2Fbaum%2FI5');
+    assert.equal(apiAdresse('https://example.test/api/baum/XREF-PLATZHALTER', 'I5', { ehe: 'F2', familie: null }),
+        'https://example.test/api/baum/I5?ehe=F2');
+});
+
+test('istVerschiebung: mehr als 8 px zwischen Drücken und Loslassen', () => {
+    assert.equal(istVerschiebung(0, 0), false);
+    assert.equal(istVerschiebung(8, 0), false);
+    assert.equal(istVerschiebung(0, -8), false);
+    assert.equal(istVerschiebung(6, 6), true); // 8,49 px
+    assert.equal(istVerschiebung(-9, 0), true);
+});
+
+test('zoomBegrenzen: zwischen ZOOM.min und ZOOM.max', () => {
+    assert.equal(zoomBegrenzen(1), 1);
+    assert.equal(zoomBegrenzen(0.01), ZOOM.min);
+    assert.equal(zoomBegrenzen(99), ZOOM.max);
+});
+
+test('zoomUm: der Punkt unter dem Zeiger bleibt stehen, Zoom begrenzt', () => {
+    const ansicht = { x: 100, y: 50, z: 1 };
+    const punkt = [300, 250];
+    const neu = zoomUm(ansicht, 2, punkt);
+    assert.equal(neu.z, 2);
+    // Ebenen-Koordinate unter dem Punkt vorher und nachher gleich
+    const vorher = [(punkt[0] - ansicht.x) / ansicht.z, (punkt[1] - ansicht.y) / ansicht.z];
+    const nachher = [(punkt[0] - neu.x) / neu.z, (punkt[1] - neu.y) / neu.z];
+    assert.deepEqual(nachher, vorher);
+    // an der Grenze: Zoom bleibt, Lage auch
+    assert.deepEqual(zoomUm({ x: 1, y: 2, z: ZOOM.max }, 2, punkt), { x: 1, y: 2, z: ZOOM.max });
+});
+
+test('zentriereAuf: Ebenen-Punkt in die Mitte der Fläche', () => {
+    assert.deepEqual(zentriereAuf([0, 0], 1, { breite: 800, hoehe: 600 }), { x: 400, y: 300, z: 1 });
+    assert.deepEqual(zentriereAuf([100, -50], 2, { breite: 800, hoehe: 600 }), { x: 200, y: 400, z: 2 });
+});

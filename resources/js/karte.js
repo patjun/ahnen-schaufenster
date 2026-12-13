@@ -1,5 +1,6 @@
 // Karten und Scheiben: die Personenkarte und der Inhalt eines Fensters (Elternpaar samt Hochzeitszeile),
-// gemeinsam genutzt von der Straße der Vorfahren (street.js) und der Familie links davon (descendants.js).
+// gemeinsam genutzt von der Straße der Vorfahren (street.js) und der Familie links davon (descendants.js);
+// das Porträt (Foto oder Silhouette) auch von den Kästchen des Baums (baum.js).
 //
 // Alles aus der API wird per textContent bzw. Attribut gesetzt, nie als HTML (el() aus dom.js).
 
@@ -23,6 +24,33 @@ export function panes(data) {
     }
 
     return result;
+}
+
+/**
+ * Bild einer sichtbaren Person: Foto-Vorschau oder Silhouette nach Geschlecht; scheitert das Foto, die Silhouette.
+ * Gemeinsam für die Karten der Straße und die Kästchen des Baums.
+ *
+ * @param {{image?: ?{thumb: string}, name?: string, sex?: string}} card
+ * @param {{M?: string, F?: string, U?: string}} silhouettes
+ * @param {string} [fallbackSex] Geschlecht, wenn die Karte keins nennt
+ * @returns {HTMLImageElement}
+ */
+export function portraet(card, silhouettes = {}, fallbackSex = 'U') {
+    const sex = card.sex ?? fallbackSex;
+    const image = el('img', {
+        src: card.image?.thumb ?? silhouettes[sex] ?? silhouettes.U ?? '',
+        alt: card.image ? `Foto: ${card.name ?? ''}` : '',
+        loading: 'lazy',
+        decoding: 'async',
+    });
+    if (card.image) {
+        image.addEventListener('error', () => {
+            image.src = silhouettes[sex] ?? silhouettes.U ?? '';
+            image.alt = '';
+        }, { once: true });
+    }
+
+    return image;
 }
 
 /**
@@ -50,20 +78,7 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {} } = {}) {
                 el('span', { class: 'karte-text' }, el('span', { class: 'name' }, label)));
         }
 
-        const sex = card.sex ?? fallbackSex;
-        const image = el('img', {
-            src: card.image?.thumb ?? silhouettes[sex] ?? silhouettes.U ?? '',
-            alt: card.image ? `Foto: ${card.name ?? ''}` : '',
-            loading: 'lazy',
-            decoding: 'async',
-        });
-        if (card.image) {
-            image.addEventListener('error', () => {
-                image.src = silhouettes[sex] ?? silhouettes.U ?? '';
-                image.alt = '';
-            }, { once: true });
-        }
-
+        const image = portraet(card, silhouettes, fallbackSex);
         const relation = card.relation === 'du' ? 'das bist du' : card.relation;
 
         return el('button', {
