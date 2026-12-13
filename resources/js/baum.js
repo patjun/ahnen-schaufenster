@@ -44,6 +44,12 @@ const DAUER = 450;
 /** Zoomschritt der Knöpfe ＋/－. */
 const ZOOMSCHRITT = 1.25;
 
+/** Abstand der Knöpfe einer Gruppe (rem), wie `gap` von .baum-schalter in baum.css. */
+const KNOPFABSTAND = 0.35;
+
+/** Luft (px), die zwei benachbarte Knopfgruppen mindestens trennt. */
+const GRUPPENSPIEL = 2;
+
 /** Abstand (px) zum Rand der Fläche, ab dem ein fokussiertes Element als verdeckt gilt. */
 const FOKUS_RAND = 16;
 
@@ -140,8 +146,7 @@ class Baum {
         new MutationObserver(() => this.neuMessenBald()).observe(document.documentElement,
             { attributes: true, attributeFilter: ['data-schrift', 'data-kontrast-aktiv', 'data-schmal'] });
 
-        this.basisMasse = this.messen();
-        this.masse = this.basisMasse;
+        this.masse = this.messen();
         const start = this.ziel ? pfad(this.graf, this.ziel) : null;
         if (start) {
             this.zustand = start.zustand;
@@ -167,32 +172,63 @@ class Baum {
 
     /**
      * Maße für layout(): Kästchen aus der Probe, Abstände aus der Schriftgröße. Zwischen zwei Reihen stehen die Knöpfe:
-     * der Reihenabstand fasst einen Knopf (Telefon: 44 px) mit Luft zu beiden Kästchen.
+     * der Reihenabstand fasst einen Knopf (Telefon: 44 px) mit Luft zu beiden Kästchen, bei möglichem Umbruch einer Gruppe
+     * (siehe gruppenBreite) zwei Knöpfe. Der Reihenabstand hängt nur von der Messung ab, nie vom gezeichneten Zustand:
+     * Aufklappen und Umschalten verschieben keine Reihe (D15).
      */
     messen() {
         const r = this.probe.getBoundingClientRect();
         const knopf = this.probeSchalter.firstChild.getBoundingClientRect();
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const breite = Math.ceil(r.width);
+        const abstandPaar = Math.round(rem * 0.75);
+        const zeilen = this.gruppenBreite(rem * KNOPFABSTAND) > breite + abstandPaar - GRUPPENSPIEL ? 2 : 1;
 
         return {
-            breite: Math.ceil(r.width),
+            breite,
             hoehe: Math.ceil(r.height),
             abstandX: Math.round(rem * 1.25),
-            abstandY: Math.max(Math.round(rem * 2.5), Math.ceil(knopf.height) + Math.round(rem * 0.75)),
-            // Reihenabstand für Knopfgruppen, die in zwei Zeilen umbrechen (zwei Knöpfe, zusammen breiter als ihr Kästchen)
-            abstandY2: Math.max(Math.round(rem * 2.5), 2 * Math.ceil(knopf.height) + Math.round(rem * 0.35) + Math.round(rem * 0.75)),
-            abstandPaar: Math.round(rem * 0.75),
+            abstandY: Math.max(Math.round(rem * 2.5), zeilen * Math.ceil(knopf.height) + (zeilen - 1) * Math.round(rem * KNOPFABSTAND) + Math.round(rem * 0.75)),
+            abstandPaar,
         };
+    }
+
+    /**
+     * Breiteste Knopfgruppe, die der Graph je hervorbringen kann: der breiteste Zustandsknopf („▲ mehr“, „▼ mehr“, „weniger“)
+     * neben dem breitesten Umschalter (jede Bezeichnung einer Person mit mehreren Elternfamilien, „Ehe n von n ⇄“ für die
+     * größte Zahl der Ehen), mit `abstand` dazwischen. 0, wenn es nirgends einen Umschalter gibt.
+     */
+    gruppenBreite(abstand) {
+        const personen = Object.values(this.graf.personen);
+        const umschalter = personen.filter((p) => p.elternfamilien?.length >= 2).flatMap((p) => p.elternfamilien.map((f) => `⇄ ${f.label}`));
+        const ehen = Math.max(0, ...personen.map((p) => p.ehen?.length ?? 0));
+        if (ehen >= 2) {
+            umschalter.push(`Ehe ${ehen} von ${ehen} ⇄`);
+        }
+        if (umschalter.length === 0) {
+            return 0;
+        }
+        const knopf = this.probeSchalter.firstChild;
+        const breiteVon = (text) => {
+            knopf.textContent = text;
+
+            return knopf.getBoundingClientRect().width;
+        };
+        const breit = (texte) => Math.max(...texte.map(breiteVon));
+        const summe = breit(['▲ mehr', '▼ mehr', 'weniger']) + abstand + breit(umschalter);
+        knopf.textContent = '▲ mehr';
+
+        return summe;
     }
 
     neuMessenBald() {
         cancelAnimationFrame(this.messFrame);
         this.messFrame = requestAnimationFrame(() => {
             const masse = this.messen();
-            if (['breite', 'hoehe', 'abstandX', 'abstandY', 'abstandY2'].every((m) => masse[m] === this.basisMasse[m])) {
+            if (['breite', 'hoehe', 'abstandX', 'abstandY'].every((m) => masse[m] === this.masse[m])) {
                 return;
             }
-            this.basisMasse = masse;
+            this.masse = masse;
             const fokus = this.fokusMerken();
             // Die Mitte bleibt an ihrer Bildschirmstelle.
             this.anzeigen({ gleiten: false, anker: 'm' });
@@ -215,14 +251,7 @@ class Baum {
         const altAnker = anker && alt.lage?.kaesten.find((k) => k.key === anker);
 
         this.baum = baue(this.graf, this.zustand);
-        this.masse = this.basisMasse;
         this.zeichnen();
-        // Brechen Knopfgruppen in zwei Zeilen um (zwei breite Knöpfe über einem Kästchen), braucht die Lücke zwischen den
-        // Reihen die doppelte Höhe: neu anordnen. Der Umbruch hängt nur von der Breite ab, nicht vom Reihenabstand.
-        if (this.gruppenUmbrechen()) {
-            this.masse = { ...this.basisMasse, abstandY: this.basisMasse.abstandY2 };
-            this.zeichnen();
-        }
 
         const neuAnker = altAnker && this.lage.kaesten.find((k) => k.key === anker);
         if (neuAnker) {
@@ -257,11 +286,6 @@ class Baum {
         this.linien = this.linienEbene(this.lage);
         this.ebene.style.setProperty('--kasten-h', `${this.masse.hoehe}px`);
         this.ebene.replaceChildren(this.linien, liste);
-    }
-
-    /** Steht in einer Knopfgruppe ein Knopf unter dem anderen (Umbruch)? offsetTop ignoriert den Zoom der Ebene. */
-    gruppenUmbrechen() {
-        return [...this.ebene.querySelectorAll('.baum-schalter')].some((g) => g.lastElementChild.offsetTop > g.firstElementChild.offsetTop);
     }
 
     /**
@@ -341,8 +365,8 @@ class Baum {
 
         const luecke = this.masse.hoehe / 2 + this.masse.abstandY / 2;
         // Zwei Knopfgruppen nebeneinander (Paar: Abstand abstandPaar) dürfen sich nicht berühren: Breite höchstens Kästchen
-        // plus Paarabstand, was darüber hinausgeht, bricht in eine zweite Zeile um.
-        const hoechstBreite = this.masse.breite + this.masse.abstandPaar - 2;
+        // plus Paarabstand, was darüber hinausgeht, bricht in eine zweite Zeile um (der Reihenabstand rechnet damit: messen()).
+        const hoechstBreite = this.masse.breite + this.masse.abstandPaar - GRUPPENSPIEL;
         const gruppe = (knoepfe, seite, mitteY) => {
             if (knoepfe.length === 0) {
                 return null;

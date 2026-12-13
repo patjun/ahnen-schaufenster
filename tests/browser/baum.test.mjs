@@ -428,7 +428,6 @@ test('Neuladen zeigt den Grundzustand (Aufklappen und Umschalten werden nicht ge
     assert.deepEqual(await kaesten(page), grund);
 }));
 
-
 test('Zurück verlässt die Baum-Seite, statt Aufklappschritte zurückzunehmen', { skip: SKIP }, () => lauf({ fixture: true }, async (page) => {
     const baumAdresse = page.url();
     await betaetige(page, 'm.V.V.V', 'klappen');
@@ -565,12 +564,17 @@ for (const [name, optionen] of [['Desktop', {}], ['Telefon (44 px)', { breite: 3
             const befund = await layoutBefund(page);
             assert.deepEqual(befund.ueberlappt, [], `keine Überlappung ${wo}`);
             assert.deepEqual(befund.abgeschnitten, [], `nichts abgeschnitten ${wo}`);
-            // Jede Gruppe ist höchstens so breit wie ihr Kästchen plus Paarabstand.
-            const zuBreit = await page.$$eval(`${AKTUELL} > .baum-schalter`, (gruppen) => gruppen.filter((g) => {
-                const k = document.querySelector(`#baum .baum-kaesten > .kasten[data-key="${g.dataset.key}"]`).getBoundingClientRect();
-                return g.getBoundingClientRect().width > k.width * 1.15;  // Paarabstand ist .75rem bei 9.5rem Kästchenbreite (8 %)
-            }).map((g) => g.dataset.key));
+            // Jede Gruppe ist höchstens so breit wie Kästchen + Paarabstand − 2 px (Werte wie in messen(), ohne Zoom: offsetWidth).
+            const zuBreit = await page.$$eval(`${AKTUELL} > .baum-schalter`, (gruppen) => {
+                const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+                const hoechst = Math.ceil(document.querySelector('#baum .kasten.baum-probe').getBoundingClientRect().width) + Math.round(rem * 0.75) - 2;
+                return gruppen.filter((g) => g.offsetWidth > hoechst + 0.5).map((g) => `${g.dataset.key} (${g.offsetWidth} > ${hoechst})`);
+            });
             assert.deepEqual(zuBreit, [], `Gruppen nicht breiter als Kästchen + Paarabstand ${wo}`);
+            if (optionen.touch) {
+                const klein = await page.$$eval(`${AKTUELL} .schalter`, (k) => k.filter((x) => x.offsetWidth < 44 || x.offsetHeight < 44).map((x) => `${x.dataset.key}:${x.dataset.aktion}`));
+                assert.deepEqual(klein, [], `alle Knöpfe mindestens 44 × 44 px ${wo}`);
+            }
         };
         assert.equal(await text(knopf(page, 'm.V.V.V', 'eltern')), '⇄ Adoptiveltern');
         assert.equal(await text(knopf(page, 'm.V.V.M', 'eltern')), '⇄ Adoptiveltern');
@@ -591,6 +595,53 @@ for (const [name, optionen] of [['Desktop', {}], ['Telefon (44 px)', { breite: 3
         await pruefe('bei Schrift 200 %');
     }));
 }
+
+/** Wie die Fixture, aber nur der Vorfahr I12 (erst nach dem Aufklappen von m.V.V.V sichtbar, dann am neuen Rand) hat einen zweiten, langen Umschalter. */
+function graphMitSpaeterBreiterGruppe() {
+    const graf = fixtureGraf();
+    const person = (xref) => ({ card: { ...graf.personen.I10.card, xref, name: `Vorfahr ${xref}` }, elternfamilien: [], elternVerborgen: false, ehen: [] });
+    graf.personen.I40 = person('I40');
+    graf.personen.I41 = person('I41');
+    graf.familien.F63 = { V: 'I40', M: 'I41', kinder: [] };
+    graf.personen.I12.elternfamilien.push({ family: 'F63', label: 'Adoptiveltern' });
+
+    return JSON.stringify({ graf });
+}
+
+test('Reihenabstand hängt nicht vom gezeichneten Zustand ab: ein Klick, der eine Knopfgruppe erst breit macht, verschiebt keine Reihe und nicht die Mitte', { skip: SKIP }, () => lauf({ fixture: graphMitSpaeterBreiterGruppe() }, async (page) => {
+    // Lage der Mitte relativ zum betätigten Kästchen (das bleibt stehen) und die Abstände der Reihen: beides darf ein Klick nicht ändern.
+    const mass = async (key) => {
+        const [mx, my] = await lage(page, 'm');
+        const [kx, ky] = await lage(page, key);
+        return {
+            mitte: [mx - kx, my - ky],
+            eltern: (await lage(page, 'm.V'))[1] - my,
+            grosseltern: (await lage(page, 'm.V.V'))[1] - (await lage(page, 'm.V'))[1],
+            kinder: (await lage(page, 'm.k0'))[1] - my,
+        };
+    };
+    // `waagerecht: false`: nur die Höhe prüfen (ein Ehe-Wechsel ordnet die Nachkommen seitlich neu an).
+    const klick = async (key, aktion, wo, { waagerecht = true } = {}) => {
+        const vorher = await mass(key);
+        await betaetige(page, key, aktion);
+        const nachher = await mass(key);
+        assert.ok((!waagerecht || Math.abs(vorher.mitte[0] - nachher.mitte[0]) <= 2) && Math.abs(vorher.mitte[1] - nachher.mitte[1]) <= 2,
+            `Mitte bleibt stehen ${wo} (${vorher.mitte} → ${nachher.mitte})`);
+        for (const k of ['eltern', 'grosseltern', 'kinder']) {
+            assert.ok(Math.abs(vorher[k] - nachher[k]) <= 1, `Reihenabstand ${k} unverändert ${wo} (${vorher[k]} → ${nachher[k]})`);
+        }
+    };
+    assert.equal(await umgebrocheneGruppen(page), 0, 'zu Beginn bricht keine Gruppe um (sonst wäre der Test leer)');
+
+    // Der Klick macht „▲ mehr“ + „⇄ Adoptiveltern“ an I12 sichtbar: jetzt bricht eine Gruppe um.
+    await klick('m.V.V.V', 'klappen', 'nach dem Aufklappen');
+    assert.ok(await umgebrocheneGruppen(page) >= 1, 'nach dem Klick bricht die Gruppe an I12 um');
+
+    // Zuklappen: die breite Gruppe verschwindet wieder; ebenso beim Umschalten einer Ehe (die Bezeichnung wechselt).
+    await klick('m.V.V.V', 'klappen', 'nach dem Zuklappen');
+    assert.equal(await umgebrocheneGruppen(page), 0);
+    await klick('m.k0', 'ehe', 'nach dem Umschalten der Ehe', { waagerecht: false });
+}));
 
 test('Lebensweg offen und Baum zeichnet neu (Schriftstufe): Schließen gibt den Fokus dem neuen Kästchen derselben Person', { skip: SKIP }, () => lauf({}, async (page) => {
     const kasten = page.locator(`${AKTUELL} > button.kasten[data-key="m.V"], ${AKTUELL} > button.kasten[data-key="m.M"]`).first();
