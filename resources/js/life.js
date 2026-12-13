@@ -22,9 +22,12 @@ let openView = null;
  * @param {{apiBase: string, onNavigate: (xref: string) => void, onRestartFrom: (xref: string, card: object) => void,
  *          isOnStreet: (xref: string) => boolean, isStart?: (xref: string) => boolean,
  *          origin?: HTMLElement|null, inertRoot?: HTMLElement|null,
+ *          restartLabel?: string, onShowInTree?: (xref: string) => void,
  *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
  *        apiBase: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; origin: die angeklickte Karte (Zoom-Start);
- *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße)
+ *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße bzw. der Baum);
+ *        restartLabel: Beschriftung des Hauptperson-Knopfs nach dem Stern (Standard „Zur Hauptperson machen“);
+ *        onShowInTree: nur wenn gesetzt, gibt es den Knopf „Im Baum zeigen“ (schließt den Lebensweg, ruft den Rückruf)
  */
 export function openLife(xref, opts) {
     if (openView) {
@@ -59,7 +62,10 @@ class LifeView {
         this.origin = this.opts.origin ?? null;
         this.backButton = el('button', { type: 'button', class: 'leben-zurueck', hidden: true, onclick: () => this.back() });
         this.restartButton = el('button', { type: 'button', class: 'weiterbummeln', hidden: true, onclick: () => this.restart() },
-            el('span', { 'aria-hidden': 'true' }, '★ '), 'Zur Hauptperson machen');
+            el('span', { 'aria-hidden': 'true' }, '★ '), this.opts.restartLabel ?? 'Zur Hauptperson machen');
+        this.showInTreeButton = this.opts.onShowInTree
+            ? el('button', { type: 'button', class: 'weiterbummeln im-baum-zeigen', hidden: true, onclick: () => this.showInTree() }, 'Im Baum zeigen')
+            : null;
         this.closeButton = el('button', { type: 'button', class: 'leben-schliessen', 'aria-label': 'Lebensweg schließen', onclick: () => this.close() }, '×');
         this.content = el('div', { class: 'leben-inhalt' });
         this.sheet = el('div', { class: 'leben-blatt' },
@@ -67,6 +73,7 @@ class LifeView {
                 el('span', { class: 'leben-griff', 'aria-hidden': 'true' }),
                 this.backButton,
                 el('span', { class: 'leben-leiste-raum' }),
+                this.showInTreeButton,
                 this.restartButton,
                 this.closeButton),
             this.content);
@@ -346,6 +353,9 @@ class LifeView {
         const person = this.data?.person;
         const isStart = this.opts.isStart ?? (() => false);
         this.restartButton.hidden = !person || isStart(person.xref);
+        if (this.showInTreeButton) {
+            this.showInTreeButton.hidden = !person;
+        }
     }
 
     // ── Diaschau ─────────────────────────────────────────────────────────────
@@ -530,6 +540,15 @@ class LifeView {
         }
         this.close({ toCard: false });
         this.opts.onRestartFrom(person.xref, person);
+    }
+
+    showInTree() {
+        const person = this.data?.person;
+        if (!person) {
+            return;
+        }
+        this.close({ toCard: false });
+        this.opts.onShowInTree(person.xref);
     }
 
     // ── Betrachter für Bilder und PDFs ───────────────────────────────────────

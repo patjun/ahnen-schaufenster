@@ -2,6 +2,9 @@
 // layout() (baum-modell.js), Linien in einer SVG-Ebene; die Fläche lässt sich verschieben und zoomen. Klick auf ein
 // sichtbares Kästchen macht die Person zur Mitte (TreeApi, pushState), die Kästchen gleiten dabei um.
 //
+// An der Mitte sitzen die Bedienelemente: „Lebensweg ▸“ und, wo es mehrere gibt, die Umschalter für Ehe und
+// Elternfamilie. Ein Umschalten holt den ganzen Baum neu (TreeApi mit ehe=/familie=) und ändert die Adresse nicht.
+//
 // Einstieg: liest die Daten, die TreePage in #baum ablegt (data-baum = Baum der Mitte im TreeApi-Format).
 // Alles aus der API wird per textContent bzw. Attribut gesetzt, nie als HTML (el() aus dom.js).
 
@@ -15,12 +18,16 @@ import {
     istVerschiebung,
     zoomUm,
     zentriereAuf,
+    hinweiszeilen,
+    naechsteFamilie,
 } from 'schaufenster/baum-modell.js';
 import { relationText } from 'schaufenster/model.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
 import { portraet } from 'schaufenster/karte.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
 import { mountAnsicht } from 'schaufenster/ansicht.js';
+import { openLife } from 'schaufenster/life.js';
+import { useLeaflet } from 'schaufenster/map.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -44,12 +51,14 @@ const FOKUS_RAND = 16;
  *
  * @param {HTMLElement} root
  * @param {{baum: object, api: string, baumUrl: string, strasseUrl: string, home: string, meldung?: string,
+ *          leben?: string, leaflet?: {js?: string, css?: string},
  *          silhouetten?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
  *        baum: Inhalt von `baum` im Baum-JSON (docs/baum-json.md)
  *        api: TreeApi mit dem Platzhalter "XREF-PLATZHALTER"
  *        baumUrl/strasseUrl: Adressen ohne Parameter (vom Server, auch als index.php?route=…)
  *        home: XREF des eigenen Datensatzes bzw. der Ersatz-Startperson
  *        meldung: Hinweis zur Mitte beim Laden ('' = keiner)
+ *        leben: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; leaflet: Adressen der Karten-Bibliothek
  * @returns {Baum}
  */
 export function mountBaum(root, opts) {
@@ -68,6 +77,8 @@ class Baum {
         this.strasseUrl = opts.strasseUrl;
         this.home = opts.home;
         this.startMeldung = opts.meldung ?? '';
+        this.leben = opts.leben ?? '';
+        this.leaflet = opts.leaflet ?? {};
         this.silhouetten = opts.silhouetten ?? {};
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
@@ -85,9 +96,13 @@ class Baum {
         this.zeiger = new Map();
         this.geste = null;
         this.klickSperre = false;
+        /** Bedienelemente an der Mitte: Gruppe (Element oder null) und die Knöpfe nach Name (ehe, eltern, lebensweg). */
+        this.steuerung = null;
+        this.steuerKnoepfe = {};
     }
 
     mount() {
+        useLeaflet(this.leaflet);
         this.root.replaceChildren();
         this.root.classList.add('baum');
 
@@ -144,13 +159,15 @@ class Baum {
 
     // ── Messen und Zeichnen ──────────────────────────────────────────────────
 
-    /** Unsichtbares Kästchen mit allen Zeilen in voller Länge: seine Größe gilt für alle Kästchen. */
+    /** Unsichtbares Kästchen mit allen Zeilen in voller Länge und zwei Hinweisen: seine Größe gilt für alle Kästchen. */
     probeKasten() {
         return el('div', { class: 'kasten baum-probe', 'aria-hidden': 'true' },
             el('span', { class: 'portraet' }),
             el('span', { class: 'kasten-name' }, 'Mustername Mustername Mustername Mustername'),
             el('span', { class: 'kasten-jahre' }, '1888–1988'),
             el('span', { class: 'kasten-bezug' }, 'Urgroßmutter väterlicherseits väterlicherseits'),
+            // Zwei Hinweiszeilen: der schlimmste Fall (hinweiszeilen() liefert höchstens zwei).
+            el('span', { class: 'kasten-hinweis' }, '⇄ weitere Eltern'),
             el('span', { class: 'kasten-hinweis' }, '◇ kommt mehrfach vor'));
     }
 
@@ -186,7 +203,11 @@ class Baum {
 
     /**
      * Zeigt `baum` (Inhalt von `baum` im Baum-JSON) zentriert auf die Mitte. Mit `gleiten` und einem vorigen Baum
-     * gleiten gepaarte Kästchen von ihrem alten Platz an den neuen, die übrigen blenden aus bzw. ein.
+     * gleiten gepaarte Kästchen von ihrem alten Platz an den neuen, die übrigen blenden aus bzw. ein. `fokus`: Name eines
+     * Bedienelements an der Mitte (ehe, eltern, lebensweg), das den Fokus bekommt, sonst (true) die Mitte selbst.
+     *
+     * @param {object} baum
+     * @param {{gleiten?: boolean, fokus?: boolean|string}} [optionen]
      */
     anzeigen(baum, { gleiten = true, fokus = false } = {}) {
         // Erst einen laufenden Übergang beenden (sein Geist fällt weg), dann den Stand festhalten: Die Kästchen stehen
@@ -220,7 +241,7 @@ class Baum {
         }
         this.kopfAktualisieren();
         if (fokus) {
-            this.kaesten.get('m')?.focus({ preventScroll: true });
+            (this.steuerKnoepfe[fokus] ?? this.kaesten.get('m'))?.focus({ preventScroll: true });
         }
     }
 
@@ -252,23 +273,64 @@ class Baum {
         el('span', { class: 'kasten-name' }, card.name ?? 'Name nicht sichtbar'),
         jahre ? el('span', { class: 'kasten-jahre' }, jahre) : null,
         bezug ? el('span', { class: 'kasten-bezug' }, bezug) : null,
-        this.hinweise(knoten, istMehrfach).map((text) => el('span', { class: 'kasten-hinweis' }, text)));
-    }
-
-    /** Hinweiszeilen eines sichtbaren Kästchens. */
-    hinweise(knoten, istMehrfach) {
-        return istMehrfach ? ['◇ kommt mehrfach vor'] : [];
+        hinweiszeilen(knoten, istMehrfach).map((text) => el('span', { class: 'kasten-hinweis' }, text)));
     }
 
     /**
-     * Erweiterungspunkt für die Bedienelemente an der Mitte (Lebensweg, Ehe- und Elternumschalter). Wird nach jedem
-     * Zeichnen mit dem Kästchen der Mitte aufgerufen; der aktuelle Baum steht in `this.baum`.
+     * Bedienelemente an der Mitte, links neben ihrem Kästchen (dort laufen keine Linien): oben der Umschalter der
+     * Elternfamilie, in der Mitte „Lebensweg ▸“, unten der Ehe-Umschalter. Wird nach jedem Zeichnen mit dem Kästchen der
+     * Mitte aufgerufen; der aktuelle Baum steht in `this.baum`. Die Umschalter zeigen den Text der jeweils nächsten Ehe
+     * („Ehe 2 von 2 ⇄“) bzw. „⇄“ und die Bezeichnung der nächsten Elternfamilie; sie fehlen, wo es nichts umzuschalten gibt.
      *
-     * @param {HTMLElement|undefined} kasten
+     * @param {HTMLElement|undefined} kasten verborgene Mitte (kein Knopf) bekommt nichts
      */
     steuerungAnDerMitte(kasten) {
-        // Noch keine Bedienelemente: das Kästchen bleibt, wie es ist.
-        void kasten;
+        this.steuerung = null;
+        this.steuerKnoepfe = {};
+        if (kasten?.tagName !== 'BUTTON') {
+            return;
+        }
+        const knopf = (name, text, onclick) => {
+            this.steuerKnoepfe[name] = el('button', { type: 'button', class: `baum-steuer baum-steuer-${name}`, onclick }, text);
+
+            return this.steuerKnoepfe[name];
+        };
+        const eltern = naechsteFamilie(this.baum.elternfamilien, this.baum.familie);
+        const ehe = naechsteFamilie(this.baum.ehen, this.baum.ehe);
+        // Beide Umschalter behalten die Wahl des jeweils anderen (familie ist null, wenn die gewählte verborgen ist).
+        const umschalten = (name, parameter) => this.wechsle(this.baum.mitte, { verlauf: 'keiner', parameter, fokus: name });
+
+        this.steuerung = el('div', { class: 'baum-steuerung', role: 'group', 'aria-label': 'An der Mitte' },
+            eltern ? knopf('eltern', `⇄ ${eltern.label}`, () => umschalten('eltern', { familie: eltern.family, ehe: this.baum.ehe })) : null,
+            knopf('lebensweg', 'Lebensweg ▸', () => this.lebensweg(kasten.dataset.xref)),
+            ehe ? knopf('ehe', ehe.label, () => umschalten('ehe', { ehe: ehe.family, familie: this.baum.familie })) : null);
+        this.steuerung.style.left = kasten.style.left;
+        this.steuerung.style.top = `${parseFloat(kasten.style.top) + this.masse.hoehe / 2}px`;
+        kasten.after(this.steuerung);
+    }
+
+    // ── Lebensweg ────────────────────────────────────────────────────────────
+
+    /**
+     * Öffnet den Lebensweg von `xref` über dem Baum. Wer darin zu einer Person im geladenen Baum wechselt, macht sie zur
+     * Mitte (der Lebensweg schließt); „★ Zur Mitte machen“ erscheint, sobald man bei jemand anderem als der Mitte ist.
+     */
+    lebensweg(xref) {
+        const wirdMitte = (andere) => this.wechsle(andere);
+
+        openLife(xref, {
+            apiBase: this.leben,
+            origin: this.steuerKnoepfe.lebensweg,
+            inertRoot: this.root,
+            silhouettes: this.silhouetten,
+            loginUrl: this.loginUrl,
+            logoutUrl: this.logoutUrl,
+            restartLabel: 'Zur Mitte machen',
+            isOnStreet: (andere) => this.baum.knoten.some((k) => k.card?.visible === true && k.card.xref === andere),
+            isStart: (andere) => andere === this.baum.mitte,
+            onNavigate: wirdMitte,
+            onRestartFrom: wirdMitte,
+        });
     }
 
     /** SVG-Ebene mit allen Linien, deckungsgleich mit den Ebenen-Koordinaten der Kästchen. */
@@ -321,6 +383,11 @@ class Baum {
             geist.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DAUER * 0.6, easing: 'ease-out', fill: 'forwards' }),
             this.linien.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DAUER, easing: 'ease-in' }),
         ];
+        if (this.steuerung) {
+            // Die Bedienelemente stehen am Ziel; sie erscheinen, wenn die Mitte dort angekommen ist.
+            animationen.push(this.steuerung.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
+                { duration: DAUER, easing: 'ease-in' }));
+        }
         for (const { key, x, y } of this.lage.kaesten) {
             const kasten = this.kaesten.get(key);
             const von = altLage.get(paarung.get(key));
@@ -372,11 +439,13 @@ class Baum {
      * Netzfehler → Mitte bleibt, Meldung mit „erneut versuchen“, Verlauf unverändert.
      *
      * @param {string} xref
-     * @param {{verlauf?: 'push'|'keiner', parameter?: Object<string, ?string>}} [optionen] parameter: z. B. ehe, familie
+     * @param {{verlauf?: 'push'|'keiner', parameter?: Object<string, ?string>, fokus?: string}} [optionen]
+     *        parameter: z. B. ehe, familie (nur für den Abruf, nie in der Adresse);
+     *        fokus: 'mitte' oder der Name eines Bedienelements an der Mitte (ehe, eltern), das den Fokus bekommt
      */
-    async wechsle(xref, { verlauf = 'push', parameter = {} } = {}) {
+    async wechsle(xref, { verlauf = 'push', parameter = {}, fokus = 'mitte' } = {}) {
         const epoche = ++this.epoche;
-        const nochmal = () => this.wechsle(xref, { verlauf, parameter });
+        const nochmal = () => this.wechsle(xref, { verlauf, parameter, fokus });
         this.flaeche.setAttribute('aria-busy', 'true');
         try {
             let antwort = await this.abrufen(xref, parameter);
@@ -393,7 +462,7 @@ class Baum {
                     window.history.pushState({ mitte: antwort.baum.mitte }, '', this.adresse(antwort.baum.mitte));
                 }
                 this.meldungSetzen('');
-                this.anzeigen(antwort.baum, { fokus: true });
+                this.anzeigen(antwort.baum, { fokus });
 
                 return;
             }
@@ -412,7 +481,7 @@ class Baum {
                 throw new Error('Eigener Baum nicht sichtbar');
             }
             window.history.replaceState({ mitte: antwort.baum.mitte }, '', this.adresse(antwort.baum.mitte));
-            this.anzeigen(antwort.baum, { fokus: true });
+            this.anzeigen(antwort.baum, { fokus: 'mitte' });
             this.meldungSetzen(MELDUNG_UNSICHTBAR);
         } catch {
             if (epoche === this.epoche) {
@@ -624,6 +693,8 @@ if (root && root.dataset.baum) {
         strasseUrl: root.dataset.strasseUrl,
         home: root.dataset.home,
         meldung: root.dataset.meldung ?? '',
+        leben: root.dataset.leben ?? '',
+        leaflet: JSON.parse(root.dataset.leaflet ?? '{}'),
         silhouetten: JSON.parse(root.dataset.silhouetten ?? '{}'),
         loginUrl: root.dataset.login ?? '',
         logoutUrl: root.dataset.abmelden ?? '',

@@ -211,6 +211,40 @@ export function mehrfach(knoten) {
     return new Set(sichtbare(knoten).filter((k) => anzahl.get(k.card.xref) >= 2).map((k) => k.key));
 }
 
+/**
+ * Hinweiszeilen eines sichtbaren Kästchens, höchstens zwei: „weitere Ehe“ (Kind mit mehreren zählenden Ehen) bzw.
+ * „⇄ weitere Eltern“ (Vorfahr mit weiterer sichtbarer Elternfamilie), dann „◇ kommt mehrfach vor“.
+ *
+ * @param {{weitereEhe?: boolean, weitereEltern?: boolean}} knoten
+ * @param {boolean} istMehrfach
+ * @returns {Array<string>}
+ */
+export function hinweiszeilen(knoten, istMehrfach) {
+    return [
+        knoten.weitereEhe ? 'weitere Ehe' : (knoten.weitereEltern ? '⇄ weitere Eltern' : null),
+        istMehrfach ? '◇ kommt mehrfach vor' : null,
+    ].filter(Boolean);
+}
+
+/**
+ * Die Familie nach der gewählten in einer Umschalter-Liste (`ehen` bzw. `elternfamilien`), nach der letzten wieder die
+ * erste. Ist die gewählte nicht in der Liste (z. B. `familie: null`, weil die gewählte Elternfamilie verborgen ist), die
+ * erste. `null`, wenn es nichts umzuschalten gibt (leere Liste oder nur die gewählte Familie).
+ *
+ * @param {Array<{family: string, label: string}>|undefined} liste
+ * @param {?string} gewaehlt XREF der gewählten Familie
+ * @returns {?{family: string, label: string}}
+ */
+export function naechsteFamilie(liste, gewaehlt) {
+    if (!liste?.length) {
+        return null;
+    }
+    const i = liste.findIndex((eintrag) => eintrag.family === gewaehlt);
+    const naechste = liste[(i + 1) % liste.length];
+
+    return naechste.family === gewaehlt ? null : naechste;
+}
+
 /** Je XREF der Schlüssel mit dem kürzesten Pfad, bei Gleichstand der lexikografisch kleinste. */
 function besteJeXref(knoten) {
     const beste = new Map();

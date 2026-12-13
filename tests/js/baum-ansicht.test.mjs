@@ -10,6 +10,8 @@ import {
     zoomBegrenzen,
     zoomUm,
     zentriereAuf,
+    naechsteFamilie,
+    hinweiszeilen,
     ZOOM,
 } from '../../resources/js/baum-modell.js';
 
@@ -85,4 +87,28 @@ test('zoomUm: der Punkt unter dem Zeiger bleibt stehen, Zoom begrenzt', () => {
 test('zentriereAuf: Ebenen-Punkt in die Mitte der Fläche', () => {
     assert.deepEqual(zentriereAuf([0, 0], 1, { breite: 800, hoehe: 600 }), { x: 400, y: 300, z: 1 });
     assert.deepEqual(zentriereAuf([100, -50], 2, { breite: 800, hoehe: 600 }), { x: 200, y: 400, z: 2 });
+});
+
+test('naechsteFamilie: die jeweils nächste, nach der letzten wieder die erste; unbekannte oder fehlende Wahl → die erste', () => {
+    const ehen = [{ family: 'F1', label: 'Ehe 1 von 3 ⇄' }, { family: 'F2', label: 'Ehe 2 von 3 ⇄' }, { family: 'F3', label: 'Ehe 3 von 3 ⇄' }];
+    assert.equal(naechsteFamilie(ehen, 'F1').family, 'F2');
+    assert.equal(naechsteFamilie(ehen, 'F3').family, 'F1');
+    // gewählte Familie nicht in der Liste (z. B. verborgene Elternfamilie, familie: null)
+    assert.equal(naechsteFamilie(ehen, null).family, 'F1');
+    assert.equal(naechsteFamilie(ehen, 'F9').family, 'F1');
+    assert.equal(naechsteFamilie([], 'F1'), null);
+    assert.equal(naechsteFamilie(undefined, 'F1'), null);
+    // nur ein Eintrag, der schon gewählt ist: kein Umschalten
+    assert.equal(naechsteFamilie([ehen[0]], 'F1'), null);
+});
+
+test('hinweiszeilen: weitere Ehe / weitere Eltern, dann „kommt mehrfach vor“; höchstens zwei', () => {
+    assert.deepEqual(hinweiszeilen({ key: 'm.k1' }, false), []);
+    assert.deepEqual(hinweiszeilen({ key: 'm.k1' }, true), ['◇ kommt mehrfach vor']);
+    assert.deepEqual(hinweiszeilen({ key: 'm.k1', weitereEhe: true }, false), ['weitere Ehe']);
+    assert.deepEqual(hinweiszeilen({ key: 'm.V.M', weitereEltern: true }, false), ['⇄ weitere Eltern']);
+    assert.deepEqual(hinweiszeilen({ key: 'm.V.M', weitereEltern: true }, true), ['⇄ weitere Eltern', '◇ kommt mehrfach vor']);
+    assert.deepEqual(hinweiszeilen({ key: 'm.k1', weitereEhe: true }, true), ['weitere Ehe', '◇ kommt mehrfach vor']);
+    // beide Flags nie am selben Knoten (Vorfahr vs. Kind), doch nie mehr als zwei Zeilen
+    assert.ok(hinweiszeilen({ key: 'x', weitereEhe: true, weitereEltern: true }, true).length <= 2);
 });

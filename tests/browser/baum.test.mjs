@@ -5,7 +5,9 @@
 // Tests mit Grund übersprungen. Keine echten Namen in dieser Datei.
 //
 // Grundgerüst: Start mit der eigenen Person in der Mitte, Klick auf einen Vorfahren wechselt Mitte und Adresse,
-// Zurück zeigt die vorige Mitte.
+// Zurück zeigt die vorige Mitte. Dazu die Bedienelemente an der Mitte: Ehe-Umschalter (echte Daten), Elternfamilien-
+// Umschalter und Hinweise an den Kästchen (erfundene Daten aus tests/fixtures/baum-beispiel.json per route.fulfill),
+// Lebensweg im Baum.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -53,6 +55,7 @@ async function seite({ breite = 1440, hoehe = 900, bewegung = false, mitte = nul
     // Die Ansicht nie ins (geteilte) Testkonto schreiben.
     await context.route('**/*api%2Fansicht*', (route) => route.fulfill({ status: 204, body: '' }));
     const page = await context.newPage();
+    page.setDefaultTimeout(10000);
     const fehler = [];
     page.on('pageerror', (e) => fehler.push(e.message));
     for (let i = 0; i < 3; i++) await page.goto(url('/schaufenster'));
@@ -170,4 +173,256 @@ test('Zweiter Klick während des Gleitens: kein alter Geist bleibt stehen', { sk
     await page.waitForTimeout(900);
     assert.equal(await page.$$eval('#baum .baum-geist', (g) => g.length), 0, 'nach dem Gleiten kein Geist mehr');
     assert.equal(adressMitte(page), zweiter);
+}));
+
+// ── Umschalter, Hinweise, Lebensweg ──────────────────────────────────────────
+
+const apiBaum = (u) => decodeURIComponent(u.href ?? u).includes('/api/baum/');
+const adresseOhneBaum = (page) => page.url();
+const verlaufsLaenge = (page) => page.evaluate(() => history.length);
+const mitteIst = (x) => document.querySelector('#baum .baum-kaesten .kasten.mitte')?.dataset.xref === x;
+const beispiel = () => JSON.parse(readFileSync(new URL('../fixtures/baum-beispiel.json', import.meta.url), 'utf8'));
+
+/** Macht die Person, die im Baum als Kind bzw. Vorfahr `schluessel` steht, zur Mitte (Klick) und wartet darauf. */
+async function klickeZurMitte(page, xref) {
+    await page.click(`#baum button.kasten[data-xref="${xref}"]`);
+    await page.waitForFunction(mitteIst, xref);
+}
+
+test('Ehe-Umschalter: Neuabruf mit ehe=, Adresse und Verlauf unverändert, Fokus bleibt am Umschalter', { skip: SKIP }, () => lauf({ bewegung: true }, async (page) => {
+    const vater = await page.$eval('#baum button.kasten[data-key="m.V"]', (k) => k.dataset.xref);
+    await klickeZurMitte(page, vater);
+    assert.equal(await page.isVisible('#baum .baum-steuer-lebensweg'), true, '„Lebensweg ▸“ an der Mitte');
+    assert.equal(await page.textContent('#baum .baum-steuer-lebensweg'), 'Lebensweg ▸');
+    assert.equal(await page.textContent('#baum .baum-steuer-ehe'), 'Ehe 2 von 2 ⇄', 'Text der nächsten Ehe');
+    const partnerVorher = await page.$eval('#baum .baum-kaesten .kasten[data-key="m.p"]', (k) => k.dataset.xref);
+    const adresse = adresseOhneBaum(page);
+    const eintraege = await verlaufsLaenge(page);
+
+    const abruf = page.waitForRequest((r) => apiBaum(r.url()));
+    await page.click('#baum .baum-steuer-ehe');
+    const anfrage = new URL((await abruf).url());
+    assert.match(anfrage.searchParams.get('ehe') ?? '', /^F\d+$/, 'Abruf mit ehe=');
+    await page.waitForFunction((x) => document.querySelector('#baum .baum-kaesten .kasten[data-key="m.p"]')?.dataset.xref !== x, partnerVorher);
+    assert.equal(await page.textContent('#baum .baum-steuer-ehe'), 'Ehe 1 von 2 ⇄', 'Text wechselt mit');
+    assert.equal(adresseOhneBaum(page), adresse, 'Adresse unverändert (nur mitte=)');
+    assert.equal(new URL(page.url()).searchParams.has('ehe'), false, 'kein ehe= in der Adresse');
+    assert.equal(await verlaufsLaenge(page), eintraege, 'kein neuer Verlaufseintrag');
+    assert.equal(await mitteXref(page), vater, 'Mitte bleibt');
+    assert.ok(await page.$(`#baum .baum-kaesten button.kasten[data-xref="${ICH}"]`), 'Kinder der zweiten Ehe enthalten die eigene Person');
+    assert.equal(await page.evaluate(() => document.activeElement?.className), 'baum-steuer baum-steuer-ehe', 'Fokus am Umschalter');
+
+    await page.click('#baum .baum-steuer-ehe');
+    await page.waitForFunction((x) => document.querySelector('#baum .baum-kaesten .kasten[data-key="m.p"]')?.dataset.xref === x, partnerVorher);
+}));
+
+test('Eigene Person mit einer Ehe und ohne weitere Elternfamilie: nur „Lebensweg ▸“', { skip: SKIP }, () => lauf({}, async (page) => {
+    assert.deepEqual(await page.$$eval('#baum .baum-steuer', (b) => b.map((x) => x.textContent)), ['Lebensweg ▸']);
+}));
+
+/** Erfundener Baum: Fixture mit Doppelgängern, damit Kästchen mit zwei Hinweisen vorkommen. */
+function hinweisBaum() {
+    const baum = beispiel();
+    const knoten = (key) => baum.baum.knoten.find((k) => k.key === key);
+    knoten('m.V.M.V').weitereEltern = true; // I7 kommt auch bei m.V.V.V vor → weitere Eltern + mehrfach
+    knoten('m.k1.k0').card.xref = 'I11'; // Doppelgänger von m.k1 (weitereEhe) → weitere Ehe + mehrfach
+
+    return baum;
+}
+
+/** Beantwortet jeden Baum-Abruf mit `antwort(parameter)` und hält die Parameter fest. */
+async function ersetzeBaum(page, antwort) {
+    const abrufe = [];
+    await page.route((u) => apiBaum(u), (route) => {
+        const { route: _route, ...parameter } = Object.fromEntries(new URL(route.request().url()).searchParams);
+        abrufe.push(parameter);
+
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(antwort(parameter)) });
+    });
+
+    return abrufe;
+}
+
+const hinweiseVon = (page, key) => page.$$eval(`#baum .baum-kaesten .kasten[data-key="${key}"] .kasten-hinweis`, (h) => h.map((x) => x.textContent));
+
+test('Hinweise an den Kästchen; Kästchen überlappen und kürzen nichts, auch bei Schrift 200 %', { skip: SKIP }, () => lauf({}, async (page) => {
+    await ersetzeBaum(page, () => hinweisBaum());
+    await page.click('#baum button.kasten[data-key="m.V"]');
+    await page.waitForFunction(mitteIst, 'I1');
+    assert.deepEqual(await hinweiseVon(page, 'm.k1'), ['weitere Ehe', '◇ kommt mehrfach vor']);
+    assert.deepEqual(await hinweiseVon(page, 'm.k1.k0'), ['◇ kommt mehrfach vor']);
+    assert.deepEqual(await hinweiseVon(page, 'm.V.M.V'), ['⇄ weitere Eltern', '◇ kommt mehrfach vor']);
+    assert.deepEqual(await hinweiseVon(page, 'm.V.M'), ['⇄ weitere Eltern']);
+    assert.deepEqual(await hinweiseVon(page, 'm.k2'), [], 'ohne Hinweis keine Zeile');
+    assert.deepEqual(await hinweiseVon(page, 'm.k0'), [], 'verborgenes Kästchen ohne Hinweise');
+    assert.equal(await page.$eval('#baum .baum-kaesten .kasten[data-key="m.k1"]', (k) => k.tagName), 'BUTTON', 'Klick auf das Kästchen bleibt „zur Mitte machen“');
+
+    for (const schrift of ['100', '200']) {
+        await page.evaluate((x) => document.documentElement.setAttribute('data-schrift', x), schrift);
+        await page.waitForFunction((x) => {
+            const probe = document.querySelector('#baum .baum-probe').getBoundingClientRect().height;
+            return document.documentElement.dataset.schrift === x && Math.abs(parseFloat(document.querySelector('#baum .baum-ebene').style.getPropertyValue('--kasten-h')) - probe) <= 1;
+        }, schrift);
+        const befund = await page.$$eval('#baum .baum-kaesten .kasten', (kaesten) => {
+            const r = kaesten.map((k) => ({ key: k.dataset.key, ...k.getBoundingClientRect().toJSON(), abgeschnitten: k.scrollHeight > k.clientHeight + 1 }));
+            const ueberlappt = [];
+            for (let i = 0; i < r.length; i++) {
+                for (let j = i + 1; j < r.length; j++) {
+                    const a = r[i];
+                    const b = r[j];
+                    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) ueberlappt.push(`${a.key}/${b.key}`);
+                }
+            }
+            return { ueberlappt, abgeschnitten: r.filter((k) => k.abgeschnitten).map((k) => k.key) };
+        });
+        assert.deepEqual(befund.ueberlappt, [], `keine überlappenden Kästchen bei ${schrift} %`);
+        assert.deepEqual(befund.abgeschnitten, [], `kein abgeschnittener Inhalt bei ${schrift} %`);
+    }
+}));
+
+test('Elternfamilien-Umschalter: „⇄ Bezeichnung“, Abruf mit familie=, bei verborgener Wahl (familie null) kein familie=', { skip: SKIP }, () => lauf({}, async (page) => {
+    const abrufe = await ersetzeBaum(page, (p) => {
+        const baum = beispiel();
+        if (p.familie === 'F9') {
+            baum.baum.familie = 'F9';
+            baum.baum.knoten.find((k) => k.key === 'm.V').card.name = 'Adoptivvater Muster';
+        }
+        if (p.familie === 'F2' || p.ehe === 'F7') {
+            // Elternfamilie nicht gewählt (verborgen): familie ist null, die sichtbare Alternative steht in der Liste.
+            baum.baum.familie = null;
+            baum.baum.elternfamilien = [{ family: 'F9', label: 'Adoptiveltern' }];
+        }
+        if (p.ehe === 'F7') {
+            baum.baum.ehe = 'F7';
+            baum.baum.knoten.find((k) => k.key === 'm.p').card.name = 'Zweite Ehefrau Muster';
+        }
+
+        return baum;
+    });
+    await page.click('#baum button.kasten[data-key="m.V"]');
+    await page.waitForFunction(mitteIst, 'I1');
+    assert.deepEqual(abrufe.at(-1), {}, 'Klick auf ein Kästchen: kein ehe=/familie=');
+    assert.equal(await page.textContent('#baum .baum-steuer-eltern'), '⇄ Adoptiveltern', 'Text der nächsten Elternfamilie');
+    assert.equal(await page.textContent('#baum .baum-steuer-ehe'), 'Ehe 2 von 2 ⇄');
+    const adresse = adresseOhneBaum(page);
+    const eintraege = await verlaufsLaenge(page);
+
+    await page.click('#baum .baum-steuer-eltern');
+    await page.waitForFunction(() => document.querySelector('#baum .baum-kaesten .kasten[data-key="m.V"] .kasten-name')?.textContent === 'Adoptivvater Muster');
+    assert.deepEqual(abrufe.at(-1), { familie: 'F9', ehe: 'F1' }, 'Abruf behält die gewählte Ehe');
+    assert.equal(await page.textContent('#baum .baum-steuer-eltern'), '⇄ Leibliche Eltern');
+    assert.equal(await page.evaluate(() => document.activeElement?.className), 'baum-steuer baum-steuer-eltern', 'Fokus am Umschalter');
+    assert.equal(adresseOhneBaum(page), adresse, 'Adresse unverändert');
+    assert.equal(await verlaufsLaenge(page), eintraege, 'kein neuer Verlaufseintrag');
+
+    await page.click('#baum .baum-steuer-eltern');
+    await page.waitForFunction(() => document.querySelector('#baum .baum-steuer-eltern')?.textContent === '⇄ Adoptiveltern');
+    assert.deepEqual(abrufe.at(-1), { familie: 'F2', ehe: 'F1' });
+
+    // Gewählte Elternfamilie verborgen (familie: null): Ehe-Wechsel schickt kein familie=.
+    await page.click('#baum .baum-steuer-ehe');
+    await page.waitForFunction(() => document.querySelector('#baum .baum-kaesten .kasten[data-key="m.p"] .kasten-name')?.textContent === 'Zweite Ehefrau Muster');
+    assert.deepEqual(abrufe.at(-1), { ehe: 'F7' }, 'familie null → kein familie=');
+    assert.equal(await page.textContent('#baum .baum-steuer-eltern'), '⇄ Adoptiveltern', 'bei familie null die erste Alternative');
+    assert.equal(new URL(page.url()).search.includes('familie='), false, 'nie familie= in der Adresse');
+}));
+
+test('Netzfehler beim Umschalten: Mitte und Adresse bleiben, Meldung mit „erneut versuchen“', { skip: SKIP }, () => lauf({}, async (page) => {
+    let fehler = false;
+    await page.route((u) => apiBaum(u), (route) => {
+        const parameter = new URL(route.request().url()).searchParams;
+        if (fehler && parameter.has('ehe')) return route.abort();
+
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(beispiel()) });
+    });
+    await page.click('#baum button.kasten[data-key="m.V"]');
+    await page.waitForFunction(mitteIst, 'I1');
+    fehler = true;
+    await page.click('#baum .baum-steuer-ehe');
+    await page.waitForSelector('#baum .baum-meldung .baum-erneut');
+    assert.match(await page.textContent('#baum .baum-meldung'), /^Laden fehlgeschlagen – erneut versuchen$/);
+    assert.equal(await mitteXref(page), 'I1');
+}));
+
+/** Öffnet den Lebensweg der Mitte über den Knopf an der Mitte. */
+async function oeffneLebensweg(page) {
+    await page.click('#baum .baum-steuer-lebensweg');
+    await page.waitForSelector('.leben .dia-punkt');
+}
+
+/** Springt im offenen Lebensweg durch die Dias, bis eine Verlinkung mit diesem Namen erscheint, und klickt sie. */
+async function klickeVerweis(page, name) {
+    const punkte = await page.$$eval('.leben .dia-punkt', (d) => d.length);
+    for (let i = 0; i < punkte; i++) {
+        await page.$$eval('.leben .dia-punkt', (d, n) => d[n].click(), i);
+        const verweis = page.locator('.leben button.person-verweis', { has: page.locator('.person-name', { hasText: name }) });
+        if (await verweis.count()) {
+            await verweis.first().click();
+
+            return;
+        }
+    }
+    assert.fail(`Keine Verlinkung auf ${name} im Lebensweg`);
+}
+
+test('Lebensweg im Baum: Mitte ohne Hauptperson-Knopf; Verweis auf eine Person im Baum macht sie zur Mitte', { skip: SKIP }, () => lauf({ bewegung: true }, async (page) => {
+    const kindName = await page.$eval(`#baum button.kasten[data-xref="${baum.KIND}"] .kasten-name`, (n) => n.textContent);
+    const eintraege = await verlaufsLaenge(page);
+    await oeffneLebensweg(page);
+    assert.equal(await page.$eval('#baum', (b) => b.inert), true, 'Baum samt Kopf gesperrt');
+    assert.equal(await page.$eval('.leben .weiterbummeln', (b) => b.hidden), true, 'Mitte ist Start: kein Hauptperson-Knopf');
+    assert.equal(await page.locator('.leben .im-baum-zeigen').count(), 0, 'Im Baum: kein „Im Baum zeigen“');
+
+    await klickeVerweis(page, kindName);
+    await page.waitForFunction(() => !document.querySelector('.leben'));
+    await page.waitForFunction(mitteIst, baum.KIND);
+    assert.equal(adressMitte(page), baum.KIND, 'Adresse mit mitte=');
+    assert.equal(await verlaufsLaenge(page), eintraege + 1, 'pushState');
+    assert.equal(await page.$eval('#baum', (b) => b.inert), false, 'Baum wieder bedienbar');
+    assert.equal(await page.evaluate(() => document.body.classList.contains('leben-offen')), false);
+
+    await page.goBack();
+    await page.waitForFunction(mitteIst, ICH);
+}));
+
+test('Lebensweg schließen (×) gibt den Fokus an „Lebensweg ▸“ zurück', { skip: SKIP }, () => lauf({}, async (page) => {
+    await oeffneLebensweg(page);
+    await page.click('.leben .leben-schliessen');
+    await page.waitForFunction(() => !document.querySelector('.leben'));
+    assert.equal(await page.evaluate(() => document.activeElement?.className), 'baum-steuer baum-steuer-lebensweg');
+    assert.equal(await mitteXref(page), ICH);
+}));
+
+test('Lebensweg im Baum: Person außerhalb des Baums bleibt im Lebensweg, „★ Zur Mitte machen“ macht sie zur Mitte', { skip: SKIP }, () => lauf({ bewegung: true }, async (page) => {
+    // Vorbereitung: über den Vater (zweite Ehe) zur eigenen Person; deren Baum kommt ohne Partnerin (verborgen).
+    const vater = await page.$eval('#baum button.kasten[data-key="m.V"]', (k) => k.dataset.xref);
+    const partnerName = await page.$eval(`#baum button.kasten[data-xref="${baum.PARTNERIN}"] .kasten-name`, (n) => n.textContent);
+    await klickeZurMitte(page, vater);
+    await page.click('#baum .baum-steuer-ehe');
+    await page.waitForSelector(`#baum .baum-kaesten button.kasten[data-xref="${ICH}"]`);
+    await page.route((u) => decodeURIComponent(u.href).includes(`/api/baum/${ICH}`), async (route) => {
+        const antwort = await route.fetch();
+        const daten = await antwort.json();
+        daten.baum.knoten.find((k) => k.key === 'm.p').card = { visible: false };
+
+        return route.fulfill({ response: antwort, json: daten });
+    });
+    await klickeZurMitte(page, ICH);
+    // (.baum-ebene > …: der Geist des vorigen Baums gleitet noch und enthält die Partnerin.)
+    assert.equal(await page.locator(`#baum .baum-ebene > .baum-kaesten button.kasten[data-xref="${baum.PARTNERIN}"]`).count(), 0, 'Partnerin nicht im geladenen Baum');
+    const eintraege = await verlaufsLaenge(page);
+
+    await oeffneLebensweg(page);
+    assert.equal(await page.$eval('.leben .weiterbummeln', (b) => b.hidden), true, 'zunächst bei der Mitte: kein Knopf');
+    await klickeVerweis(page, partnerName);
+    await page.waitForFunction(() => !document.querySelector('.leben .weiterbummeln')?.hidden);
+    assert.equal(await page.locator('.leben').count(), 1, 'Lebensweg bleibt offen');
+    assert.equal(await mitteXref(page), ICH, 'Mitte unverändert');
+    assert.equal((await page.textContent('.leben .weiterbummeln')).trim(), '★ Zur Mitte machen');
+
+    await page.click('.leben .weiterbummeln');
+    await page.waitForFunction(() => !document.querySelector('.leben'));
+    await page.waitForFunction(mitteIst, baum.PARTNERIN);
+    assert.equal(adressMitte(page), baum.PARTNERIN);
+    assert.equal(await verlaufsLaenge(page), eintraege + 1, 'pushState');
 }));

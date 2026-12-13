@@ -295,6 +295,37 @@ button.kasten:hover {
     opacity: 1;
 }
 
+/* ── Bedienelemente an der Mitte: links neben ihrem Kästchen, wo keine Linie läuft ── */
+
+.baum-steuerung {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .35rem;
+    width: 6.5rem;
+    transform: translate(calc(-100% - .6rem), -50%);
+}
+
+.baum-steuer {
+    min-height: 2.25rem;
+    padding: .2rem .5rem;
+    border: 1px solid var(--rand-knopf);
+    border-radius: 3px;
+    background: var(--baum-knopf);
+    color: var(--gold-hell);
+    font-size: .8rem;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.baum-steuer:hover {
+    border-color: var(--gold-hell);
+}
+
 /* Probe-Kästchen: alle Zeilen in voller Länge, unsichtbar; seine Größe gilt für alle Kästchen. */
 .baum-probe {
     top: 0;
