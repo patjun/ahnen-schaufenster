@@ -7,7 +7,9 @@ namespace Jungbluth\AhnenSchaufenster\Service;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Elements\PedigreeLinkageType;
 use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\Services\RelationshipService;
 
 use function array_filter;
 use function array_map;
@@ -32,6 +34,29 @@ class TreeBuilder
         private readonly StationBuilder $station_builder,
         private readonly FamilyBuilder $family_builder,
     ) {
+    }
+
+    /**
+     * Wie build(), aber mit deutschen Daten und Beziehungsnamen (unabhängig von der Kontosprache) und mit dem Betrachter
+     * als Bezug für die Verwandtschaft; ohne Betrachter (Ersatz-Startperson) gibt es keine Verwandtschaftsnamen.
+     *
+     * @return array<string,mixed>
+     */
+    public function buildFuerBetrachter(
+        Individual $mitte,
+        Individual|null $viewer,
+        RelationshipService $relationship_service,
+        string|null $ehe,
+        string|null $familie,
+    ): array {
+        $previous = I18N::languageTag();
+        I18N::init('de');
+
+        try {
+            return $this->build($mitte, new Kinship($relationship_service, $viewer), $ehe, $familie);
+        } finally {
+            I18N::init($previous);
+        }
     }
 
     /**

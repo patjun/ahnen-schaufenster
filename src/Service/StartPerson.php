@@ -50,7 +50,11 @@ class StartPerson
         return $this->visible($tree, $tree->getUserPreference($user, UserInterface::PREF_TREE_ACCOUNT_XREF));
     }
 
-    private function visible(Tree $tree, string $xref): Individual|null
+    /**
+     * Die Person zur Kennung, wenn es sie gibt, sie eine Person ist und der Benutzer sie sehen darf; sonst null
+     * (unbekannt, keine Person und verborgen sind für den Aufrufer nicht zu unterscheiden).
+     */
+    public function visible(Tree $tree, string $xref): Individual|null
     {
         if ($xref === '') {
             return null;

@@ -1,0 +1,5 @@
+/* Die Baum-Ansicht (Sanduhr). Gerüst; die Gestaltung folgt mit baum.js. Farben aus schaufenster.css. */
+
+#baum {
+    min-height: 100vh;
+}

@@ -17,6 +17,7 @@ use Jungbluth\AhnenSchaufenster\Http\LoginPage;
 use Jungbluth\AhnenSchaufenster\Http\StationApi;
 use Jungbluth\AhnenSchaufenster\Http\StreetPage;
 use Jungbluth\AhnenSchaufenster\Http\TreeApi;
+use Jungbluth\AhnenSchaufenster\Http\TreePage;
 
 /**
  * Ahnen-Schaufenster: ein animierter Schaufensterbummel durch die eigenen Vorfahren.
@@ -87,6 +88,9 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
         // {tree} schon im Router, wenn der Besucher den (privaten) Baum nicht sieht, und leitet auf die Startseite um.
         // Mit festem Pfad und Vorgabewert greift stattdessen StreetPage und leitet auf die Schaufenster-Anmeldung.
         $routes->get(StreetPage::class, '/tree/' . self::TREE_NAME . '/schaufenster', StreetPage::class)
+            ->defaults(['tree' => self::TREE_NAME]);
+        // Die Baum-Ansicht (Sanduhr), gleiches Muster.
+        $routes->get(TreePage::class, '/tree/' . self::TREE_NAME . '/schaufenster/baum', TreePage::class)
             ->defaults(['tree' => self::TREE_NAME]);
         // JSON für das Nachladen der Stationen; gleiches Muster (fester Pfad), damit anonyme Anfragen 401 bekommen.
         $routes->get(StationApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/station/{xref}', StationApi::class)

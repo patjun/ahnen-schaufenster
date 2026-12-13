@@ -6,13 +6,11 @@ namespace Jungbluth\AhnenSchaufenster\Http;
 
 use Fig\Http\Message\StatusCodeInterface;
 use Fisharebest\Webtrees\Auth;
-use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\RelationshipService;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Validator;
-use Jungbluth\AhnenSchaufenster\Service\Kinship;
 use Jungbluth\AhnenSchaufenster\Service\StartPerson;
 use Jungbluth\AhnenSchaufenster\Service\TreeBuilder;
 use Psr\Http\Message\ResponseInterface;
@@ -57,27 +55,20 @@ class TreeApi implements RequestHandlerInterface
         $xref        = Validator::attributes($request)->isXref()->string('xref', '');
         $ehe_xref    = Validator::queryParams($request)->isXref()->string('ehe', '');
         $family_xref = Validator::queryParams($request)->isXref()->string('familie', '');
-        $mitte       = $xref === '' ? null : Registry::individualFactory()->make($xref, $tree);
+        $mitte       = $xref === '' ? null : $this->start_person->visible($tree, $xref);
 
         // Unbekannt, keine Person oder verborgen: immer dieselbe Antwort, damit nichts über die Existenz verraten wird.
-        if (!$mitte instanceof Individual || !$mitte->canShow()) {
+        if (!$mitte instanceof Individual) {
             return $this->json(['baum' => null, 'hidden' => true]);
         }
 
-        // Die Oberfläche ist deutsch: Daten und Beziehungsnamen in deutscher Form, unabhängig von der Kontosprache.
-        $previous = I18N::languageTag();
-        I18N::init('de');
-
-        try {
-            $baum = $this->tree_builder->build(
-                $mitte,
-                new Kinship($this->relationship_service, $viewer),
-                $ehe_xref === '' ? null : $ehe_xref,
-                $family_xref === '' ? null : $family_xref,
-            );
-        } finally {
-            I18N::init($previous);
-        }
+        $baum = $this->tree_builder->buildFuerBetrachter(
+            $mitte,
+            $viewer,
+            $this->relationship_service,
+            $ehe_xref === '' ? null : $ehe_xref,
+            $family_xref === '' ? null : $family_xref,
+        );
 
         return $this->json(['baum' => $baum]);
     }

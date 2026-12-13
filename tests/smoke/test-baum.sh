@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke-Test Task 5: Baum-Endpunkt (Sanduhr). Voraussetzung: tests/smoke/setup-testkonten.sh wurde ausgeführt.
+# Smoke-Test Tasks 5 und 6: Baum-Endpunkt und Baum-Seite (Sanduhr). Voraussetzung: tests/smoke/setup-testkonten.sh wurde ausgeführt.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source ./lib.sh
@@ -9,6 +9,8 @@ API="/index.php?route=/tree/${TREE}/schaufenster/api/baum"
 JAR_PATRICK="${TMPDIR:-/tmp}/schaufenster-smoke-cookies-patrick.txt"
 JAR_PFAD="${TMPDIR:-/tmp}/schaufenster-smoke-cookies-pfad.txt"
 BEISPIEL="../fixtures/baum-beispiel.json"
+SEITE="/index.php?route=/tree/${TREE}/schaufenster/baum"
+MELDUNG="Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie."
 
 # Baum als JSON. Aufruf: baum <xref> [<query-zusatz>]
 baum() {
@@ -22,6 +24,16 @@ jqr() {
 
 status_aus_kopf() {
     sed -n 's/^HTTP\/[0-9.]* \([0-9]*\).*/\1/p' "$SCHAUFENSTER_HEADER" | tail -1
+}
+
+# Wert eines data-Attributs aus dem HTML auf stdin, entschlüsselt. Aufruf: <html> | attr <name>
+attr() {
+    sed -n "s/^ *data-$1=\"\(.*\)\".*\$/\1/p" | head -1 | sed "s/&quot;/\"/g;s/&#039;/'/g;s/&lt;/</g;s/&gt;/>/g;s/&amp;/\&/g"
+}
+
+# Seite ohne das CSRF-Token (steht im <html>-Tag) für den Byte-Vergleich.
+ohne_csrf() {
+    sed 's/ data-csrf="[^"]*"//'
 }
 
 # Erlaubte Schlüssel der Knoten (Tiefe 3 oben, 2 unten).
@@ -98,6 +110,40 @@ if [ -n "${BAUM_ALT_ELTERN_PERSON:-}" ]; then
     assert_eq "$(jqr "$(baum "$BAUM_ALT_ELTERN_PERSON" "&familie=${BAUM_ALT_ELTERN_FAMILIE}")" '.baum.familie')" "$BAUM_ALT_ELTERN_FAMILIE" "?familie= wählt die Alternative"
 fi
 
+echo "== Baum-Seite: nicht angemeldet =="
+COOKIE_JAR="${TMPDIR:-/tmp}/schaufenster-smoke-cookies-anonym.txt"
+neue_sitzung
+wt_curl -o /dev/null -D "$SCHAUFENSTER_HEADER" "${BASE_URL}${SEITE}"
+assert_eq "$(status_aus_kopf)" "302" "Seite anonym -> 302"
+assert_contains "$(grep -i '^location' "$SCHAUFENSTER_HEADER")" "schaufenster" "Seite anonym: Umleitung zur Schaufenster-Anmeldung"
+
+echo "== test-patrick: Baum-Seite =="
+COOKIE_JAR="$JAR_PATRICK"
+assert_eq "$(schaufenster_login test-patrick "$PASSWORT")" "302" "Anmeldung test-patrick (Seite)"
+assert_eq "$(get_status "$SEITE")" "200" "Seite -> 200"
+seite="$(get "$SEITE")"
+assert_eq "$(printf '%s' "$seite" | attr baum | jq -r '.baum.mitte')" "$ICH" "data-baum: Mitte ist ${ICH}"
+assert_eq "$(printf '%s' "$seite" | attr baum | jq -r '.baum.knoten[0].card.relation')" "du" "data-baum: Knoten m ist der Betrachter"
+assert_eq "$(printf '%s' "$seite" | attr baum | jq -c '.baum')" "$(baum "$ICH" | jq -c '.baum')" "data-baum ist gleich der API-Antwort"
+assert_eq "$(printf '%s' "$seite" | attr mitte)" "$ICH" "data-mitte"
+assert_eq "$(printf '%s' "$seite" | attr meldung)" "" "data-meldung leer"
+assert_eq "$(printf '%s' "$seite" | attr home)" "$ICH" "data-home"
+assert_contains "$(printf '%s' "$seite" | attr api)" "XREF-PLATZHALTER" "data-api mit Platzhalter"
+assert_contains "$(printf '%s' "$seite" | attr api)" "schaufenster%2Fapi%2Fbaum%2F" "data-api zeigt auf die Baum-API"
+assert_contains "$(printf '%s' "$seite" | attr baum-url)" "schaufenster%2Fbaum" "data-baum-url"
+assert_not_contains "$(printf '%s' "$seite" | attr baum-url)" "mitte=" "data-baum-url ohne Parameter"
+assert_contains "$(printf '%s' "$seite" | attr strasse-url)" "schaufenster" "data-strasse-url"
+assert_contains "$(printf '%s' "$seite" | attr leben)" "api%2Fleben%2FXREF-PLATZHALTER" "data-leben mit Platzhalter"
+assert_contains "$seite" 'schaufenster/baum-modell.js' "Import-Map enthält baum-modell.js"
+assert_contains "$seite" 'schaufenster/baum.js' "Import-Map enthält baum.js"
+s_vater="$(get "${SEITE}&mitte=${vater}")"
+assert_eq "$(printf '%s' "$s_vater" | attr mitte)" "$vater" "?mitte= sichtbare Person -> diese Mitte"
+assert_eq "$(printf '%s' "$s_vater" | attr meldung)" "" "?mitte= sichtbar: keine Meldung"
+assert_eq "$(printf '%s' "$s_vater" | attr baum | jq -r '.baum.mitte')" "$vater" "?mitte= sichtbar: Baum der Mitte"
+assert_eq "$(printf '%s' "$s_vater" | attr home)" "$ICH" "?mitte= sichtbar: home bleibt der eigene Datensatz"
+s_stief_p="$(get "${SEITE}&mitte=${STIEFMUTTER}")"
+assert_eq "$(printf '%s' "$s_stief_p" | attr mitte)" "$STIEFMUTTER" "test-patrick sieht die Stiefmutter als Mitte"
+
 echo "== Gleichlaut: unbekannt / Familien-XREF / verborgen =="
 H_UNBEKANNT="$(baum "I999999999")"
 H_FAMILIE="$(baum "$ELTERNFAMILIE")"
@@ -136,6 +182,27 @@ p_partnerin="$(baum "$PARTNERIN")"
 assert_eq "$(jqr "$p_partnerin" '[.baum.knoten[] | select(.key == "m.V" or .key == "m.M") | .card.visible] | all')" "true" "Gegenprobe test-patrick: Eltern der Partnerin sichtbar"
 assert_contains "$(jqr "$p_partnerin" '.baum.knoten[] | select(.key == "m.V") | .card.name')" "$PARTNERIN_VATER_NACHNAME" "Gegenprobe test-patrick: Name des Vaters"
 
+echo "== test-pfad: Baum-Seite mit verborgener oder unbekannter Mitte =="
+COOKIE_JAR="$JAR_PFAD"
+assert_eq "$(schaufenster_login test-pfad "$PASSWORT")" "302" "Anmeldung test-pfad (Seite)"
+sp_stief="$(get "${SEITE}&mitte=${STIEFMUTTER}")"
+sp_unbekannt="$(get "${SEITE}&mitte=I999999999")"
+sp_familie="$(get "${SEITE}&mitte=${ELTERNFAMILIE}")"
+sp_unsinn="$(get "${SEITE}&mitte=%3Cb%3E")"
+assert_eq "$(printf '%s' "$sp_stief" | attr meldung)" "$MELDUNG" "Verborgene Mitte: Meldung"
+assert_eq "$(printf '%s' "$sp_unbekannt" | attr meldung)" "$MELDUNG" "Unbekannte Mitte: Meldung"
+assert_eq "$(printf '%s' "$sp_familie" | attr meldung)" "$MELDUNG" "Familien-XREF als Mitte: Meldung"
+assert_eq "$(printf '%s' "$sp_unsinn" | attr meldung)" "$MELDUNG" "Ungültige Mitte: Meldung"
+assert_eq "$(printf '%s' "$sp_stief" | attr mitte)" "$ICH" "Verborgene Mitte: stattdessen ${ICH}"
+assert_eq "$(printf '%s' "$sp_unbekannt" | attr mitte)" "$ICH" "Unbekannte Mitte: stattdessen ${ICH}"
+assert_eq "$(printf '%s' "$sp_stief" | attr baum | jq -r '.baum.mitte')" "$ICH" "Verborgene Mitte: Baum von ${ICH}"
+assert_eq "$(printf '%s' "$sp_stief" | attr home)" "$ICH" "Verborgene Mitte: home ${ICH}"
+assert_eq "$(printf '%s' "$sp_stief" | ohne_csrf)" "$(printf '%s' "$sp_unbekannt" | ohne_csrf)" "Verborgen und unbekannt: Seite byte-gleich (ohne CSRF-Token)"
+assert_eq "$(printf '%s' "$sp_familie" | ohne_csrf)" "$(printf '%s' "$sp_unbekannt" | ohne_csrf)" "Familien-XREF und unbekannt: Seite byte-gleich (ohne CSRF-Token)"
+assert_not_contains "$sp_stief" "$STIEFMUTTER_NAME" "Verborgene Mitte: Name nicht auf der Seite"
+assert_not_contains "$sp_stief" "\"$STIEFMUTTER\"" "Verborgene Mitte: XREF nicht in den Daten"
+assert_eq "$(printf '%s' "$(get "$SEITE")" | attr meldung)" "" "Ohne ?mitte=: keine Meldung"
+
 echo "== test-ohne-person: kein Betrachter =="
 COOKIE_JAR="${TMPDIR:-/tmp}/schaufenster-smoke-cookies-ohne-person.txt"
 assert_eq "$(schaufenster_login test-ohne-person "$PASSWORT")" "302" "Anmeldung test-ohne-person"
@@ -146,11 +213,19 @@ for x in "$ICH" "$vater"; do
     assert_eq "$(jqr "$o" '[.baum.knoten[].card | select(.directLine == true)] | length')" "0" "test-ohne-person: Baum ${x} ohne directLine:true"
 done
 
+echo "== test-ohne-person: Baum-Seite =="
+o_seite="$(get "$SEITE")"
+assert_eq "$(get_status "$SEITE")" "200" "Seite ohne verknüpfte Person -> 200"
+assert_eq "$(printf '%s' "$o_seite" | attr home)" "$(printf '%s' "$o_seite" | attr mitte)" "test-ohne-person: Mitte = Ersatz-Start (home)"
+assert_eq "$(printf '%s' "$o_seite" | attr baum | jq -r '.baum != null')" "true" "test-ohne-person: Seite bringt einen Baum mit"
+assert_eq "$(printf '%s' "$o_seite" | attr baum | jq -r '[.baum.knoten[].card | select(.visible) | .relation | select(. != "")] | length')" "0" "test-ohne-person: Seite ohne Verwandtschaftsnamen"
+
 echo "== test-ohne-rolle: kein Baumzugang =="
 COOKIE_JAR="${TMPDIR:-/tmp}/schaufenster-smoke-cookies-ohne-rolle.txt"
 assert_eq "$(login test-ohne-rolle "$PASSWORT")" "302" "webtrees-Anmeldung test-ohne-rolle"
 wt_curl -o "$SCHAUFENSTER_BODY" -D "$SCHAUFENSTER_HEADER" -H 'Accept: application/json' "${BASE_URL}${API}/${ICH}"
 assert_eq "$(status_aus_kopf)" "403" "Ohne Baumzugang -> 403"
 assert_eq "$(jq -r '.error' "$SCHAUFENSTER_BODY" 2>/dev/null)" "kein-zugang" "Ohne Baumzugang: {error:\"kein-zugang\"}"
+assert_contains "$(get "$SEITE")" "noch keinen Zugang" "Seite ohne Baumzugang: Hinweis statt Baum"
 
 smoke_ende
