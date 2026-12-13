@@ -1,16 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { layout, mehrfach, paare, tabFolge } from '../../resources/js/baum-modell.js';
+import {
+    aufklappen,
+    baue,
+    grundzustand,
+    layout,
+    mehrfach,
+    paare,
+    pfad,
+    tabFolge,
+    waehleEhe,
+    waehleEltern,
+    zuklappen,
+} from '../../resources/js/baum-modell.js';
 
-const beispiel = JSON.parse(await readFile(new URL('../fixtures/baum-beispiel.json', import.meta.url), 'utf8')).baum;
+const graf = JSON.parse(await readFile(new URL('../fixtures/baum-graf.json', import.meta.url), 'utf8')).graf;
 
 const MASSE = { breite: 160, hoehe: 80, abstandX: 20, abstandY: 40, abstandPaar: 10 };
 const REIHE = MASSE.hoehe + MASSE.abstandY;
 
-const sichtbar = (key, xref) => ({ key, card: { visible: true, xref, name: 'X', sex: 'U' } });
-const verborgen = (key) => ({ key, card: { visible: false } });
+const sichtbar = (key, xref) => ({ key, xref, card: { visible: true, xref, name: 'X', sex: 'U' } });
+const verborgen = (key) => ({ key, xref: null, card: { visible: false } });
 const baumAus = (knoten) => ({ knoten });
+
+/** Knoten der baue-Ausgabe als Map key → Knoten. */
+const nachKey = (baum) => new Map(baum.knoten.map((k) => [k.key, k]));
+/** key → xref (null bei verborgenen) */
+const belegung = (baum) => Object.fromEntries(baum.knoten.map((k) => [k.key, k.xref]));
+/** Schlüssel mit `mehr`, als Objekt key → Richtung. */
+const mehrAn = (baum) => Object.fromEntries(baum.knoten.filter((k) => k.mehr).map((k) => [k.key, k.mehr]));
+const zustandMit = ({ offen = [], ehe = {}, eltern = {} } = {}) => ({ offen: new Set(offen), ehe, eltern });
 
 /** Kästen als Map key → {x, y}. */
 const lagen = (ergebnis) => new Map(ergebnis.kaesten.map((k) => [k.key, { x: k.x, y: k.y }]));
@@ -37,58 +57,330 @@ function pruefeAbstaende(ergebnis, masse = MASSE) {
     }
 }
 
-test('layout Grundfall: Lage aller Kästen der Beispieldatei', () => {
-    const l = lagen(layout(beispiel, MASSE));
-    const erwartet = {
-        m: [0, 0], 'm.p': [170, 0],
-        'm.V': [-177.5, -REIHE], 'm.M': [177.5, -REIHE],
-        'm.V.V': [-267.5, -2 * REIHE], 'm.V.M': [-87.5, -2 * REIHE], 'm.M.V': [92.5, -2 * REIHE], 'm.M.M': [262.5, -2 * REIHE],
-        'm.V.V.V': [-267.5, -3 * REIHE], 'm.V.M.V': [-87.5, -3 * REIHE],
-        'm.k0': [-180, REIHE], 'm.k1': [0, REIHE], 'm.k1.p': [170, REIHE], 'm.k2': [350, REIHE],
-        'm.k1.k0': [-5, 2 * REIHE], 'm.k1.k1': [175, 2 * REIHE],
-    };
-    assert.equal(l.size, Object.keys(erwartet).length);
-    for (const [key, [x, y]] of Object.entries(erwartet)) {
-        assert.deepEqual(l.get(key), { x, y }, key);
+// ── Zustand ──────────────────────────────────────────────────────────────────
+
+test('grundzustand: nichts offen, keine Wahlen', () => {
+    const z = grundzustand();
+    assert.ok(z.offen instanceof Set);
+    assert.equal(z.offen.size, 0);
+    assert.deepEqual(z.ehe, {});
+    assert.deepEqual(z.eltern, {});
+    // jedes Mal ein frischer Zustand
+    assert.notEqual(grundzustand().offen, z.offen);
+});
+
+// ── baue ─────────────────────────────────────────────────────────────────────
+
+test('baue Grundzustand: 3 Generationen hoch, 2 runter, Partner der Nachkommen auch am Rand', () => {
+    const baum = baue(graf, grundzustand());
+    assert.deepEqual(belegung(baum), {
+        m: 'I1',
+        'm.V': 'I4', 'm.M': 'I5',
+        'm.V.V': 'I6', 'm.V.M': 'I8', 'm.M.V': 'I17', 'm.M.M': 'I18',
+        // F11 hat keine Mutter (null) → kein Knoten m.V.M.M; I18 hat keine Elternfamilie → nichts darüber.
+        'm.V.V.V': 'I7', 'm.V.V.M': 'I9', 'm.V.M.V': 'I16', 'm.M.V.V': 'I16', 'm.M.V.M': 'I19',
+        'm.p': 'I2',
+        'm.k0': 'I23', 'm.k1': null, 'm.k2': 'I24',
+        'm.k0.p': 'I26',
+        'm.k0.k0': 'I28',
+        'm.k0.k0.p': 'I30',
+    });
+    const k = nachKey(baum);
+    assert.deepEqual(k.get('m.k1').card, { visible: false });
+    assert.equal(k.get('m.V.V.V').card.name, graf.personen.I7.card.name);
+    // Ebenen: Vorfahren negativ, Nachkommen positiv, Partner auf der Ebene ihres Nachkommen.
+    const ebenen = Object.fromEntries(baum.knoten.map((n) => [n.key, n.ebene]));
+    assert.equal(ebenen.m, 0);
+    assert.equal(ebenen['m.p'], 0);
+    assert.equal(ebenen['m.V'], -1);
+    assert.equal(ebenen['m.M.V.M'], -3);
+    assert.equal(ebenen['m.k1'], 1);
+    assert.equal(ebenen['m.k0.k0.p'], 2);
+    assert.equal(Math.min(...Object.values(ebenen)), -3);
+    assert.equal(Math.max(...Object.values(ebenen)), 2);
+    // nichts offen
+    assert.ok(baum.knoten.every((n) => n.offen === undefined));
+});
+
+test('baue: mehr nur an Rändern mit sichtbarem Jenseits', () => {
+    // Rand oben: I7 (F5 sichtbar) ja; I9, I16, I19 ohne Elternfamilie nein. Rand unten: I28 (F17 mit I31) ja.
+    assert.deepEqual(mehrAn(baue(graf, grundzustand())), { 'm.V.V.V': 'oben', 'm.k0.k0': 'unten' });
+
+    // Aufgeklappt: neuer Rand bei Generation 5. I12 (F8 sichtbar) ja; I13 (F10: V und M verborgen) nein;
+    // die verborgenen Eltern von I11 (elternVerborgen) nie.
+    const offen = baue(graf, zustandMit({ offen: ['m.V.V.V'] }));
+    assert.deepEqual(mehrAn(offen), { 'm.V.V.V.V.V': 'oben', 'm.k0.k0': 'unten' });
+
+    // Adoptiveltern der Mitte: I20 mit elternVerborgen, Mutter verborgen → zwei verborgene Kästchen, nirgends mehr oben.
+    const adoptiv = baue(graf, zustandMit({ eltern: { m: 'F9' } }));
+    assert.deepEqual(Object.fromEntries(Object.entries(belegung(adoptiv)).filter(([key]) => /^m\.[VM]/.test(key))), {
+        'm.V': 'I20', 'm.M': null, 'm.V.V': null, 'm.V.M': null,
+    });
+    assert.deepEqual(mehrAn(adoptiv), { 'm.k0.k0': 'unten' });
+});
+
+test('baue: Umschalter an Mitte, Vorfahren (≥ 2 Elternfamilien) und Nachkommen (≥ 2 Ehen)', () => {
+    const k = nachKey(baue(graf, grundzustand()));
+    assert.deepEqual(k.get('m').ehen, [{ family: 'F1', label: 'Ehe 1 von 2 ⇄' }, { family: 'F7', label: 'Ehe 2 von 2 ⇄' }]);
+    assert.equal(k.get('m').ehe, 'F1');
+    assert.deepEqual(k.get('m').elternfamilien, graf.personen.I1.elternfamilien);
+    assert.equal(k.get('m').familie, 'F2');
+    assert.deepEqual(k.get('m.V').elternfamilien, graf.personen.I4.elternfamilien);
+    assert.equal(k.get('m.V').familie, 'F3');
+    assert.deepEqual(k.get('m.k0').ehen, [{ family: 'F15', label: 'Ehe 1 von 2 ⇄' }, { family: 'F16', label: 'Ehe 2 von 2 ⇄' }]);
+    assert.equal(k.get('m.k0').ehe, 'F15');
+    // eine Ehe bzw. eine Elternfamilie: kein Umschalter
+    for (const key of ['m.k0.k0', 'm.M', 'm.p', 'm.k1', 'm.k0.p']) {
+        assert.equal(k.get(key).ehen, undefined, key);
+        assert.equal(k.get(key).elternfamilien, undefined, key);
+    }
+
+    // gewählte Ehe/Elternfamilie aus dem Zustand; unbekannte Wahl → Standard
+    const gewaehlt = nachKey(baue(graf, zustandMit({ ehe: { m: 'F7', 'm.k2': 'F99' }, eltern: { 'm.V': 'F12' } })));
+    assert.equal(gewaehlt.get('m').ehe, 'F7');
+    assert.equal(gewaehlt.get('m.p').xref, 'I3');
+    assert.equal(gewaehlt.get('m.k0').xref, 'I25');
+    assert.equal(gewaehlt.has('m.k1'), false);
+    assert.equal(gewaehlt.get('m.V').familie, 'F12');
+    assert.equal(gewaehlt.get('m.V.V').xref, 'I21');
+    assert.equal(gewaehlt.get('m.V.M').xref, 'I22');
+    assert.equal(gewaehlt.has('m.V.V.V'), false);
+    assert.deepEqual(mehrAn(baue(graf, zustandMit({ eltern: { m: 'F99' } }))), mehrAn(baue(graf, grundzustand())));
+});
+
+test('baue: zweite Ehe eines Nachkommen – verborgener Partner ohne Kasten, verborgenes Kind als Kästchen', () => {
+    const baum = baue(graf, zustandMit({ ehe: { 'm.k0': 'F16' } }));
+    const b = belegung(baum);
+    assert.equal('m.k0.p' in b, false);
+    assert.equal(b['m.k0.k0'], null);
+    assert.equal(b['m.k0.k1'], 'I29');
+    assert.equal(nachKey(baum).get('m.k0').ehe, 'F16');
+    assert.deepEqual(mehrAn(baum), { 'm.V.V.V': 'oben' });
+});
+
+test('aufklappen: +2 Generationen an genau einem Ast, offen markiert, unveränderlich', () => {
+    const vorher = grundzustand();
+    const z = aufklappen(vorher, 'm.V.V.V');
+    assert.equal(vorher.offen.size, 0);
+    assert.deepEqual([...z.offen], ['m.V.V.V']);
+
+    const grund = belegung(baue(graf, vorher));
+    const baum = baue(graf, z);
+    const neu = Object.fromEntries(Object.entries(belegung(baum)).filter(([key]) => !(key in grund)));
+    assert.deepEqual(neu, {
+        'm.V.V.V.V': 'I10', 'm.V.V.V.M': 'I11',
+        'm.V.V.V.V.V': 'I12', 'm.V.V.V.V.M': 'I13',
+        'm.V.V.V.M.V': null, 'm.V.V.V.M.M': null,
+    });
+    assert.equal(Math.min(...baum.knoten.map((n) => n.ebene)), -5);
+    const k = nachKey(baum);
+    assert.equal(k.get('m.V.V.V').offen, true);
+    assert.equal(k.get('m.V.V.V').mehr, undefined);
+
+    // unten: Urenkel unter dem aufgeklappten Enkel, Partner bleibt
+    const unten = baue(graf, aufklappen(vorher, 'm.k0.k0'));
+    const ku = nachKey(unten);
+    assert.equal(ku.get('m.k0.k0.k0').xref, 'I31');
+    assert.equal(ku.get('m.k0.k0.k0').ebene, 3);
+    assert.equal(ku.get('m.k0.k0').offen, true);
+    assert.equal(ku.get('m.k0.k0.k0').mehr, undefined);
+
+    // weiter aufklappen am neuen Rand: Generation 6 und 7 (die Fixture endet bei 6)
+    const tiefer = baue(graf, aufklappen(z, 'm.V.V.V.V.V'));
+    assert.equal(belegung(tiefer)['m.V.V.V.V.V.V'], 'I14');
+    assert.equal(belegung(tiefer)['m.V.V.V.V.V.M'], 'I15');
+    assert.equal(Math.min(...tiefer.knoten.map((n) => n.ebene)), -6);
+});
+
+test('zuklappen: entfernt den Schlüssel und alles darunter, Segmentgrenze beachtet (m.k1 vs m.k10)', () => {
+    const z = zustandMit({
+        offen: ['m.k1', 'm.k1.k0', 'm.k10', 'm.k10.k2', 'm.V.V.V'],
+        ehe: { 'm.k1': 'F1', 'm.k1.k0': 'F2', 'm.k10': 'F3', 'm.k10.k0': 'F4' },
+        eltern: { 'm.k1.x': 'F5', 'm.V': 'F6' },
+    });
+    const neu = zuklappen(z, 'm.k1');
+    assert.deepEqual([...neu.offen].sort(), ['m.V.V.V', 'm.k10', 'm.k10.k2']);
+    assert.deepEqual(neu.ehe, { 'm.k1': 'F1', 'm.k10': 'F3', 'm.k10.k0': 'F4' });
+    assert.deepEqual(neu.eltern, { 'm.V': 'F6' });
+    // unveränderlich
+    assert.equal(z.offen.size, 5);
+    assert.equal(z.ehe['m.k1.k0'], 'F2');
+
+    // aufklappen → zuklappen → aufklappen zeigt wieder genau dasselbe
+    const einmal = aufklappen(aufklappen(grundzustand(), 'm.V.V.V'), 'm.V.V.V.V.V');
+    const wieder = aufklappen(zuklappen(einmal, 'm.V.V.V'), 'm.V.V.V');
+    assert.deepEqual(belegung(baue(graf, wieder)), belegung(baue(graf, aufklappen(grundzustand(), 'm.V.V.V'))));
+});
+
+test('waehleEhe / waehleEltern: setzen die Wahl, Aufklappungen im Ast verfallen, andere Äste bleiben', () => {
+    const z = zustandMit({
+        offen: ['m.k0.k0', 'm.V.V.V', 'm.k10'],
+        ehe: { 'm.k0.k0': 'F17' },
+        eltern: { 'm.V.V.V.V': 'F6' },
+    });
+
+    const ehe = waehleEhe(z, 'm.k0', 'F16');
+    assert.deepEqual([...ehe.offen].sort(), ['m.V.V.V', 'm.k10']);
+    assert.deepEqual(ehe.ehe, { 'm.k0': 'F16' });
+    assert.deepEqual(ehe.eltern, { 'm.V.V.V.V': 'F6' });
+    assert.equal(z.ehe['m.k0'], undefined);
+
+    const eltern = waehleEltern(z, 'm.V', 'F12');
+    assert.deepEqual([...eltern.offen].sort(), ['m.k0.k0', 'm.k10']);
+    assert.deepEqual(eltern.eltern, { 'm.V': 'F12' });
+    assert.deepEqual(eltern.ehe, { 'm.k0.k0': 'F17' });
+
+    // An der Mitte: die Ehe-Wahl verwirft nur die Nachkommen-Seite, die Eltern-Wahl nur die Vorfahren-Seite.
+    const mitteEhe = waehleEhe(z, 'm', 'F7');
+    assert.deepEqual([...mitteEhe.offen], ['m.V.V.V']);
+    assert.deepEqual(mitteEhe.ehe, { m: 'F7' });
+    assert.deepEqual(mitteEhe.eltern, { 'm.V.V.V.V': 'F6' });
+    const mitteEltern = waehleEltern(z, 'm', 'F9');
+    assert.deepEqual([...mitteEltern.offen].sort(), ['m.k0.k0', 'm.k10']);
+    assert.deepEqual(mitteEltern.eltern, { m: 'F9' });
+    assert.deepEqual(mitteEltern.ehe, { 'm.k0.k0': 'F17' });
+
+    // ein aufgeklappter Rand, an dem umgeschaltet wird, klappt selbst zu
+    const rand = waehleEltern(zustandMit({ offen: ['m.V.V.V'] }), 'm.V.V.V', 'F5');
+    assert.equal(rand.offen.has('m.V.V.V'), false);
+});
+
+// ── pfad ─────────────────────────────────────────────────────────────────────
+
+test('pfad: Mitte, Standardwege, unbekannt → null', () => {
+    assert.deepEqual(pfad(graf, 'I1'), { zustand: grundzustand(), ziel: 'm' });
+    assert.deepEqual(pfad(graf, 'I8'), { zustand: grundzustand(), ziel: 'm.V.M' });
+    assert.deepEqual(pfad(graf, 'I30'), { zustand: grundzustand(), ziel: 'm.k0.k0.p' });
+    assert.equal(pfad(graf, 'I999'), null);
+    assert.equal(pfad(graf, '?'), null);
+    assert.equal(pfad(graf, ''), null);
+});
+
+test('pfad: über die Adoptivfamilie setzt die Eltern-Wahl', () => {
+    assert.deepEqual(pfad(graf, 'I20'), { zustand: zustandMit({ eltern: { m: 'F9' } }), ziel: 'm.V' });
+    assert.deepEqual(pfad(graf, 'I22'), { zustand: zustandMit({ eltern: { 'm.V': 'F12' } }), ziel: 'm.V.M' });
+});
+
+test('pfad: über die 2. Ehe setzt die Ehe-Wahl', () => {
+    assert.deepEqual(pfad(graf, 'I3'), { zustand: zustandMit({ ehe: { m: 'F7' } }), ziel: 'm.p' });
+    assert.deepEqual(pfad(graf, 'I25'), { zustand: zustandMit({ ehe: { m: 'F7' } }), ziel: 'm.k0' });
+    assert.deepEqual(pfad(graf, 'I29'), { zustand: zustandMit({ ehe: { 'm.k0': 'F16' } }), ziel: 'm.k0.k1' });
+});
+
+test('pfad: Ahnenschwund – gleich lang, segmentweise V vor M', () => {
+    // I16 ist m.V.M.V und m.M.V.V
+    assert.deepEqual(pfad(graf, 'I16'), { zustand: grundzustand(), ziel: 'm.V.M.V' });
+});
+
+test('pfad: jenseits der Ränder werden 3, 5 … oben bzw. 2, 4 … unten aufgeklappt', () => {
+    assert.deepEqual(pfad(graf, 'I10'), { zustand: zustandMit({ offen: ['m.V.V.V'] }), ziel: 'm.V.V.V.V' });
+    assert.deepEqual(pfad(graf, 'I12'), { zustand: zustandMit({ offen: ['m.V.V.V'] }), ziel: 'm.V.V.V.V.V' });
+    assert.deepEqual(pfad(graf, 'I15'), {
+        zustand: zustandMit({ offen: ['m.V.V.V', 'm.V.V.V.V.V'] }),
+        ziel: 'm.V.V.V.V.V.M',
+    });
+    assert.deepEqual(pfad(graf, 'I31'), { zustand: zustandMit({ offen: ['m.k0.k0'] }), ziel: 'm.k0.k0.k0' });
+});
+
+test('pfad: jede Person des Graphen steht nach baue am Zielschlüssel', () => {
+    for (const xref of Object.keys(graf.personen)) {
+        const treffer = pfad(graf, xref);
+        assert.ok(treffer, xref);
+        const knoten = nachKey(baue(graf, treffer.zustand)).get(treffer.ziel);
+        assert.equal(knoten?.xref, xref, `${xref} an ${treffer.ziel}`);
     }
 });
 
-test('layout Grundfall: Kästen in Tab-Reihenfolge, Rahmen umschließt alle Kästen', () => {
-    const e = layout(beispiel, MASSE);
-    assert.deepEqual(e.kaesten.map((k) => k.key), tabFolge(beispiel.knoten));
-    assert.deepEqual(e.rahmen, { links: -347.5, oben: -3 * REIHE - 40, rechts: 430, unten: 2 * REIHE + 40 });
-    pruefeAbstaende(e);
+// ── mehrfach, paare, tabFolge ─────────────────────────────────────────────────
+
+test('mehrfach: sichtbare Knoten mit doppelter XREF, verborgene nie', () => {
+    assert.deepEqual(mehrfach(baue(graf, grundzustand()).knoten), new Set(['m.V.M.V', 'm.M.V.V']));
+    assert.deepEqual(mehrfach([verborgen('m.V'), verborgen('m.M'), sichtbar('m', 'I1')]), new Set());
+    assert.deepEqual(mehrfach([]), new Set());
 });
 
-test('layout Grundfall: Linien Kind → Elternpaar und Paar → Kinder', () => {
-    const e = layout(beispiel, MASSE);
-    const linie = (von) => e.linien.filter((li) => li.von === von);
+test('paare: gleicher Schlüssel mit derselben Person (oder verborgen) gleitet, andere nicht', () => {
+    const alt = baue(graf, grundzustand()).knoten;
+    const neu = baue(graf, waehleEhe(grundzustand(), 'm', 'F7')).knoten;
+    const p = paare(alt, neu);
+    // Vorfahren und Mitte bleiben gepaart, Schlüssel für Schlüssel
+    for (const key of ['m', 'm.V', 'm.M.V.M', 'm.V.M.V', 'm.M.V.V']) {
+        assert.equal(p.get(key), key, key);
+    }
+    // Partner und Kind wechseln die Person → ungepaart
+    assert.equal(p.has('m.p'), false);
+    assert.equal(p.has('m.k0'), false);
+    assert.ok([...p].every(([n, a]) => n === a));
 
-    // Jedes Kind mit Eltern hat genau eine Linie; Partner und Wurzelloses haben keine.
-    const mitLinie = e.linien.map((li) => li.von).sort();
-    assert.deepEqual(mitLinie, ['m', 'm.M', 'm.V', 'm.V.M', 'm.V.V', 'm.k0', 'm.k1', 'm.k1.k0', 'm.k1.k1', 'm.k2'].sort());
+    assert.deepEqual(paare([verborgen('m.k1')], [verborgen('m.k1')]), new Map([['m.k1', 'm.k1']]));
+    assert.deepEqual(paare([verborgen('m.k1')], [sichtbar('m.k1', 'I5')]), new Map());
+    assert.deepEqual(paare([sichtbar('m.V', 'I2')], [sichtbar('m.M', 'I2')]), new Map());
+});
 
-    // Mitte → Eltern: von der Oberkante der Mitte hoch in die Lücke zwischen Vater und Mutter, Querstrich zwischen beiden.
-    const [mitte] = linie('m');
-    assert.equal(mitte.nach, 'm.V');
-    // Doppelte und auf gerader Strecke liegende Zwischenpunkte entfallen.
-    assert.deepEqual(mitte.punkte, [[0, -40], [0, -REIHE], [-97.5, -REIHE], [97.5, -REIHE]]);
+test('tabFolge: Mitte, Partner, Vorfahren nah → fern links → rechts, Nachkommen tiefen-zuerst beliebig tief', () => {
+    assert.deepEqual(tabFolge(baue(graf, aufklappen(grundzustand(), 'm.k0.k0')).knoten), [
+        'm', 'm.p',
+        'm.V', 'm.M',
+        'm.V.V', 'm.V.M', 'm.M.V', 'm.M.M',
+        'm.V.V.V', 'm.V.V.M', 'm.V.M.V', 'm.M.V.V', 'm.M.V.M',
+        'm.k0', 'm.k0.p', 'm.k0.k0', 'm.k0.k0.p', 'm.k0.k0.k0', 'm.k1', 'm.k2',
+    ]);
+    const zahlen = ['m.k10', 'm.k2', 'm', 'm.k2.k11', 'm.k2.k3', 'm.k2.p', 'm.M.V', 'm.V.M', 'm.k2.k3.k0.k1', 'm.k2.k3.k0']
+        .map((k) => sichtbar(k, 'I1'));
+    assert.deepEqual(tabFolge(zahlen),
+        ['m', 'm.V.M', 'm.M.V', 'm.k2', 'm.k2.p', 'm.k2.k3', 'm.k2.k3.k0', 'm.k2.k3.k0.k1', 'm.k2.k11', 'm.k10']);
+});
 
-    // Ein einzelner Elternteil: gerade hoch an dessen Unterkante.
-    const [vv] = linie('m.V.V');
-    assert.equal(vv.nach, 'm.V.V.V');
-    assert.deepEqual(vv.punkte, [[-267.5, -2 * REIHE - 40], [-267.5, -3 * REIHE + 40]]);
+// ── layout ───────────────────────────────────────────────────────────────────
 
-    // Paar → Kind: Linie endet am Querstrich zwischen Mitte und Partner; nach = linker Elternteil.
-    const [k2] = linie('m.k2');
-    assert.equal(k2.nach, 'm');
-    assert.deepEqual(k2.punkte, [[350, 80], [350, 60], [85, 60], [85, 0], [80, 0], [90, 0]]);
+test('layout auf baue: Mitte bei (0,0), eine feste Zeile je Generation, Kästen in Tab-Reihenfolge', () => {
+    for (const zustand of [grundzustand(), zustandMit({ offen: ['m.V.V.V', 'm.V.V.V.V.V', 'm.k0.k0'] })]) {
+        const baum = baue(graf, zustand);
+        const e = layout(baum, MASSE);
+        const l = lagen(e);
+        assert.deepEqual(l.get('m'), { x: 0, y: 0 });
+        for (const n of baum.knoten) {
+            assert.equal(l.get(n.key).y, n.ebene * REIHE, n.key);
+        }
+        assert.deepEqual(e.kaesten.map((k) => k.key), tabFolge(baum.knoten));
+        pruefeAbstaende(e);
+    }
+});
 
-    // Enkel unter dem Paar Kind ∞ Partner.
-    const [enkel] = linie('m.k1.k0');
-    assert.equal(enkel.nach, 'm.k1');
-    assert.deepEqual(enkel.punkte.at(0), [-5, 2 * REIHE - 40]);
-    assert.deepEqual(enkel.punkte.slice(-2), [[80, REIHE], [90, REIHE]]);
+test('layout: Aufklappen verschiebt keine Zeile, die Mitte bleibt bei (0,0)', () => {
+    const vorher = lagen(layout(baue(graf, grundzustand()), MASSE));
+    const nachher = lagen(layout(baue(graf, aufklappen(grundzustand(), 'm.V.V.V')), MASSE));
+    assert.deepEqual(nachher.get('m'), { x: 0, y: 0 });
+    for (const [key, { y }] of vorher) {
+        assert.equal(nachher.get(key).y, y, key);
+    }
+});
+
+test('layout: ungleich tiefe Äste unten (Urenkel und tiefer) überlappen nicht', () => {
+    const knoten = [sichtbar('m', 'I1'), sichtbar('m.p', 'I2')];
+    let n = 3;
+    // m.k0: tiefer Ast bis Generation 5, m.k1: breit, aber flach, m.k2: mittel
+    let key = 'm.k0';
+    for (let g = 1; g <= 5; g++) {
+        knoten.push(sichtbar(key, `I${n++}`), sichtbar(`${key}.p`, `I${n++}`));
+        for (let j = 1; j < 3; j++) {
+            knoten.push(sichtbar(`${key}.k${j}`, `I${n++}`));
+        }
+        key = `${key}.k0`;
+    }
+    for (let j = 0; j < 4; j++) {
+        knoten.push(sichtbar(`m.k1.k${j}`, `I${n++}`));
+    }
+    knoten.push(sichtbar('m.k1', `I${n++}`), sichtbar('m.k2', `I${n++}`), sichtbar('m.k2.k0', `I${n++}`),
+        sichtbar('m.k2.k0.k0', `I${n++}`), sichtbar('m.k2.k0.k0.p', `I${n++}`));
+    const e = layout(baumAus(knoten), MASSE);
+    assert.equal(e.kaesten.length, knoten.length);
+    const l = lagen(e);
+    assert.equal(l.get('m.k0.k0.k0.k0.k0').y, 5 * REIHE);
+    assert.equal(l.get('m.k2.k0.k0.p').y, 3 * REIHE);
+    pruefeAbstaende(e);
+    // Linie vom tiefsten Kind zu seinem Paar
+    assert.ok(e.linien.some((li) => li.von === 'm.k0.k0.k0.k0.k0' && li.nach === 'm.k0.k0.k0.k0'));
 });
 
 test('layout: Kind mit Partner als Paar-Einheit, Enkel mittig unter dem Paar', () => {
@@ -112,6 +404,30 @@ test('layout: Kind mit Partner als Paar-Einheit, Enkel mittig unter dem Paar', (
     pruefeAbstaende(e);
 });
 
+test('layout: Linien Kind → Elternpaar und Paar → Kinder', () => {
+    const e = layout(baumAus([
+        sichtbar('m', 'I1'), sichtbar('m.p', 'I2'), sichtbar('m.V', 'I3'), sichtbar('m.M', 'I4'), sichtbar('m.V.V', 'I5'),
+        sichtbar('m.k0', 'I6'), sichtbar('m.k1', 'I7'),
+    ]), MASSE);
+    const linie = (von) => e.linien.filter((li) => li.von === von);
+    assert.deepEqual(e.linien.map((li) => li.von).sort(), ['m', 'm.V', 'm.k0', 'm.k1']);
+
+    // Mitte → Eltern: von der Oberkante der Mitte hoch in die Lücke zwischen Vater und Mutter, Querstrich zwischen beiden.
+    const [mitte] = linie('m');
+    assert.equal(mitte.nach, 'm.V');
+    assert.deepEqual(mitte.punkte, [[0, -40], [0, -REIHE], [-5, -REIHE], [5, -REIHE]]);
+
+    // Ein einzelner Elternteil: gerade hoch an dessen Unterkante.
+    const [vv] = linie('m.V');
+    assert.equal(vv.nach, 'm.V.V');
+    assert.deepEqual(vv.punkte, [[-85, -REIHE - 40], [-85, -2 * REIHE + 40]]);
+
+    // Paar → Kind: Linie endet am Querstrich zwischen Mitte und Partner; nach = linker Elternteil.
+    const [k1] = linie('m.k1');
+    assert.equal(k1.nach, 'm');
+    assert.deepEqual(k1.punkte.slice(-2), [[80, 0], [90, 0]]);
+});
+
 test('layout: leere Hälften – nur die Mitte, ohne Eltern, ohne Kinder', () => {
     const allein = layout(baumAus([sichtbar('m', 'I1')]), MASSE);
     assert.deepEqual(allein.kaesten, [{ key: 'm', x: 0, y: 0 }]);
@@ -126,7 +442,6 @@ test('layout: leere Hälften – nur die Mitte, ohne Eltern, ohne Kinder', () =>
     const ohneKinder = layout(baumAus([sichtbar('m', 'I1'), sichtbar('m.V', 'I2')]), MASSE);
     assert.ok(ohneKinder.kaesten.every((k) => k.y <= 0));
     assert.equal(ohneKinder.rahmen.unten, 40);
-    // Nur ein Elternteil: direkt über dem Kind, fehlende Mutter belegt keinen Platz.
     assert.deepEqual(lagen(ohneKinder).get('m.V'), { x: 0, y: -REIHE });
     assert.equal(ohneKinder.rahmen.rechts, 80);
 });
@@ -140,41 +455,12 @@ test('layout: zwei verborgene Eltern belegen Platz wie sichtbare', () => {
     assert.deepEqual(l.get('m.M'), { x: 85, y: -REIHE });
 });
 
-test('layout: viele Kinder mit Partnern und Enkeln überlappen nie', () => {
-    const knoten = [sichtbar('m', 'I1'), sichtbar('m.p', 'I2')];
-    let n = 3;
-    for (let i = 0; i < 9; i++) {
-        knoten.push(i % 4 === 3 ? verborgen(`m.k${i}`) : sichtbar(`m.k${i}`, `I${n++}`));
-        if (i % 2 === 0) {
-            knoten.push(sichtbar(`m.k${i}.p`, `I${n++}`));
-        }
-        for (let j = 0; j < (i % 3) * 2; j++) {
-            if (i % 4 !== 3) {
-                knoten.push(sichtbar(`m.k${i}.k${j}`, `I${n++}`));
-            }
-        }
-    }
-    const e = layout(baumAus(knoten), MASSE);
-    assert.equal(e.kaesten.length, knoten.length);
-    pruefeAbstaende(e);
-    // Kinder bleiben in Schlüsselreihenfolge von links nach rechts.
-    const l = lagen(e);
-    for (let i = 1; i < 9; i++) {
-        assert.ok(l.get(`m.k${i}`).x > l.get(`m.k${i - 1}`).x);
-    }
-    // Rahmen umschließt jeden Kasten.
-    for (const k of e.kaesten) {
-        assert.ok(k.x - 80 >= e.rahmen.links && k.x + 80 <= e.rahmen.rechts);
-        assert.ok(k.y - 40 >= e.rahmen.oben && k.y + 40 <= e.rahmen.unten);
-    }
-});
-
-test('layout: volle Vorfahren über drei Generationen überlappen nicht, Eltern mittig über dem Kind', () => {
+test('layout: volle Vorfahren über fünf Generationen überlappen nicht, Eltern mittig über dem Kind', () => {
     const knoten = [sichtbar('m', 'I0')];
     let n = 1;
     const ebene = (praefixe) => praefixe.flatMap((p) => [`${p}.V`, `${p}.M`]);
     let reihe = ['m'];
-    for (let g = 0; g < 3; g++) {
+    for (let g = 0; g < 5; g++) {
         reihe = ebene(reihe);
         reihe.forEach((key) => knoten.push(sichtbar(key, `I${n++}`)));
     }
@@ -187,50 +473,4 @@ test('layout: volle Vorfahren über drei Generationen überlappen nicht, Eltern 
         }
     }
     assert.equal(l.get('m').x, 0);
-});
-
-test('mehrfach: sichtbare Knoten mit doppelter XREF, verborgene nie', () => {
-    assert.deepEqual(mehrfach(beispiel.knoten), new Set(['m.V.V.V', 'm.V.M.V']));
-    assert.deepEqual(mehrfach([verborgen('m.V'), verborgen('m.M'), sichtbar('m', 'I1')]), new Set());
-    assert.deepEqual(mehrfach([]), new Set());
-});
-
-test('paare: Paarung über XREF, Duplikate nach kürzestem Pfad, Gleichstand lexikografisch, Verborgene nie', () => {
-    const alt = [
-        sichtbar('m', 'I1'),
-        sichtbar('m.V', 'I2'),
-        sichtbar('m.V.V.V', 'I7'), sichtbar('m.V.M.V', 'I7'),
-        sichtbar('m.M.V', 'I8'), sichtbar('m.M.M.V', 'I8'),
-        verborgen('m.M'),
-        sichtbar('m.k0', 'I9'),
-    ];
-    const neu = [
-        sichtbar('m', 'I2'),
-        sichtbar('m.k0', 'I1'),
-        sichtbar('m.V.V', 'I7'), sichtbar('m.M.V', 'I7'),
-        sichtbar('m.V', 'I8'),
-        verborgen('m.M'),
-        sichtbar('m.k1', 'I99'),
-    ];
-    assert.deepEqual(paare(alt, neu), new Map([
-        ['m', 'm.V'],
-        ['m.k0', 'm'],
-        // Gleichstand neu (zwei Segmente): m.M.V < m.V.V; alt: m.V.M.V < m.V.V.V.
-        ['m.M.V', 'm.V.M.V'],
-        // Alt kürzester Pfad m.M.V (drei Segmente) statt m.M.M.V.
-        ['m.V', 'm.M.V'],
-    ]));
-    assert.deepEqual(paare([verborgen('m')], [verborgen('m')]), new Map());
-});
-
-test('tabFolge: Mitte, Partner, Vorfahren nah → fern links → rechts, Nachkommen tiefen-zuerst', () => {
-    assert.deepEqual(tabFolge(beispiel.knoten), [
-        'm', 'm.p',
-        'm.V', 'm.M',
-        'm.V.V', 'm.V.M', 'm.M.V', 'm.M.M',
-        'm.V.V.V', 'm.V.M.V',
-        'm.k0', 'm.k1', 'm.k1.p', 'm.k1.k0', 'm.k1.k1', 'm.k2',
-    ]);
-    const zahlen = ['m.k10', 'm.k2', 'm', 'm.k2.k11', 'm.k2.k3', 'm.k2.p', 'm.M.V', 'm.V.M'].map((k) => sichtbar(k, 'I1'));
-    assert.deepEqual(tabFolge(zahlen), ['m', 'm.V.M', 'm.M.V', 'm.k2', 'm.k2.p', 'm.k2.k3', 'm.k2.k11', 'm.k10']);
 });

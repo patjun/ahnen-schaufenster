@@ -1,4 +1,4 @@
-// Reine Hilfen der Baum-Ansicht (baum-modell.js): Lebensjahre, Adressen, Klick/Verschieben, Zoom, Zentrieren.
+// Reine Hilfen der Baum-Ansicht (baum-modell.js): Lebensjahre, Adressen, Klick/Verschieben, Zoom, Zentrieren, Umschalter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -6,13 +6,11 @@ import {
     lebensjahre,
     mitParameter,
     ohneParameter,
-    apiAdresse,
     istVerschiebung,
     zoomBegrenzen,
     zoomUm,
     zentriereAuf,
     naechsteFamilie,
-    hinweiszeilen,
     ZOOM,
 } from '../../resources/js/baum-modell.js';
 
@@ -65,13 +63,6 @@ test('mitParameter: setzt genau einen Parameter, auch neben route= (rewrite_urls
         'https://example.test/sub/index.php?route=%2Fx&start=I3');
 });
 
-test('apiAdresse: Platzhalter durch die XREF ersetzen, optionale Parameter ohne leere Werte', () => {
-    const api = 'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fapi%2Fbaum%2FXREF-PLATZHALTER';
-    assert.equal(apiAdresse(api, 'I5'), 'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fapi%2Fbaum%2FI5');
-    assert.equal(apiAdresse('https://example.test/api/baum/XREF-PLATZHALTER', 'I5', { ehe: 'F2', familie: null }),
-        'https://example.test/api/baum/I5?ehe=F2');
-});
-
 test('istVerschiebung: mehr als 8 px zwischen Drücken und Loslassen', () => {
     assert.equal(istVerschiebung(0, 0), false);
     assert.equal(istVerschiebung(8, 0), false);
@@ -115,15 +106,4 @@ test('naechsteFamilie: die jeweils nächste, nach der letzten wieder die erste; 
     assert.equal(naechsteFamilie(undefined, 'F1'), null);
     // nur ein Eintrag, der schon gewählt ist: kein Umschalten
     assert.equal(naechsteFamilie([ehen[0]], 'F1'), null);
-});
-
-test('hinweiszeilen: weitere Ehe / weitere Eltern, dann „kommt mehrfach vor“; höchstens zwei', () => {
-    assert.deepEqual(hinweiszeilen({ key: 'm.k1' }, false), []);
-    assert.deepEqual(hinweiszeilen({ key: 'm.k1' }, true), ['◇ kommt mehrfach vor']);
-    assert.deepEqual(hinweiszeilen({ key: 'm.k1', weitereEhe: true }, false), ['weitere Ehe']);
-    assert.deepEqual(hinweiszeilen({ key: 'm.V.M', weitereEltern: true }, false), ['⇄ weitere Eltern']);
-    assert.deepEqual(hinweiszeilen({ key: 'm.V.M', weitereEltern: true }, true), ['⇄ weitere Eltern', '◇ kommt mehrfach vor']);
-    assert.deepEqual(hinweiszeilen({ key: 'm.k1', weitereEhe: true }, true), ['weitere Ehe', '◇ kommt mehrfach vor']);
-    // beide Flags nie am selben Knoten (Vorfahr vs. Kind), doch nie mehr als zwei Zeilen
-    assert.ok(hinweiszeilen({ key: 'x', weitereEhe: true, weitereEltern: true }, true).length <= 2);
 });

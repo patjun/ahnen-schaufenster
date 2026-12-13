@@ -1,9 +1,16 @@
-// Baum-Ansicht (Sanduhr) ohne DOM: Lage der Kästen, Linien, Ahnenschwund, Gleit-Paarung, Tab-Reihenfolge; dazu die
-// reinen Hilfen der Ansicht (Lebensjahre, Adressen, Klick oder Verschieben, Zoom).
-// Reines ES-Modul; der Browser lädt diese Datei direkt. Eingabe ist das Baum-JSON (docs/baum-json.md).
+// Baum-Ansicht (Sanduhr) ohne DOM: aus dem Graphen und dem Zustand (aufgeklappt, gewählte Ehen und Elternfamilien) die
+// sichtbaren Knoten, ihre Lage, Linien, Ahnenschwund, Gleit-Paarung, Tab-Reihenfolge und den Pfad zu einer Person; dazu
+// die reinen Hilfen der Ansicht (Lebensjahre, Adressen, Klick oder Verschieben, Zoom).
+// Reines ES-Modul; der Browser lädt diese Datei direkt. Eingabe ist das Graph-JSON (docs/baum-json.md).
 
 /**
- * @typedef {{key: string, card: {visible?: boolean, xref?: string}}} Knoten
+ * @typedef {{card: object, elternfamilien: Array<{family: string, label: string}>, elternVerborgen: boolean, ehen: Array<string>}} Person
+ * @typedef {{V: string|false|null, M: string|false|null, kinder: Array<string|false>}} Familie
+ * @typedef {{mitte: string, personen: Object<string, Person>, familien: Object<string, Familie>}} Graf
+ * @typedef {{offen: Set<string>, ehe: Object<string, string>, eltern: Object<string, string>}} Zustand
+ * @typedef {{key: string, xref: ?string, card: {visible?: boolean, xref?: string}, ebene: number,
+ *            mehr?: 'oben'|'unten', offen?: true, ehen?: Array<{family: string, label: string}>, ehe?: string,
+ *            elternfamilien?: Array<{family: string, label: string}>, familie?: string}} Knoten
  * @typedef {{breite: number, hoehe: number, abstandX: number, abstandY: number, abstandPaar: number}} Masse
  * @typedef {{key: string, x: number, y: number}} Kasten
  * @typedef {{von: string, nach: string, punkte: Array<[number, number]>}} Linie
@@ -22,6 +29,312 @@ function kinderVon(key, vorhanden) {
         .filter(([, treffer]) => treffer)
         .sort((a, b) => Number(a[1][1]) - Number(b[1][1]))
         .map(([k]) => k);
+}
+
+// ── Zustand und sichtbarer Baum ──────────────────────────────────────────────
+
+/** Sichtbare Generationen im Grundzustand über bzw. unter der Mitte und Zuwachs je Aufklappen. */
+const TIEFE_OBEN = 3;
+const TIEFE_UNTEN = 2;
+const SCHRITT = 2;
+
+/** Sichtbare Person (XREF) in einem Slot; `false` = verborgen, `null` = nicht verknüpft. */
+const istXref = (slot) => typeof slot === 'string';
+
+/**
+ * Zustand ohne Aufklappungen und Wahlen: 3 Generationen hoch, 2 runter, überall die Standardfamilien.
+ *
+ * @returns {Zustand}
+ */
+export function grundzustand() {
+    return { offen: new Set(), ehe: {}, eltern: {} };
+}
+
+/** Die gewählte Familie, wenn sie in der Liste steht, sonst die erste (Standard); `null` bei leerer Liste. */
+function gewaehlteFamilie(liste, wahl) {
+    return liste.includes(wahl) ? wahl : (liste[0] ?? null);
+}
+
+/**
+ * Die sichtbaren Knoten für einen Zustand (Schlüssel und Regeln: docs/designs/baum-aufklappen-plan.md, „Baum-Zustand und
+ * Schlüssel“). `ebene` ist die Generation relativ zur Mitte (Vorfahren negativ, Nachkommen positiv, Partner wie ihr
+ * Nachkomme). Verborgene Kästchen tragen `xref: null` und `card: {visible: false}`; nicht verknüpfte Slots (`null`)
+ * und verborgene Partner ergeben keinen Knoten. `mehr` steht an Rändern, hinter denen Sichtbares liegt, `offen` an
+ * aufgeklappten Rändern; `ehen`/`ehe` an Mitte und Nachkommen mit ≥ 2 Ehen, `elternfamilien`/`familie` an Mitte und
+ * Vorfahren mit ≥ 2 Elternfamilien.
+ *
+ * @param {Graf} graf
+ * @param {Zustand} zustand
+ * @returns {{knoten: Array<Knoten>}}
+ */
+export function baue(graf, zustand) {
+    /** @type {Array<Knoten>} */
+    const knoten = [];
+    const neu = (key, slot, ebene) => {
+        const k = istXref(slot)
+            ? { key, xref: slot, card: graf.personen[slot].card, ebene }
+            : { key, xref: null, card: { visible: false }, ebene };
+        knoten.push(k);
+
+        return k;
+    };
+
+    /** Eltern über `k` bis zur Generation `grenze`; `gen` ist die Generation von `k` (Mitte 0). */
+    const vorfahren = (k, gen, grenze) => {
+        const person = graf.personen[k.xref];
+        const liste = person.elternfamilien;
+        const familie = gewaehlteFamilie(liste.map((e) => e.family), zustand.eltern[k.key]);
+        if (liste.length >= 2) {
+            k.elternfamilien = liste;
+            k.familie = familie;
+        }
+        let slots = [null, null];
+        if (familie) {
+            slots = [graf.familien[familie].V, graf.familien[familie].M];
+        } else if (person.elternVerborgen) {
+            slots = [false, false];
+        }
+        if (gen === grenze) {
+            if (!zustand.offen.has(k.key)) {
+                if (slots.some(istXref)) {
+                    k.mehr = 'oben';
+                }
+
+                return;
+            }
+            k.offen = true;
+            grenze += SCHRITT;
+        }
+        ['V', 'M'].forEach((seite, i) => {
+            if (slots[i] === null || slots[i] === undefined) {
+                return;
+            }
+            const elternteil = neu(`${k.key}.${seite}`, slots[i], -(gen + 1));
+            if (elternteil.xref) {
+                vorfahren(elternteil, gen + 1, grenze);
+            }
+        });
+    };
+
+    /** Partner (immer) und Kinder unter `k` bis zur Generation `grenze`. */
+    const nachkommen = (k, gen, grenze) => {
+        const ehen = graf.personen[k.xref].ehen;
+        const familie = gewaehlteFamilie(ehen, zustand.ehe[k.key]);
+        if (ehen.length >= 2) {
+            k.ehen = ehen.map((family, i) => ({ family, label: `Ehe ${i + 1} von ${ehen.length} ⇄` }));
+            k.ehe = familie;
+        }
+        if (!familie) {
+            return;
+        }
+        const { V, M, kinder } = graf.familien[familie];
+        const partner = V === k.xref ? M : V;
+        if (istXref(partner)) {
+            neu(`${k.key}.p`, partner, gen);
+        }
+        if (gen === grenze) {
+            if (!zustand.offen.has(k.key)) {
+                if (kinder.some(istXref)) {
+                    k.mehr = 'unten';
+                }
+
+                return;
+            }
+            k.offen = true;
+            grenze += SCHRITT;
+        }
+        kinder.forEach((kind, i) => {
+            const kindKnoten = neu(`${k.key}.k${i}`, kind, gen + 1);
+            if (kindKnoten.xref) {
+                nachkommen(kindKnoten, gen + 1, grenze);
+            }
+        });
+    };
+
+    if (!Object.hasOwn(graf.personen, graf.mitte)) {
+        return { knoten };
+    }
+    const mitte = neu('m', graf.mitte, 0);
+    vorfahren(mitte, 0, TIEFE_OBEN);
+    nachkommen(mitte, 0, TIEFE_UNTEN);
+
+    return { knoten };
+}
+
+/**
+ * Zustand ohne `key` in `offen` und ohne alle Einträge unterhalb von `key` (Präfix `key + "."`, also an der
+ * Segmentgrenze: `m.k1` trifft nicht `m.k10`). `naechstes` beschränkt das auf Schlüssel, deren nächstes Segment passt
+ * (an der Mitte: Ehe-Wahl nur Nachkommen-Seite, Eltern-Wahl nur Vorfahren-Seite).
+ *
+ * @param {Zustand} zustand
+ * @param {string} key
+ * @param {?RegExp} naechstes
+ * @returns {Zustand} neuer Zustand
+ */
+function ohneAst(zustand, key, naechstes = null) {
+    const praefix = `${key}.`;
+    const bleibt = (k) => !(k.startsWith(praefix) && (naechstes === null || naechstes.test(k.slice(praefix.length).split('.')[0])));
+    const filtere = (wahlen) => Object.fromEntries(Object.entries(wahlen).filter(([k]) => bleibt(k)));
+
+    return {
+        offen: new Set([...zustand.offen].filter((k) => k !== key && bleibt(k))),
+        ehe: filtere(zustand.ehe),
+        eltern: filtere(zustand.eltern),
+    };
+}
+
+/**
+ * „mehr“ an einem Rand: zeigt 2 weitere Generationen über bzw. unter `key`.
+ *
+ * @param {Zustand} zustand
+ * @param {string} key
+ * @returns {Zustand} neuer Zustand
+ */
+export function aufklappen(zustand, key) {
+    return { offen: new Set([...zustand.offen, key]), ehe: { ...zustand.ehe }, eltern: { ...zustand.eltern } };
+}
+
+/**
+ * „weniger“: klappt `key` zu und verwirft alle Aufklappungen und Wahlen darunter.
+ *
+ * @param {Zustand} zustand
+ * @param {string} key
+ * @returns {Zustand} neuer Zustand
+ */
+export function zuklappen(zustand, key) {
+    return ohneAst(zustand, key);
+}
+
+/**
+ * Ehe-Umschalter: wählt `family` an `key`; Aufklappungen und Wahlen unter `key` (Partner, Kinder) verfallen.
+ *
+ * @param {Zustand} zustand
+ * @param {string} key
+ * @param {string} family
+ * @returns {Zustand} neuer Zustand
+ */
+export function waehleEhe(zustand, key, family) {
+    const neu = ohneAst(zustand, key, /^(p|k\d+)$/);
+    neu.ehe[key] = family;
+
+    return neu;
+}
+
+/**
+ * Eltern-Umschalter: wählt die Elternfamilie `family` an `key`; Aufklappungen und Wahlen über `key` verfallen.
+ *
+ * @param {Zustand} zustand
+ * @param {string} key
+ * @param {string} family
+ * @returns {Zustand} neuer Zustand
+ */
+export function waehleEltern(zustand, key, family) {
+    const neu = ohneAst(zustand, key, /^[VM]$/);
+    neu.eltern[key] = family;
+
+    return neu;
+}
+
+/** Rang eines Segments für den Gleichstand: V < M < p < k0 < k1 < … */
+const rang = (segment) => ({ V: 0, M: 1, p: 2 })[segment] ?? 3 + Number(segment.slice(1));
+
+/** Kürzerer Schlüssel zuerst, bei gleicher Länge segmentweise nach `rang`. */
+function vergleicheSchluessel(a, b) {
+    const sa = a.split('.');
+    const sb = b.split('.');
+    if (sa.length !== sb.length) {
+        return sa.length - sb.length;
+    }
+    for (let i = 1; i < sa.length; i++) {
+        const d = rang(sa[i]) - rang(sb[i]);
+        if (d !== 0) {
+            return d;
+        }
+    }
+
+    return 0;
+}
+
+/**
+ * Pfad zu einer Person: Suche über alle Schlüssel (alle Elternfamilien, alle Ehen), kürzester Schlüssel, bei Gleichstand
+ * segmentweise kleiner (V < M < p < k0 < k1 < …). Der Zustand enthält die Wahlen abseits der Standardfamilien und die
+ * Aufklappungen entlang des Pfads (Ränder 3, 5 … oben bzw. 2, 4 … unten), sodass `baue` die Person an `ziel` zeigt.
+ *
+ * @param {Graf} graf
+ * @param {string} zielXref
+ * @returns {?{zustand: Zustand, ziel: string}} `null`, wenn die Person nicht im Graphen ist
+ */
+export function pfad(graf, zielXref) {
+    if (!Object.hasOwn(graf.personen, zielXref) || !Object.hasOwn(graf.personen, graf.mitte)) {
+        return null;
+    }
+    // art: mitte | oben (Vorfahr) | unten (Nachkomme) | partner; wahlen: [art, key, family] abseits des Standards
+    let ebene = [{ key: 'm', xref: graf.mitte, art: 'mitte', wahlen: [] }];
+    const besucht = new Set();
+    while (ebene.length > 0) {
+        ebene.sort((a, b) => vergleicheSchluessel(a.key, b.key));
+        ebene = ebene.filter((e) => {
+            const id = `${e.art}:${e.xref}`;
+            const neuBesucht = !besucht.has(id);
+            besucht.add(id);
+
+            return neuBesucht;
+        });
+        const treffer = ebene.find((e) => e.xref === zielXref);
+        if (treffer) {
+            return pfadErgebnis(treffer);
+        }
+
+        const naechste = [];
+        for (const e of ebene) {
+            const person = graf.personen[e.xref];
+            if (e.art === 'mitte' || e.art === 'oben') {
+                person.elternfamilien.forEach(({ family }, i) => {
+                    const wahlen = i === 0 ? e.wahlen : [...e.wahlen, ['eltern', e.key, family]];
+                    for (const seite of ['V', 'M']) {
+                        const slot = graf.familien[family][seite];
+                        if (istXref(slot)) {
+                            naechste.push({ key: `${e.key}.${seite}`, xref: slot, art: 'oben', wahlen });
+                        }
+                    }
+                });
+            }
+            if (e.art === 'mitte' || e.art === 'unten') {
+                person.ehen.forEach((family, i) => {
+                    const wahlen = i === 0 ? e.wahlen : [...e.wahlen, ['ehe', e.key, family]];
+                    const { V, M, kinder } = graf.familien[family];
+                    const partner = V === e.xref ? M : V;
+                    if (istXref(partner)) {
+                        naechste.push({ key: `${e.key}.p`, xref: partner, art: 'partner', wahlen });
+                    }
+                    kinder.forEach((kind, j) => {
+                        if (istXref(kind)) {
+                            naechste.push({ key: `${e.key}.k${j}`, xref: kind, art: 'unten', wahlen });
+                        }
+                    });
+                });
+            }
+        }
+        ebene = naechste;
+    }
+
+    return null;
+}
+
+/** Zustand für einen gefundenen Pfad: Wahlen übernehmen, Ränder entlang des Pfads aufklappen. */
+function pfadErgebnis({ key, art, wahlen }) {
+    const zustand = grundzustand();
+    for (const [welche, k, family] of wahlen) {
+        zustand[welche][k] = family;
+    }
+    const teile = key.split('.');
+    // Generation der Person: Segmente ohne `m`, beim Partner ohne `p`.
+    const gen = teile.length - (art === 'partner' ? 2 : 1);
+    for (let rand = art === 'oben' ? TIEFE_OBEN : TIEFE_UNTEN; rand < gen; rand += SCHRITT) {
+        zustand.offen.add(teile.slice(0, rand + 1).join('.'));
+    }
+
+    return { zustand, ziel: key };
 }
 
 /**
@@ -112,8 +425,9 @@ function zweig(kind, eltern, masse) {
 }
 
 /**
- * Lage aller Kästen der Sanduhr. Die Mitte steht bei (0, 0); x, y sind Kastenmittelpunkte. Vorfahren-Generation g
- * liegt bei y = -g·(hoehe+abstandY), Kinder bei +1·, Enkel bei +2·. Der Partner steht rechts im Abstand abstandPaar.
+ * Lage aller Kästen der Sanduhr. Die Mitte steht bei (0, 0); x, y sind Kastenmittelpunkte. Jede Generation hat eine feste
+ * Zeile: Vorfahren-Generation g bei y = -g·(hoehe+abstandY), Nachkommen-Generation g bei +g·, beliebig tief und je Ast
+ * verschieden tief. Der Partner steht rechts im Abstand abstandPaar.
  * Vorfahren stehen mittig über ihrem Kind (Wurzel: Mitte), Nachkommen mittig unter dem Paar Mitte∞Partner bzw.
  * Kind∞Partner. Nachbarn derselben Reihe halten abstandX, auch über Teilbäume hinweg. Fehlende Knoten belegen keinen
  * Platz, verborgene denselben wie sichtbare.
@@ -121,7 +435,7 @@ function zweig(kind, eltern, masse) {
  * Linien: je Kind mit Eltern im Baum genau eine; `von` ist immer das Kind, `nach` der linke Elternteil des Paars
  * (Vater bzw. die Person vor ihrem Partner) oder der einzige vorhandene. Partner haben keine eigene Linie.
  *
- * @param {{knoten: Array<Knoten>}} baum Inhalt von `baum` im Baum-JSON
+ * @param {{knoten: Array<Knoten>}} baum Ausgabe von `baue`
  * @param {Masse} masse Pixel
  * @returns {{kaesten: Array<Kasten>, linien: Array<Linie>, rahmen: Rahmen}} Kästen in Tab-Reihenfolge
  */
@@ -149,12 +463,12 @@ export function layout(baum, masse) {
 
     // Nachkommen: Einheit = Person oder Paar Person∞Partner, Mitte der Einheit = Paarmitte.
     const hatPartner = (key) => vorhanden.has(`${key}.p`);
-    const nachkomme = (key, tiefe) => ({
+    const nachkomme = (key) => ({
         key,
         breite: hatPartner(key) ? masse.breite + paarAbstand : masse.breite,
-        kinder: tiefe < 2 ? kinderVon(key, vorhanden).map((k) => nachkomme(k, tiefe + 1)) : [],
+        kinder: kinderVon(key, vorhanden).map(nachkomme),
     });
-    const unten = teilbaum(nachkomme('m', 0), { geschwister: masse.abstandX, x: masse.abstandX });
+    const unten = teilbaum(nachkomme('m'), { geschwister: masse.abstandX, x: masse.abstandX });
     const wurzelMitte = hatPartner('m') ? paarAbstand / 2 : 0;
     for (const [key, mitte] of unten.lage) {
         const x = mitte + wurzelMitte;
@@ -193,8 +507,11 @@ export function layout(baum, masse) {
     return { kaesten, linien, rahmen };
 }
 
+/** Sichtbarer Knoten mit XREF? */
+const istSichtbar = (k) => k.card?.visible === true && Boolean(k.card.xref);
+
 /** Sichtbare Knoten mit XREF. */
-const sichtbare = (knoten) => knoten.filter((k) => k.card?.visible === true && k.card.xref);
+const sichtbare = (knoten) => knoten.filter(istSichtbar);
 
 /**
  * Ahnenschwund: Schlüssel sichtbarer Knoten, deren XREF mindestens zweimal vorkommt. Verborgene nie.
@@ -212,24 +529,9 @@ export function mehrfach(knoten) {
 }
 
 /**
- * Hinweiszeilen eines sichtbaren Kästchens, höchstens zwei: „weitere Ehe“ (Kind mit mehreren zählenden Ehen) bzw.
- * „⇄ weitere Eltern“ (Vorfahr mit weiterer sichtbarer Elternfamilie), dann „◇ kommt mehrfach vor“.
- *
- * @param {{weitereEhe?: boolean, weitereEltern?: boolean}} knoten
- * @param {boolean} istMehrfach
- * @returns {Array<string>}
- */
-export function hinweiszeilen(knoten, istMehrfach) {
-    return [
-        knoten.weitereEhe ? 'weitere Ehe' : (knoten.weitereEltern ? '⇄ weitere Eltern' : null),
-        istMehrfach ? '◇ kommt mehrfach vor' : null,
-    ].filter(Boolean);
-}
-
-/**
- * Die Familie nach der gewählten in einer Umschalter-Liste (`ehen` bzw. `elternfamilien`), nach der letzten wieder die
- * erste. Ist die gewählte nicht in der Liste (z. B. `familie: null`, weil die gewählte Elternfamilie verborgen ist), die
- * erste. `null`, wenn es nichts umzuschalten gibt (leere Liste oder nur die gewählte Familie).
+ * Die Familie nach der gewählten in einer Umschalter-Liste eines Knotens (`ehen` bzw. `elternfamilien`), nach der letzten
+ * wieder die erste: Ziel des Umschalters; bei `elternfamilien` liefert `label` den Knopftext „⇄ {label}“. Ist die gewählte
+ * nicht in der Liste, die erste. `null`, wenn es nichts umzuschalten gibt (leere Liste oder nur die gewählte Familie).
  *
  * @param {Array<{family: string, label: string}>|undefined} liste
  * @param {?string} gewaehlt XREF der gewählten Familie
@@ -245,33 +547,26 @@ export function naechsteFamilie(liste, gewaehlt) {
     return naechste.family === gewaehlt ? null : naechste;
 }
 
-/** Je XREF der Schlüssel mit dem kürzesten Pfad, bei Gleichstand der lexikografisch kleinste. */
-function besteJeXref(knoten) {
-    const beste = new Map();
-    for (const { key, card } of sichtbare(knoten)) {
-        const bisher = beste.get(card.xref);
-        if (bisher === undefined || segmente(key) < segmente(bisher) || (segmente(key) === segmente(bisher) && key < bisher)) {
-            beste.set(card.xref, key);
-        }
-    }
-
-    return beste;
+/** Zeigen zwei Knoten dieselbe Person (gleiche XREF) bzw. beide ein verborgenes Kästchen? */
+function gleicherInhalt(a, b) {
+    return istSichtbar(a) ? istSichtbar(b) && a.card.xref === b.card.xref : !istSichtbar(b);
 }
 
 /**
- * Paarung alter und neuer Kästen für das Gleiten über die XREF sichtbarer Knoten. Bei mehrfachen XREFs zählt je Seite
- * nur das Vorkommen mit dem kürzesten Pfad (Gleichstand: kleinster Schlüssel); die übrigen bleiben ungepaart.
+ * Paarung alter und neuer Kästen für das Gleiten: über den Schlüssel, wenn er vorher und nachher dieselbe Person zeigt
+ * (oder beide Male ein verborgenes Kästchen). Schlüssel, die nach einem Umschalten eine andere Person zeigen, bleiben
+ * ungepaart (blenden aus bzw. ein).
  *
  * @param {Array<Knoten>} altKnoten
  * @param {Array<Knoten>} neuKnoten
  * @returns {Map<string, string>} neuKey → altKey
  */
 export function paare(altKnoten, neuKnoten) {
-    const alt = besteJeXref(altKnoten);
+    const alt = new Map(altKnoten.map((k) => [k.key, k]));
     const ergebnis = new Map();
-    for (const [xref, neuKey] of besteJeXref(neuKnoten)) {
-        if (alt.has(xref)) {
-            ergebnis.set(neuKey, alt.get(xref));
+    for (const k of neuKnoten) {
+        if (alt.has(k.key) && gleicherInhalt(alt.get(k.key), k)) {
+            ergebnis.set(k.key, k.key);
         }
     }
 
@@ -280,7 +575,7 @@ export function paare(altKnoten, neuKnoten) {
 
 /**
  * Tab-Reihenfolge: `m`, `m.p`, Vorfahren nach Generation (nah → fern), je Generation von links nach rechts (V vor M),
- * dann Nachkommen tiefen-zuerst je Kind (`m.k0`, `m.k0.p`, `m.k0.k0`, …, `m.k1`, …).
+ * dann Nachkommen tiefen-zuerst je Kind, beliebig tief (`m.k0`, `m.k0.p`, `m.k0.k0`, …, `m.k1`, …).
  *
  * @param {Array<Knoten>} knoten
  * @returns {Array<string>}
@@ -295,18 +590,16 @@ export function tabFolge(knoten) {
     vorfahren.sort((a, b) => segmente(a) - segmente(b) || (binaer(a) < binaer(b) ? -1 : 1));
     folge.push(...vorfahren);
 
-    const absteigen = (key, tiefe) => {
+    const absteigen = (key) => {
         for (const kind of kinderVon(key, vorhanden)) {
             folge.push(kind);
             if (vorhanden.has(`${kind}.p`)) {
                 folge.push(`${kind}.p`);
             }
-            if (tiefe < 2) {
-                absteigen(kind, tiefe + 1);
-            }
+            absteigen(kind);
         }
     };
-    absteigen('m', 1);
+    absteigen('m');
 
     return folge;
 }
@@ -370,25 +663,6 @@ export function mitParameter(adresse, name, wert, basis) {
 export function ohneParameter(adresse, name, basis = undefined) {
     const url = new URL(adresse, basis);
     url.searchParams.delete(name);
-
-    return url.href;
-}
-
-/**
- * Adresse der Baum-API für eine Mitte. `parameter` (z. B. ehe, familie) nur mit Wert.
- *
- * @param {string} api Adresse mit dem Platzhalter XREF-PLATZHALTER
- * @param {string} xref
- * @param {Object<string, ?string>} [parameter]
- * @returns {string}
- */
-export function apiAdresse(api, xref, parameter = {}) {
-    const url = new URL(api.replace('XREF-PLATZHALTER', encodeURIComponent(xref)));
-    for (const [name, wert] of Object.entries(parameter)) {
-        if (wert) {
-            url.searchParams.set(name, wert);
-        }
-    }
 
     return url.href;
 }
