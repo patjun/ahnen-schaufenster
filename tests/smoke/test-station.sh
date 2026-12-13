@@ -130,8 +130,8 @@ q_onkel="$(station "$onkel")"
 alle_karten='.station // {} | [.father, .mother, (.siblings // [])[], ((.fatherOtherMarriages // []) + (.motherOtherMarriages // []))[].spouse] | map(select(. != null))[]'
 for paar in "${ICH}:q_patrick" "${mutter}:q_mutter" "${onkel}:q_onkel"; do
     x="${paar%%:*}"; q_name="${paar#*:}"; q="${!q_name}"
-    unerlaubt="$(jqr "$q" "[${alle_karten} | select(.visible == false) | select(has(\"name\") or has(\"birth\") or has(\"death\") or has(\"image\") or has(\"relation\") or has(\"sex\") or has(\"directLine\"))] | length")"
-    assert_eq "$unerlaubt" "0" "Station ${x}: verborgene Karten ohne name/birth/death/image/relation"
+    unerlaubt="$(jqr "$q" "[${alle_karten} | select(.visible == false) | select(has(\"xref\") or has(\"name\") or has(\"birth\") or has(\"death\") or has(\"image\") or has(\"relation\") or has(\"sex\") or has(\"directLine\"))] | length")"
+    assert_eq "$unerlaubt" "0" "Station ${x}: verborgene Karten ohne xref/name/birth/death/image/relation"
 done
 
 verborgen=0

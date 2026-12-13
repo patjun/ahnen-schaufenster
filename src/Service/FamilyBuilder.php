@@ -107,7 +107,7 @@ class FamilyBuilder
 
     /**
      * Alle Kinder der Familie, auch die, deren Namen webtrees dem Benutzer nicht zeigt (children() filtert sonst
-     * schon nach Zugriff). Verborgene erscheinen später über PersonCard::make() nur als {xref, visible:false}.
+     * schon nach Zugriff). Verborgene erscheinen später über PersonCard::make() nur als {visible:false}.
      *
      * @return list<Individual>
      */

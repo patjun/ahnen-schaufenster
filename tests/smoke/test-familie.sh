@@ -104,10 +104,9 @@ if [ -n "${VERBORGEN_KARTE_PERSON:-}" ]; then
     assert_eq "$([ "$verborgene" -gt 0 ] && echo ja)" "ja" "Familie von ${VERBORGEN_KARTE_PERSON} enthält eine verborgene Karte (${verborgene})"
     assert_eq "$(jqr "$q_v" '[.family.families[] | (.spouse // empty), .children[] | select(.visible == false) | keys] | unique')" '[
   [
-    "visible",
-    "xref"
+    "visible"
   ]
-]' "Verborgene Karten haben genau die Schlüssel xref, visible"
+]' "Verborgene Karten haben genau den Schlüssel visible"
 else
     echo "SKIP verborgene Karte (VERBORGEN_KARTE_PERSON nicht gesetzt)"
 fi

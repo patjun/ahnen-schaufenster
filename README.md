@@ -44,7 +44,8 @@ Das Ausrollen entscheidet Patrick; dieses Repository berührt die Produktion nic
   französischem Konto sehen trotzdem Deutsch (Texte, Beziehungsnamen, Ereignisbezeichnungen); die übrige
   webtrees-Oberfläche folgt weiterhin der Kontosprache.
 - Was jemand sieht, bestimmen die Datenschutzregeln von webtrees (Rolle, Beziehungs-Datenschutz, Lebende); verborgene
-  Personen erscheinen als Fenster „nicht sichtbar“ ohne Namen, Daten und Bild.
+  Personen erscheinen als Fenster „nicht sichtbar“ ohne Namen, Daten und Bild; für sie liefert das Schaufenster auch keine
+  XREF aus (die Karte besteht nur aus `{"visible": false}`).
 - **Datenschutz-Voraussetzung für „Deine Familie“** (seit 0.3.0): Die linke Seite zeigt nur, was webtrees dem Benutzer
   zeigt. Damit Verwandte ihre Familie wirklich sehen, muss in den Baumeinstellungen (Datenschutz) „Lebende Personen
   zeigen“ auf **Mitglieder** stehen (ebenso „Den Stammbaum zeigen“), und am Konto des Verwandten darf „Beschränken auf
@@ -164,7 +165,7 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
 - `GET /tree/tree1/schaufenster/api/station/{xref}[?family={xref}]` → `{station: …|null}`: Elternpaar des Kindes `{xref}`
   mit weiteren Ehen (Scheiben), Geschwistern (Seitengasse, `half` für Halbgeschwister) und weiteren Elternfamilien
   (`alternatives`). Verwandtschaft (`relation`, immer deutsch) und `directLine` beziehen sich auf die mit dem Konto
-  verknüpfte Person; ohne sie ist `relation` immer `""` und `directLine` immer `false`. Verborgene Personen: nur `{xref, visible:false}`. Unbekanntes oder verborgenes `{xref}`:
+  verknüpfte Person; ohne sie ist `relation` immer `""` und `directLine` immer `false`. Verborgene Personen: nur `{visible:false}`. Unbekanntes oder verborgenes `{xref}`:
   `{station:null, hidden:true}`. Nicht angemeldet: 401 `{error:"anmeldung"}`.
 - `GET /tree/tree1/schaufenster/api/leben/{xref}` → `{person, slides, route}`: Lebensweg als Diaschau. Dias aus den
   eigenen Fakten, den Fakten der eigenen Ehen (`own:true`) und den Ereignissen naher Verwandter, wie sie der
@@ -186,7 +187,7 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   Adoptiv-/Pflegekindern mit `note` („adoptiert“, „Pflegekind“, „gesiegelt“, „Milchkind“; leibliche Kinder ohne `note`).
   **Regel „Familie zählt“:** Eine Ehefamilie erscheint nur, wenn sie für den Benutzer sichtbar ist **und** einen
   sichtbaren Partner oder mindestens ein sichtbares Kind hat; zählt keine Familie, ist `family` `null`. Verborgene
-  Personen (Partner oder Kinder) stehen als `{xref, visible:false}` da und zählen für die Regel nicht. Verwandtschaft
+  Personen (Partner oder Kinder) stehen als `{visible:false}` da und zählen für die Regel nicht. Verwandtschaft
   (`relation`, deutsch) und `directLine` beziehen sich wie bei `station` auf die mit dem Konto verknüpfte Person. Ein
   unbekanntes oder verborgenes `{xref}` ergibt `{family:null, hidden:true}` (dieselbe Antwort, damit nichts über die
   Existenz verraten wird); eine sichtbare Person ohne zählende Familie `{family:null}`. Nicht angemeldet: 401

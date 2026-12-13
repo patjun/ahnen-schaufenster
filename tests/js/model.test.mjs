@@ -6,7 +6,7 @@ import {
     DescendantState,
 } from '../../resources/js/model.js';
 
-const card = (xref, name, visible = true) => (visible ? { xref, visible: true, name } : { xref, visible: false });
+const card = (xref, name, visible = true) => (visible ? { xref, visible: true, name } : { visible: false });
 
 const station = (father, mother) => ({ station: { family: 'F1', father, mother } });
 

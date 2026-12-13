@@ -26,14 +26,14 @@ class PersonCard
     public const array PORTRAIT_TYPES = ['photo', 'painting'];
 
     /**
-     * Verborgene oder fehlende Personen: nur {xref, visible:false}, sonst nichts (kein Name, keine Daten, kein Bild).
+     * Verborgene oder fehlende Personen: genau {visible:false}, sonst nichts (keine XREF, kein Name, keine Daten, kein Bild).
      *
      * @return array<string,mixed>
      */
     public static function make(Individual|null $person, Kinship $kinship): array
     {
         if (!$person instanceof Individual || !$person->canShow()) {
-            return ['xref' => $person?->xref(), 'visible' => false];
+            return ['visible' => false];
         }
 
         $card = ['xref' => $person->xref(), 'visible' => true];

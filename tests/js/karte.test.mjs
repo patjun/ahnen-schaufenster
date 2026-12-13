@@ -69,7 +69,7 @@ nodeTest('Reihenfolge: Elternpaar, dann alle weiteren Ehen des Vaters, dann alle
 });
 
 nodeTest('Titel ohne sichtbaren Namen: "ihm" beim Vater, "ihr" bei der Mutter; fehlende oder verborgene Elternteile brechen nichts', () => {
-    const verborgen = { xref: 'H', visible: false };
+    const verborgen = { visible: false };
     const result = panes({
         father: verborgen,
         mother: undefined,
