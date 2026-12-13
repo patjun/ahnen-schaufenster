@@ -68,6 +68,7 @@ p_opa="$(cat "$SCHAUFENSTER_BODY")"
 form_pruefen "$p_opa" "Großvater"
 assert_contains "$(jqr "$p_opa" '.person.name')" "$OPA_M_VORNAME" "person.name enthält ${OPA_M_VORNAME}"
 assert_eq "$(jqr "$p_opa" '.person.relation')" "dein Großvater mütterlicherseits" "person.relation = dein Großvater mütterlicherseits"
+assert_eq "$(jqr "$p_opa" '.person.imBaum')" "true" "Großvater: person.imBaum = true (Vorfahr)"
 assert_eq "$(jqr "$p_opa" '[.slides[] | select(.own == false and (.title | test("Geburt"))) | select([.persons[].name] | any(test("'"${MUTTER_VORNAME}"'")))] | length > 0')" "true" "Verwandten-Dia (own:false) 'Geburt …' mit der Mutter"
 assert_eq "$(jqr "$p_opa" '[.slides[].persons[] | select(.name | test("'"${MUTTER_VORNAME}"'")) | .relation] | first')" "deine Mutter" "Mutter im Dia: relation = deine Mutter"
 assert_eq "$(jqr "$p_opa" '[.slides[].persons[] | select(.name | test("'"${MUTTER_VORNAME}"'")) | .directLine] | first')" "true" "Mutter im Dia: directLine:true"
@@ -102,6 +103,9 @@ p_vater="$(leben "$vater")"
 form_pruefen "$p_vater" "Vater"
 p_mutter="$(leben "$mutter")"
 form_pruefen "$p_mutter" "Mutter"
+assert_eq "$(jqr "$p_mutter" '.person.imBaum')" "true" "Mutter: person.imBaum = true"
+p_stiefmutter="$(leben "$STIEFMUTTER")"
+assert_eq "$(jqr "$p_stiefmutter" '.person.imBaum')" "false" "Stiefmutter (Partnerin eines Vorfahren): person.imBaum = false"
 
 # Großmutter der Ehepartnerin (tot): ihr Lebensweg enthält die Geburt ihrer lebenden Tochter, der Schwiegermutter,
 # die für test-pfad verborgen ist (Pfadlänge 2).

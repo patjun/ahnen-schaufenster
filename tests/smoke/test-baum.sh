@@ -108,11 +108,12 @@ for x in "$STIEFMUTTER" "$SCHWIEGERMUTTER" "$SCHWIEGERVATER" "${NICHT_ERREICHBAR
 done
 assert_not_contains "$g" "$STIEFMUTTER_NAME" "Name der Stiefmutter nicht im Graphen"
 assert_not_contains "$g" "<span" "Keine HTML-Auszeichnung in der Antwort"
-# Form wie das Beispiel (docs/baum-json.md); imBaum ergänzt erst PersonCard (Task 2).
+# Form wie das Beispiel (docs/baum-json.md), auch imBaum an den Karten.
 assert_eq "$(jqr "$g" '.graf | keys | join(",")')" "$(jq -r '.graf | keys | join(",")' "$BEISPIEL")" "Antwortform: Schlüssel von graf wie im Beispiel"
 assert_eq "$(jqr "$g" '[.graf.personen[] | keys[]] | unique | join(",")')" "$(jq -r '[.graf.personen[] | keys[]] | unique | join(",")' "$BEISPIEL")" "Antwortform: Schlüssel der Personen wie im Beispiel"
 assert_eq "$(jqr "$g" '[.graf.familien[] | keys[]] | unique | join(",")')" "$(jq -r '[.graf.familien[] | keys[]] | unique | join(",")' "$BEISPIEL")" "Antwortform: Schlüssel der Familien wie im Beispiel"
-assert_eq "$(jqr "$g" '[.graf.personen[].card | keys[]] | unique | join(",")')" "$(jq -r '[.graf.personen[].card | keys[]] | unique - ["imBaum"] | join(",")' "$BEISPIEL")" "Antwortform: Schlüssel der Karten wie im Beispiel (ohne imBaum)"
+assert_eq "$(jqr "$g" '[.graf.personen[].card | keys[]] | unique | join(",")')" "$(jq -r '[.graf.personen[].card | keys[]] | unique | join(",")' "$BEISPIEL")" "Antwortform: Schlüssel der Karten wie im Beispiel (mit imBaum)"
+assert_eq "$(jqr "$g" '[.graf.personen[].card.imBaum] | all')" "true" "Alle Karten im Graphen: imBaum true"
 assert_eq "$(graf "&person=${vater}&mitte=${vater}&ehe=${VATER_WEITERE_EHE}&familie=${ELTERNFAMILIE}")" "$g" "Query-Parameter ändern den Graphen nicht"
 
 # Optional: Vorfahr mit mehr als einer sichtbaren Elternfamilie (BAUM_ALT_ELTERN_FAMILIE = die nicht leibliche).

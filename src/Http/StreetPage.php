@@ -14,6 +14,7 @@ use Jungbluth\AhnenSchaufenster\SchaufensterModule;
 use Jungbluth\AhnenSchaufenster\Service\Kinship;
 use Jungbluth\AhnenSchaufenster\Service\PersonCard;
 use Jungbluth\AhnenSchaufenster\Service\StartPerson;
+use Jungbluth\AhnenSchaufenster\Service\TreeBuilder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -60,6 +61,7 @@ class StreetPage implements RequestHandlerInterface
     public function __construct(
         private readonly SchaufensterModule $module,
         private readonly StartPerson $start_person,
+        private readonly TreeBuilder $tree_builder,
         private readonly RelationshipService $relationship_service,
     ) {
     }
@@ -108,7 +110,12 @@ class StreetPage implements RequestHandlerInterface
 
         try {
             // Bezug nur auf die eigene, verknüpfte Person; bei einer Ersatz-Startperson gibt es keinen Betrachter.
-            $kinship = new Kinship($this->relationship_service, $this->start_person->ownRecord($tree, $user));
+            // „Im Baum zeigen“ nur an Personen, die der Baum von seiner Mitte (Startperson des Kontos) aus erreicht.
+            $kinship = new Kinship(
+                $this->relationship_service,
+                $this->start_person->ownRecord($tree, $user),
+                $this->tree_builder->erreichbar($start),
+            );
             $card    = PersonCard::make($anfang, $kinship);
             $home    = $anfang->xref() === $start->xref() ? $card : PersonCard::make($start, $kinship);
         } finally {

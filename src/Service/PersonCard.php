@@ -50,6 +50,7 @@ class PersonCard
         $card['image']      = self::image(self::portrait($person));
         $card['relation']   = $kinship->label($person);
         $card['directLine'] = $kinship->isDirectLine($person);
+        $card['imBaum']     = $kinship->istImBaum($person);
 
         return $card;
     }

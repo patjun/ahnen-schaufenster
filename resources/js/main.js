@@ -32,7 +32,7 @@ if (root && root.dataset.startCard) {
             onRestartFrom: (other, card) => street.restartFrom(other, card),
             // Ohne Baum-Adresse (Hinweisseiten) gibt es den Knopf nicht.
             onShowInTree: baumUrl ? (other) => {
-                window.location.href = mitParameter(baumUrl, 'mitte', other, window.location.href);
+                window.location.href = mitParameter(baumUrl, 'person', other, window.location.href);
             } : undefined,
         });
     };

@@ -27,7 +27,7 @@ let openView = null;
  *        apiBase: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; origin: die angeklickte Karte (Zoom-Start);
  *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße bzw. der Baum);
  *        restartLabel: Beschriftung des Hauptperson-Knopfs nach dem Stern (Standard „Zur Hauptperson machen“);
- *        onShowInTree: nur wenn gesetzt, gibt es den Knopf „Im Baum zeigen“ (schließt den Lebensweg, ruft den Rückruf)
+ *        onShowInTree: nur wenn gesetzt und die Person im Baum vorkommt (card.imBaum), gibt es den Knopf „Im Baum zeigen“ (schließt den Lebensweg, ruft den Rückruf)
  */
 export function openLife(xref, opts) {
     if (openView) {
@@ -354,7 +354,7 @@ class LifeView {
         const isStart = this.opts.isStart ?? (() => false);
         this.restartButton.hidden = !person || isStart(person.xref);
         if (this.showInTreeButton) {
-            this.showInTreeButton.hidden = !person;
+            this.showInTreeButton.hidden = !person || !person.imBaum;
         }
     }
 

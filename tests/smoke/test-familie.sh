@@ -47,6 +47,11 @@ assert_eq "$(jqr "$p_ich" '.family.families[0].spouse.relation')" "$PARTNERIN_RE
 assert_eq "$(jqr "$p_ich" ".family.families[0].children[] | select(.xref==\"${KIND}\") | .relation")" "$KIND_RELATION" "Kind ${KIND} relation = ${KIND_RELATION}"
 assert_eq "$(jqr "$p_ich" ".family.families[0].children[] | select(.xref==\"${KIND}\") | .hasFamily")" "$KIND_HAT_FAMILIE" "Kind ${KIND} hasFamily = ${KIND_HAT_FAMILIE}"
 assert_eq "$(jqr "$p_ich" '[.family.families[].children[] | select(.visible == true) | select(has("hasFamily") | not)] | length')" "0" "Alle sichtbaren Kinder-Karten haben hasFamily"
+# „Im Baum zeigen“: Person, Partner(in) und Nachkommen von ICH sind im Baum erreichbar.
+assert_eq "$(jqr "$p_ich" '.family.person.imBaum')" "true" "Person selbst imBaum:true"
+assert_eq "$(jqr "$p_ich" '.family.families[0].spouse.imBaum')" "true" "Partner(in) imBaum:true"
+assert_eq "$(jqr "$p_ich" '[.family.families[].children[] | select(.visible == true) | .imBaum] | all')" "true" "Alle sichtbaren Kinder imBaum:true"
+assert_eq "$(jqr "$p_ich" '[.family.families[].children[] | select(.visible == false) | has("imBaum")] | any')" "false" "Verborgene Kinder ohne imBaum"
 assert_not_contains "$p_ich" "<span" "Keine HTML-Auszeichnung in der Antwort"
 assert_not_contains "$p_ich" "<bdi>" "Keine bdi-Auszeichnung in der Antwort"
 

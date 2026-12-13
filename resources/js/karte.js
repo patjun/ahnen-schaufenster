@@ -55,13 +55,30 @@ export function portraet(card, silhouettes = {}, fallbackSex = 'U') {
 }
 
 /**
+ * Adresse für „Im Baum zeigen“: die Baum-Ansicht mit `person=<XREF>`. Nur für sichtbare Karten, die im Baum vorkommen
+ * (`imBaum`: von der Baum-Mitte aus erreichbar), und nur mit bekannter Baum-Adresse; sonst null (kein Verweis).
+ *
+ * @param {?{visible?: boolean, xref?: string, imBaum?: boolean}} card
+ * @param {string} baumUrl Adresse der Baum-Ansicht ohne Parameter
+ * @param {string} basis in der Regel location.href
+ * @returns {?string}
+ */
+export function imBaumAdresse(card, baumUrl, basis) {
+    if (!baumUrl || !card || card.visible === false || !card.imBaum || !card.xref) {
+        return null;
+    }
+
+    return mitParameter(baumUrl, 'person', card.xref, basis);
+}
+
+/**
  * Fabrik für die Bausteine, die Silhouetten und den Klick auf eine Karte brauchen.
  *
  * @param {{silhouettes?: {M?: string, F?: string, U?: string},
  *          onOpenPerson?: (xref: string, trigger: HTMLElement) => void, baumUrl?: string}} [context]
  *        silhouettes: Bild-URLs für fehlende Fotos (nach Geschlecht M/F/U)
  *        onOpenPerson: wird mit der XREF und dem angeklickten Knopf aufgerufen
- *        baumUrl: Adresse der Baum-Ansicht ohne Parameter; nur dann tragen sichtbare Fenster den Verweis „Im Baum zeigen“
+ *        baumUrl: Adresse der Baum-Ansicht ohne Parameter; nur dann tragen sichtbare Fenster den Verweis „Im Baum zeigen“ (und nur Personen mit imBaum)
  * @returns {{card: (card: ?object, fallbackSex?: string, options?: {small?: boolean, note?: string}) => HTMLElement,
  *            paneNode: (pane: {left: object, right: object, marriage: object, caption: string}) => HTMLElement}}
  */
@@ -69,7 +86,7 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {}, baumUrl = ''
     /**
      * Personenkarte. Sichtbar: Knopf mit Bild/Silhouette, Name, Lebensdaten, Verwandtschaft, Zeichen der direkten Linie;
      * ein Fenster (nicht die kleine Geschwisterkarte) trägt daneben den Verweis „Im Baum zeigen“, wenn die Baum-Adresse
-     * bekannt ist. Verborgen: neutrale Karte „nicht sichtbar“ ohne Daten, ohne Verweis. Fehlend: „unbekannt“.
+     * bekannt ist und die Person im Baum vorkommt (card.imBaum). Verborgen: neutrale Karte „nicht sichtbar“ ohne Daten, ohne Verweis. Fehlend: „unbekannt“.
      */
     function card(card, fallbackSex = 'U', { small = false, note = '' } = {}) {
         const size = small ? ' karte-klein' : '';
@@ -100,7 +117,9 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {}, baumUrl = ''
             note ? el('span', { class: 'halb' }, note) : null,
             card.directLine ? el('span', { class: 'direkt-zeichen' }, '◆ direkte Linie') : null));
 
-        if (!baumUrl || small) {
+        const baumAdresse = small ? null : imBaumAdresse(card, baumUrl, window.location.href);
+
+        if (!baumAdresse) {
             return knopf;
         }
 
@@ -110,7 +129,7 @@ export function karten({ silhouettes = {}, onOpenPerson = () => {}, baumUrl = ''
             knopf,
             el('a', {
                 class: 'im-baum',
-                href: mitParameter(baumUrl, 'mitte', card.xref, window.location.href),
+                href: baumAdresse,
                 'aria-label': card.name ? `Im Baum zeigen: ${card.name}` : null,
             }, 'Im Baum zeigen'));
     }

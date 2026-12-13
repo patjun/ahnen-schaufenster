@@ -11,6 +11,8 @@ use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Services\RelationshipService;
 
+use function array_fill_keys;
+use function array_keys;
 use function array_map;
 use function array_unshift;
 use function count;
@@ -64,6 +66,9 @@ class TreeBuilder
     public function graf(Individual $mitte, Kinship $kinship): array
     {
         $suche = $this->suche($mitte);
+
+        // Alle Personen des Graphen kommen im Baum vor; die Menge liefert die Suche, eine zweite ist nicht nötig.
+        $kinship = $kinship->mitErreichbar(array_fill_keys(array_keys($suche['personen']), true));
 
         // Familien, deren Kinder der Graph braucht: die zählenden Ehen der Mitte und der Nachkommen.
         $ehefamilien = [];
