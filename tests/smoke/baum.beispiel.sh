@@ -54,3 +54,7 @@ KIND_HAT_FAMILIE=false      # hat das Kind selbst eine zählende Ehefamilie? (tr
 #PEDI_ELTERNTEIL=I15        # Elternteil, dessen Familie ein adoptiertes/Pflegekind enthält
 #PEDI_KIND=I16              # dieses Kind
 #PEDI_VERMERK="adoptiert"   # erwarteter Vermerk (adoptiert / Pflegekind / gesiegelt / Milchkind)
+
+# Baum-Ansicht (test-baum.sh): optional, Prüfpunkt wird übersprungen, wenn leer
+#BAUM_ALT_ELTERN_PERSON=I17   # Person mit mindestens zwei sichtbaren Elternfamilien (z. B. leiblich + Adoptiv)
+#BAUM_ALT_ELTERN_FAMILIE=F10  # eine davon, die nicht die gewählte (leibliche) ist

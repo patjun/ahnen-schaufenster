@@ -68,7 +68,7 @@ class StationBuilder
             if ($other !== $family) {
                 $alternatives[] = [
                     'family' => $other->xref(),
-                    'label'  => self::PEDIGREE_LABELS[$this->pedigree($child, $other)] ?? 'Eltern',
+                    'label'  => self::pedigreeLabel($this->pedigree($child, $other)),
                 ];
             }
         }
@@ -134,9 +134,17 @@ class StationBuilder
     }
 
     /**
+     * Bezeichnung einer Elternfamilie nach Pedigree („Leibliche Eltern“, „Adoptiveltern“ …); unbekannte Werte: „Eltern“.
+     */
+    public static function pedigreeLabel(string $pedigree): string
+    {
+        return self::PEDIGREE_LABELS[$pedigree] ?? 'Eltern';
+    }
+
+    /**
      * Pedigree der Verbindung Kind → Familie; ohne Angabe gilt sie als leiblich.
      */
-    private function pedigree(Individual $child, Family $family): string
+    public function pedigree(Individual $child, Family $family): string
     {
         $fact = $child->facts(['FAMC'])->first(static fn (Fact $fact): bool => $fact->target() === $family);
         $pedi = $fact instanceof Fact ? strtoupper($fact->attribute('PEDI')) : '';

@@ -16,6 +16,7 @@ use Jungbluth\AhnenSchaufenster\Http\LoginAction;
 use Jungbluth\AhnenSchaufenster\Http\LoginPage;
 use Jungbluth\AhnenSchaufenster\Http\StationApi;
 use Jungbluth\AhnenSchaufenster\Http\StreetPage;
+use Jungbluth\AhnenSchaufenster\Http\TreeApi;
 
 /**
  * Ahnen-Schaufenster: ein animierter Schaufensterbummel durch die eigenen Vorfahren.
@@ -95,6 +96,9 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
             ->defaults(['tree' => self::TREE_NAME]);
         // Lebensweg einer Person (Diaschau + Karte), gleiches Muster.
         $routes->get(LifeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/leben/{xref}', LifeApi::class)
+            ->defaults(['tree' => self::TREE_NAME]);
+        // Baum-Ansicht (Sanduhr) um eine Mitte, gleiches Muster.
+        $routes->get(TreeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/baum/{xref}', TreeApi::class)
             ->defaults(['tree' => self::TREE_NAME]);
         // Ansicht (Kontrast, Schrift) am Konto speichern; gleiches Muster.
         $routes->post(AnsichtApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/ansicht', AnsichtApi::class)

@@ -111,7 +111,7 @@ class FamilyBuilder
      *
      * @return list<Individual>
      */
-    private function allChildren(Family $family): array
+    public function allChildren(Family $family): array
     {
         return array_values($family->children(Auth::PRIV_HIDE)->all());
     }
