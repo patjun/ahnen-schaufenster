@@ -43,7 +43,7 @@ class TreePage implements RequestHandlerInterface
 
     /**
      * Assets der Baum-Ansicht: wie die Straße, plus baum-modell.js und baum.js; Lebensweg und Karte laden bei Bedarf.
-     * strasse.css liefert den gemeinsamen Kopf (Titel, „⌂ Nach Hause“, Abmelden), baum.css den Baum.
+     * strasse.css liefert den gemeinsamen Kopf (Titel, Abmelden), baum.css den Baum.
      */
     private const array ASSETS = [
         'css'        => ['css/strasse.css', 'css/baum.css', 'css/leben.css'],

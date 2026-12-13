@@ -122,9 +122,17 @@ const PAARE = [
     { name: 'Zweig im Baum (Grund)', vorne: 'var(--baum-zweig)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
     { name: 'Zweig im Baum (Scheibe)', vorne: 'var(--baum-zweig)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
     { name: 'Rand Zoom-Knopf im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
-    // Bedienknöpfe an der Mitte (.baum-steuer) tragen denselben Rand auf --baum-knopf; beim Überfahren wechselt er auf Gold.
-    { name: 'Rand Knopf an der Mitte im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
-    { name: 'Rand Zoom-/Steuerknopf im Baum beim Überfahren', vorne: 'var(--gold-hell)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    // Knöpfe am Kästchen (.schalter: mehr/weniger/Umschalter) tragen denselben Rand auf --baum-knopf; beim Überfahren Gold.
+    // Sie liegen in der Lücke zwischen den Reihen, also auf dem Grund bzw. der Scheibe.
+    { name: 'Rand Knopf am Kästchen im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Zoom-/Kästchenknopf im Baum beim Überfahren', vorne: 'var(--gold-hell)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    { name: 'Knopf am Kästchen gegen Grund', vorne: 'var(--rand-knopf)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Knopf am Kästchen gegen Scheibe', vorne: 'var(--rand-knopf)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    // Hervorgehobene Person: heller Rand auf dem Kästchen, goldener Ring außen auf dem Grund (durch einen Spalt in Grundfarbe).
+    { name: 'Rand Ziel im Baum (Kästchen)', vorne: 'var(--text)', hinten: ['var(--baum-kasten)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Ziel im Baum (Grund)', vorne: 'var(--text)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Ring Ziel im Baum (Grund)', vorne: 'var(--gold-hell)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Ring Ziel im Baum (Scheibe)', vorne: 'var(--gold-hell)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
     { name: 'Fokusring im Baum (Scheibe)', vorne: 'var(--gold-hell)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
     { name: 'Rand Link „In der Straße zeigen“ (Kopf oben)', vorne: 'var(--gedaempft)', hinten: ['var(--nacht)'], min: 3, minKontrast: 3 },
     { name: 'Rand Link „In der Straße zeigen“ (Kopf unten)', vorne: 'var(--gedaempft)', hinten: ['rgba(var(--nacht-rgb), .6)', 'var(--grund)'], min: 3, minKontrast: 3 },

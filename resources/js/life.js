@@ -19,13 +19,14 @@ let openView = null;
  * Öffnet den Lebensweg von `xref` über der Straße.
  *
  * @param {string} xref
- * @param {{apiBase: string, onNavigate: (xref: string) => void, onRestartFrom: (xref: string, card: object) => void,
+ * @param {{apiBase: string, onNavigate: (xref: string) => void, onRestartFrom?: (xref: string, card: object) => void,
  *          isOnStreet: (xref: string) => boolean, isStart?: (xref: string) => boolean,
  *          origin?: HTMLElement|null, inertRoot?: HTMLElement|null,
  *          restartLabel?: string, onShowInTree?: (xref: string) => void,
  *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
  *        apiBase: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; origin: die angeklickte Karte (Zoom-Start);
  *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße bzw. der Baum);
+ *        onRestartFrom: nur wenn gesetzt, gibt es den Hauptperson-Knopf (im Baum fehlt er: die Mitte bist immer du);
  *        restartLabel: Beschriftung des Hauptperson-Knopfs nach dem Stern (Standard „Zur Hauptperson machen“);
  *        onShowInTree: nur wenn gesetzt und die Person im Baum vorkommt (card.imBaum), gibt es den Knopf „Im Baum zeigen“ (schließt den Lebensweg, ruft den Rückruf)
  */
@@ -61,8 +62,10 @@ class LifeView {
     open(xref) {
         this.origin = this.opts.origin ?? null;
         this.backButton = el('button', { type: 'button', class: 'leben-zurueck', hidden: true, onclick: () => this.back() });
-        this.restartButton = el('button', { type: 'button', class: 'weiterbummeln', hidden: true, onclick: () => this.restart() },
-            el('span', { 'aria-hidden': 'true' }, '★ '), this.opts.restartLabel ?? 'Zur Hauptperson machen');
+        this.restartButton = this.opts.onRestartFrom
+            ? el('button', { type: 'button', class: 'weiterbummeln', hidden: true, onclick: () => this.restart() },
+                el('span', { 'aria-hidden': 'true' }, '★ '), this.opts.restartLabel ?? 'Zur Hauptperson machen')
+            : null;
         this.showInTreeButton = this.opts.onShowInTree
             ? el('button', { type: 'button', class: 'weiterbummeln im-baum-zeigen', hidden: true, onclick: () => this.showInTree() }, 'Im Baum zeigen')
             : null;
@@ -352,7 +355,9 @@ class LifeView {
             previous ? `Zurück zu ${firstName(previous.person) || 'vorher'}` : '');
         const person = this.data?.person;
         const isStart = this.opts.isStart ?? (() => false);
-        this.restartButton.hidden = !person || isStart(person.xref);
+        if (this.restartButton) {
+            this.restartButton.hidden = !person || isStart(person.xref);
+        }
         if (this.showInTreeButton) {
             this.showInTreeButton.hidden = !person || !person.imBaum;
         }

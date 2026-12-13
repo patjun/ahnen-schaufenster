@@ -1,24 +1,31 @@
-// Die Baum-Ansicht (Sanduhr): die Mitte in der Mitte, Vorfahren oben, Nachkommen unten. Kästchen stehen absolut nach
-// layout() (baum-modell.js), Linien in einer SVG-Ebene; die Fläche lässt sich verschieben und zoomen. Klick auf ein
-// sichtbares Kästchen macht die Person zur Mitte (TreeApi, pushState), die Kästchen gleiten dabei um.
+// Die Baum-Ansicht (Sanduhr): du in der Mitte, Vorfahren oben, Nachkommen unten. Der Graph aller von dir erreichbaren
+// Personen kommt einmal mit der Seite (data-graf); was davon sichtbar ist, bestimmt ein Zustand nur im Browser
+// (aufgeklappte Ränder, gewählte Ehen und Elternfamilien, baum-modell.js). Kästchen stehen absolut nach layout(), Linien
+// in einer SVG-Ebene; die Fläche lässt sich verschieben und zoomen.
 //
-// An der Mitte sitzen die Bedienelemente: „Lebensweg ▸“ und, wo es mehrere gibt, die Umschalter für Ehe und
-// Elternfamilie. Ein Umschalten holt den ganzen Baum neu (TreeApi mit ehe=/familie=) und ändert die Adresse nicht.
+// Klick auf ein sichtbares Kästchen öffnet den Lebensweg dieser Person. Am Kästchen sitzen Knöpfe: oben „▲ mehr“ bzw.
+// „weniger“ und der Umschalter der Elternfamilie, unten „▼ mehr“ bzw. „weniger“ und der Ehe-Umschalter. Ein Knopf ändert
+// nur den Zustand (kein Abruf, kein Eintrag im Verlauf); das betätigte Kästchen bleibt dabei an seiner Bildschirmstelle
+// stehen, die übrigen gleiten an ihre neuen Plätze.
 //
-// Einstieg: liest die Daten, die TreePage in #baum ablegt (data-baum = Baum der Mitte im TreeApi-Format).
-// Alles aus der API wird per textContent bzw. Attribut gesetzt, nie als HTML (el() aus dom.js).
+// Einstieg: liest die Daten, die TreePage in #baum ablegt (data-graf, data-ziel aus ?person=, data-meldung).
+// Alles aus dem Graphen wird per textContent bzw. Attribut gesetzt, nie als HTML (el() aus dom.js).
 
 import {
+    grundzustand,
+    baue,
+    aufklappen,
+    zuklappen,
+    waehleEhe,
+    waehleEltern,
+    pfad,
     layout,
     mehrfach,
     paare,
     lebensjahre,
-    mitParameter,
-    apiAdresse,
     istVerschiebung,
     zoomUm,
     zentriereAuf,
-    hinweiszeilen,
     naechsteFamilie,
 } from 'schaufenster/baum-modell.js';
 import { relationText } from 'schaufenster/model.js';
@@ -31,33 +38,26 @@ import { useLeaflet } from 'schaufenster/map.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** Wie TreePage::MELDUNG_UNSICHTBAR. */
-const MELDUNG_UNSICHTBAR = 'Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.';
-
-/** Dauer des Mitte-Wechsels (ms). */
+/** Dauer des Gleitens nach einem Knopf (ms). */
 const DAUER = 450;
-
-/** Zeitlimit eines Abrufs (ms). */
-const ZEITLIMIT = 15000;
 
 /** Zoomschritt der Knöpfe ＋/－. */
 const ZOOMSCHRITT = 1.25;
 
-/** Abstand (px) zum Rand der Fläche, ab dem ein fokussiertes Kästchen als verdeckt gilt. */
+/** Abstand (px) zum Rand der Fläche, ab dem ein fokussiertes Element als verdeckt gilt. */
 const FOKUS_RAND = 16;
 
 /**
  * Baut die Baum-Ansicht in `root` auf.
  *
  * @param {HTMLElement} root
- * @param {{baum: object, api: string, baumUrl: string, strasseUrl: string, home: string, meldung?: string,
- *          leben?: string, leaflet?: {js?: string, css?: string},
- *          silhouetten?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
- *        baum: Inhalt von `baum` im Baum-JSON (docs/baum-json.md)
- *        api: TreeApi mit dem Platzhalter "XREF-PLATZHALTER"
- *        baumUrl/strasseUrl: Adressen ohne Parameter (vom Server, auch als index.php?route=…)
- *        home: XREF des eigenen Datensatzes bzw. der Ersatz-Startperson
- *        meldung: Hinweis zur Mitte beim Laden ('' = keiner)
+ * @param {{graf: object, ziel?: string, meldung?: string, strasseUrl: string, leben?: string,
+ *          leaflet?: {js?: string, css?: string}, silhouetten?: {M?: string, F?: string, U?: string},
+ *          loginUrl?: string, logoutUrl?: string}} opts
+ *        graf: Inhalt von `graf` im Graph-JSON (docs/baum-json.md)
+ *        ziel: XREF aus ?person= ('' = kein Ziel; was nicht im Graphen ist, zeigt `meldung`)
+ *        meldung: fester Hinweis, wenn das Ziel nicht im Baum vorkommt
+ *        strasseUrl: Adresse der Straße ohne Parameter (vom Server, auch als index.php?route=…)
  *        leben: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; leaflet: Adressen der Karten-Bibliothek
  * @returns {Baum}
  */
@@ -71,34 +71,31 @@ export function mountBaum(root, opts) {
 class Baum {
     constructor(root, opts) {
         this.root = root;
-        this.baum = opts.baum;
-        this.api = opts.api;
-        this.baumUrl = opts.baumUrl;
+        this.graf = opts.graf;
+        this.ziel = opts.ziel ?? '';
+        this.hinweis = opts.meldung ?? '';
         this.strasseUrl = opts.strasseUrl;
-        this.home = opts.home;
-        this.startMeldung = opts.meldung ?? '';
         this.leben = opts.leben ?? '';
         this.leaflet = opts.leaflet ?? {};
         this.silhouetten = opts.silhouetten ?? {};
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
+        /** Aufgeklappte Ränder und gewählte Familien (baum-modell.js); nie in der Adresse. */
+        this.zustand = grundzustand();
+        /** Hervorgehobene Person („Im Baum zeigen“, ?person=): Schlüssel und XREF, oder null. */
+        this.hervor = null;
         /** Verschiebung (x, y) und Maßstab z der Ebene. */
         this.ansicht = { x: 0, y: 0, z: 1 };
-        /** Erhöht sich bei jedem Mitte-Wechsel; ältere Antworten werden verworfen (jüngster Klick/popstate gewinnt). */
-        this.epoche = 0;
-        /** Kästchen der aktuellen Mitte: key → Element. */
-        this.kaesten = new Map();
-        /** Ergebnis von layout() für den aktuellen Baum. */
+        /** Sichtbarer Baum (baue), seine Lage (layout) und die Kästchen: key → Element. */
+        this.baum = null;
         this.lage = null;
+        this.kaesten = new Map();
         /** Laufender Übergang (Geist-Ebene und Animationen) oder null. */
         this.uebergang = null;
         /** Aktive Zeiger (pointerId → Lage) und die laufende Geste. */
         this.zeiger = new Map();
         this.geste = null;
         this.klickSperre = false;
-        /** Bedienelemente an der Mitte: Gruppe (Element oder null) und die Knöpfe nach Name (ehe, eltern, lebensweg). */
-        this.steuerung = null;
-        this.steuerKnoepfe = {};
     }
 
     mount() {
@@ -108,15 +105,9 @@ class Baum {
 
         const header = el('header', { class: 'kopf baum-kopf' },
             el('div', { class: 'kopf-links' },
-                el('p', { class: 'kopf-titel' }, 'Ahnen-Schaufenster · Baum'),
-                this.heimKnopf = el('button', {
-                    type: 'button',
-                    class: 'heimweg',
-                    hidden: true,
-                    onclick: () => this.wechsle(this.home),
-                }, el('span', { class: 'heimweg-zeichen', 'aria-hidden': 'true' }, '⌂'), 'Nach Hause')),
+                el('p', { class: 'kopf-titel' }, 'Ahnen-Schaufenster · Baum')),
             this.kopfRechts = el('div', { class: 'kopf-rechts' },
-                this.strassenLink = el('a', { class: 'baum-strasse', href: this.strasseUrl }, 'In der Straße zeigen'),
+                el('a', { class: 'baum-strasse', href: this.strasseUrl }, 'In der Straße zeigen'),
                 this.logoutUrl ? logoutForm(this.logoutUrl, this.loginUrl) : null),
         );
         // Ansicht-Menü vor „Abmelden“ (wie in der Straße).
@@ -133,8 +124,10 @@ class Baum {
             el('button', { type: 'button', 'aria-label': 'Verkleinern', onclick: () => this.zoomen(1 / ZOOMSCHRITT) }, '－'),
             el('button', { type: 'button', onclick: () => this.zurMitte() }, '⊙ Mitte'));
         this.probe = this.probeKasten();
+        this.probeSchalter = el('div', { class: 'baum-schalter baum-probe', 'aria-hidden': 'true' },
+            el('button', { type: 'button', class: 'schalter', tabindex: '-1' }, '▲ mehr'));
 
-        this.root.append(header, el('div', { class: 'baum-buehne' }, this.flaeche, this.meldung, zoom), this.probe);
+        this.root.append(header, el('div', { class: 'baum-buehne' }, this.flaeche, this.meldung, zoom), this.probe, this.probeSchalter);
 
         this.gestenEinrichten();
         this.flaeche.addEventListener('focusin', (event) => this.fokusZeigen(event.target));
@@ -143,44 +136,48 @@ class Baum {
             this.flaeche.scrollTop = 0;
             this.flaeche.scrollLeft = 0;
         });
-        window.addEventListener('popstate', (event) => {
-            const xref = event.state?.mitte ?? new URL(window.location.href).searchParams.get('mitte') ?? this.home;
-            this.wechsle(xref, { verlauf: 'keiner' });
-        });
-        // Schriftstufe oder Kontrast im Ansicht-Menü gewechselt: Probe neu messen, neu anordnen.
-        new MutationObserver(() => this.neuMessenBald())
-            .observe(document.documentElement, { attributes: true, attributeFilter: ['data-schrift', 'data-kontrast-aktiv'] });
+        // Schriftstufe, Kontrast oder schmale Ansicht im Ansicht-Menü gewechselt: Proben neu messen, neu anordnen.
+        new MutationObserver(() => this.neuMessenBald()).observe(document.documentElement,
+            { attributes: true, attributeFilter: ['data-schrift', 'data-kontrast-aktiv', 'data-schmal'] });
 
         this.masse = this.messen();
-        this.anzeigen(this.baum, { gleiten: false });
-        window.history.replaceState({ mitte: this.baum.mitte }, '', this.adresse(this.baum.mitte));
-        this.meldungSetzen(this.startMeldung);
+        const start = this.ziel ? pfad(this.graf, this.ziel) : null;
+        if (start) {
+            this.zustand = start.zustand;
+            this.hervor = { key: start.ziel, xref: this.ziel };
+        }
+        this.anzeigen({ gleiten: false });
+        const mitte = this.lage.kaesten.find((k) => k.key === (start ? start.ziel : 'm')) ?? { x: 0, y: 0 };
+        this.ansichtSetzen(zentriereAuf([mitte.x, mitte.y], 1, this.flaecheMasse()));
+        this.meldungSetzen(this.ziel && !start ? this.hinweis : '');
     }
 
     // ── Messen und Zeichnen ──────────────────────────────────────────────────
 
-    /** Unsichtbares Kästchen mit allen Zeilen in voller Länge und zwei Hinweisen: seine Größe gilt für alle Kästchen. */
+    /** Unsichtbares Kästchen mit allen Zeilen in voller Länge und dem Hinweis: seine Größe gilt für alle Kästchen. */
     probeKasten() {
         return el('div', { class: 'kasten baum-probe', 'aria-hidden': 'true' },
             el('span', { class: 'portraet' }),
             el('span', { class: 'kasten-name' }, 'Mustername Mustername Mustername Mustername'),
             el('span', { class: 'kasten-jahre' }, '1888–1988'),
             el('span', { class: 'kasten-bezug' }, 'Urgroßmutter väterlicherseits väterlicherseits'),
-            // Zwei Hinweiszeilen: der schlimmste Fall (hinweiszeilen() liefert höchstens zwei).
-            el('span', { class: 'kasten-hinweis' }, '⇄ weitere Eltern'),
             el('span', { class: 'kasten-hinweis' }, '◇ kommt mehrfach vor'));
     }
 
-    /** Maße für layout(): Kästchen aus der Probe, Abstände aus der Schriftgröße. */
+    /**
+     * Maße für layout(): Kästchen aus der Probe, Abstände aus der Schriftgröße. Zwischen zwei Reihen stehen die Knöpfe:
+     * der Reihenabstand fasst einen Knopf (Telefon: 44 px) mit Luft zu beiden Kästchen.
+     */
     messen() {
         const r = this.probe.getBoundingClientRect();
+        const knopf = this.probeSchalter.firstChild.getBoundingClientRect();
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
         return {
             breite: Math.ceil(r.width),
             hoehe: Math.ceil(r.height),
             abstandX: Math.round(rem * 1.25),
-            abstandY: Math.round(rem * 2.5),
+            abstandY: Math.max(Math.round(rem * 2.5), Math.ceil(knopf.height) + Math.round(rem * 0.75)),
             abstandPaar: Math.round(rem * 0.75),
         };
     }
@@ -189,65 +186,67 @@ class Baum {
         cancelAnimationFrame(this.messFrame);
         this.messFrame = requestAnimationFrame(() => {
             const masse = this.messen();
-            if (masse.breite === this.masse.breite && masse.hoehe === this.masse.hoehe && masse.abstandX === this.masse.abstandX) {
+            if (['breite', 'hoehe', 'abstandX', 'abstandY'].every((m) => masse[m] === this.masse[m])) {
                 return;
             }
             this.masse = masse;
-            const fokus = this.flaeche.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-            this.anzeigen(this.baum, { gleiten: false });
-            if (fokus) {
-                this.kaesten.get(fokus)?.focus({ preventScroll: true });
-            }
+            const fokus = this.fokusMerken();
+            // Die Mitte bleibt an ihrer Bildschirmstelle.
+            this.anzeigen({ gleiten: false, anker: 'm' });
+            this.fokusWiederherstellen(fokus);
         });
     }
 
     /**
-     * Zeigt `baum` (Inhalt von `baum` im Baum-JSON) zentriert auf die Mitte. Mit `gleiten` und einem vorigen Baum
-     * gleiten gepaarte Kästchen von ihrem alten Platz an den neuen, die übrigen blenden aus bzw. ein. `fokus`: Name eines
-     * Bedienelements an der Mitte (ehe, eltern, lebensweg), das den Fokus bekommt, sonst (true) die Mitte selbst.
+     * Zeichnet den Baum für `this.zustand`. Mit `anker` (Schlüssel) steht dieses Kästchen danach an derselben
+     * Bildschirmstelle wie vorher (D15); die Ansicht wird nie neu eingepasst. Mit `gleiten` und einem vorigen Baum gleiten
+     * gepaarte Kästchen (paare()) von ihrem alten Platz an den neuen, die übrigen blenden aus bzw. ein.
      *
-     * @param {object} baum
-     * @param {{gleiten?: boolean, fokus?: boolean|string}} [optionen]
+     * @param {{gleiten?: boolean, anker?: ?string}} [optionen]
      */
-    anzeigen(baum, { gleiten = true, fokus = false } = {}) {
+    anzeigen({ gleiten = true, anker = null } = {}) {
         // Erst einen laufenden Übergang beenden (sein Geist fällt weg), dann den Stand festhalten: Die Kästchen stehen
         // dann an ihren Plätzen nach layout() und gleiten von dort weiter.
         this.uebergangBeenden();
         const alt = { baum: this.baum, kaesten: this.kaesten, lage: this.lage, ansicht: { ...this.ansicht }, inhalt: [...this.ebene.children] };
+        const altAnker = anker && alt.lage?.kaesten.find((k) => k.key === anker);
 
-        this.baum = baum;
-        this.lage = layout(baum, this.masse);
-        const doppelt = mehrfach(baum.knoten);
-        const nachKey = new Map(baum.knoten.map((k) => [k.key, k]));
+        this.baum = baue(this.graf, this.zustand);
+        this.lage = layout(this.baum, this.masse);
+        const doppelt = mehrfach(this.baum.knoten);
+        const nachKey = new Map(this.baum.knoten.map((k) => [k.key, k]));
         this.kaesten = new Map();
         const liste = el('div', { class: 'baum-kaesten' });
-        // DOM-Reihenfolge = Tab-Reihenfolge: layout() liefert die Kästen in tabFolge().
+        // DOM-Reihenfolge = Tab-Reihenfolge: layout() liefert die Kästen in tabFolge(), die Knöpfe folgen ihrem Kästchen.
         for (const { key, x, y } of this.lage.kaesten) {
-            const kasten = this.kasten(nachKey.get(key), doppelt.has(key));
+            const knoten = nachKey.get(key);
+            const kasten = this.kasten(knoten, doppelt.has(key));
             kasten.style.left = `${x - this.masse.breite / 2}px`;
             kasten.style.top = `${y - this.masse.hoehe / 2}px`;
             this.kaesten.set(key, kasten);
-            liste.append(kasten);
+            liste.append(kasten, ...this.schalter(knoten, x, y));
         }
         this.linien = this.linienEbene(this.lage);
         this.ebene.style.setProperty('--kasten-h', `${this.masse.hoehe}px`);
         this.ebene.replaceChildren(this.linien, liste);
-        this.steuerungAnDerMitte(this.kaesten.get('m'));
 
-        const ziel = zentriereAuf([0, 0], this.ansicht.z, this.flaecheMasse());
-        this.ansichtSetzen(ziel);
-        if (gleiten && alt.lage && !reducedMotion()) {
-            this.gleiten(alt, ziel);
+        const neuAnker = altAnker && this.lage.kaesten.find((k) => k.key === anker);
+        if (neuAnker) {
+            const z = this.ansicht.z;
+            this.ansichtSetzen({
+                x: this.ansicht.x + (altAnker.x - neuAnker.x) * z,
+                y: this.ansicht.y + (altAnker.y - neuAnker.y) * z,
+                z,
+            });
         }
-        this.kopfAktualisieren();
-        if (fokus) {
-            (this.steuerKnoepfe[fokus] ?? this.kaesten.get('m'))?.focus({ preventScroll: true });
+        if (gleiten && alt.lage && !reducedMotion()) {
+            this.gleiten(alt);
         }
     }
 
     /**
-     * Ein Kästchen. Sichtbar: Knopf mit Porträt, Name, Lebensjahren, Verwandtschaft (fehlt ohne Bezug) und Hinweisen.
-     * Verborgen: „nicht sichtbar“, kein Knopf, keine Daten.
+     * Ein Kästchen. Sichtbar: Knopf (öffnet den Lebensweg) mit Porträt, Name, Lebensjahren, Verwandtschaft (fehlt ohne
+     * Bezug) und dem Hinweis auf Ahnenschwund. Verborgen: „nicht sichtbar“, kein Knopf, keine Daten.
      */
     kasten(knoten, istMehrfach) {
         const card = knoten.card ?? {};
@@ -258,79 +257,171 @@ class Baum {
         }
 
         const istMitte = knoten.key === 'm';
+        const istZiel = this.hervor?.key === knoten.key && this.hervor.xref === card.xref;
         const jahre = lebensjahre(card);
         const bezug = relationText(card.relation);
+        const klassen = ['kasten', istMitte && 'mitte', istZiel && 'ziel', card.directLine && 'direkt', card.image && 'mit-foto'];
 
-        return el('button', {
+        const kasten = el('button', {
             type: 'button',
-            class: `kasten${istMitte ? ' mitte' : ''}${card.directLine ? ' direkt' : ''}${card.image ? ' mit-foto' : ''}`,
+            class: klassen.filter(Boolean).join(' '),
             'data-key': knoten.key,
             'data-xref': card.xref,
             'aria-current': istMitte ? 'true' : null,
-            onclick: () => this.kastenGeklickt(knoten),
+            onclick: () => this.lebensweg(card.xref, kasten),
         },
         el('span', { class: 'portraet' }, portraet(card, this.silhouetten)),
         el('span', { class: 'kasten-name' }, card.name ?? 'Name nicht sichtbar'),
         jahre ? el('span', { class: 'kasten-jahre' }, jahre) : null,
         bezug ? el('span', { class: 'kasten-bezug' }, bezug) : null,
-        hinweiszeilen(knoten, istMehrfach).map((text) => el('span', { class: 'kasten-hinweis' }, text)));
+        istMehrfach ? el('span', { class: 'kasten-hinweis' }, '◇ kommt mehrfach vor') : null);
+
+        return kasten;
     }
 
     /**
-     * Bedienelemente an der Mitte, links neben ihrem Kästchen (dort laufen keine Linien): oben der Umschalter der
-     * Elternfamilie, in der Mitte „Lebensweg ▸“, unten der Ehe-Umschalter. Wird nach jedem Zeichnen mit dem Kästchen der
-     * Mitte aufgerufen; der aktuelle Baum steht in `this.baum`. Die Umschalter zeigen den Text der jeweils nächsten Ehe
-     * („Ehe 2 von 2 ⇄“) bzw. „⇄“ und die Bezeichnung der nächsten Elternfamilie; sie fehlen, wo es nichts umzuschalten gibt.
+     * Knöpfe an einem Kästchen, je eine Gruppe in der Lücke über und unter ihm: oben „▲ mehr“/„weniger“ (Vorfahren-Rand)
+     * und „⇄ {nächste Elternfamilie}“, unten „▼ mehr“/„weniger“ (Nachkommen-Rand) und „Ehe {i} von {n} ⇄“ (gewählte Ehe).
      *
-     * @param {HTMLElement|undefined} kasten verborgene Mitte (kein Knopf) bekommt nichts
+     * @param {object} knoten aus baue()
+     * @param {number} x Kastenmitte (Ebene)
+     * @param {number} y
+     * @returns {Array<HTMLElement>} 0 bis 2 Gruppen
      */
-    steuerungAnDerMitte(kasten) {
-        this.steuerung = null;
-        this.steuerKnoepfe = {};
-        if (kasten?.tagName !== 'BUTTON') {
+    schalter(knoten, x, y) {
+        const name = knoten.card?.name ?? '';
+        const istVorfahr = /^m(\.[VM])+$/.test(knoten.key);
+        const oben = [];
+        const unten = [];
+        const klappen = (seite, liste) => {
+            if (knoten.mehr === seite) {
+                liste.push(this.knopf(knoten.key, 'klappen', seite === 'oben' ? '▲ mehr' : '▼ mehr',
+                    `mehr ${seite === 'oben' ? 'Vorfahren' : 'Nachkommen'} von ${name}`,
+                    () => aufklappen(this.zustand, knoten.key)));
+            } else if (knoten.offen && (seite === 'oben') === istVorfahr) {
+                liste.push(this.knopf(knoten.key, 'klappen', 'weniger',
+                    `weniger ${istVorfahr ? 'Vorfahren' : 'Nachkommen'} von ${name}`,
+                    () => zuklappen(this.zustand, knoten.key)));
+            }
+        };
+
+        klappen('oben', oben);
+        const eltern = naechsteFamilie(knoten.elternfamilien, knoten.familie);
+        if (eltern) {
+            oben.push(this.knopf(knoten.key, 'eltern', `⇄ ${eltern.label}`, `${eltern.label} von ${name} zeigen`,
+                () => waehleEltern(this.zustand, knoten.key, eltern.family)));
+        }
+        klappen('unten', unten);
+        const ehe = knoten.ehen?.find((e) => e.family === knoten.ehe);
+        const naechsteEhe = naechsteFamilie(knoten.ehen, knoten.ehe);
+        if (ehe && naechsteEhe) {
+            unten.push(this.knopf(knoten.key, 'ehe', ehe.label, `${ehe.label.replace(' ⇄', '')} von ${name}, nächste Ehe zeigen`,
+                () => waehleEhe(this.zustand, knoten.key, naechsteEhe.family)));
+        }
+
+        const luecke = this.masse.hoehe / 2 + this.masse.abstandY / 2;
+        const gruppe = (knoepfe, seite, mitteY) => {
+            if (knoepfe.length === 0) {
+                return null;
+            }
+            const g = el('div', { class: `baum-schalter baum-schalter-${seite}`, 'data-key': knoten.key }, ...knoepfe);
+            g.style.left = `${x}px`;
+            g.style.top = `${mitteY}px`;
+
+            return g;
+        };
+
+        return [gruppe(oben, 'oben', y - luecke), gruppe(unten, 'unten', y + luecke)].filter(Boolean);
+    }
+
+    /** Ein Knopf am Kästchen; `neuerZustand` liefert den Zustand nach dem Betätigen. */
+    knopf(key, aktion, text, beschriftung, neuerZustand) {
+        return el('button', {
+            type: 'button',
+            class: `schalter schalter-${aktion}`,
+            'data-key': key,
+            'data-aktion': aktion,
+            'aria-label': beschriftung,
+            onclick: () => this.zustandAendern(key, aktion, neuerZustand()),
+        }, text);
+    }
+
+    /**
+     * Neuer Zustand nach einem Knopf an `key`: neu zeichnen, `key` bleibt an seiner Bildschirmstelle (D15); der Fokus
+     * kommt auf den Knopf derselben Art am selben Kästchen (aus „▲ mehr“ wird „weniger“).
+     */
+    zustandAendern(key, aktion, zustand) {
+        const tastatur = this.flaeche.contains(document.activeElement);
+        this.zustand = zustand;
+        this.anzeigen({ anker: key });
+        if (tastatur) {
+            this.fokusWiederherstellen({ key, aktion });
+        }
+    }
+
+    /** Fokus in der Fläche als Schlüssel und Art (Kästchen: aktion null), oder null. */
+    fokusMerken() {
+        const a = document.activeElement;
+        if (!this.flaeche.contains(a) || !a.dataset.key) {
+            return null;
+        }
+
+        return { key: a.dataset.key, aktion: a.dataset.aktion ?? null };
+    }
+
+    fokusWiederherstellen(fokus) {
+        if (!fokus) {
             return;
         }
-        const knopf = (name, text, onclick) => {
-            this.steuerKnoepfe[name] = el('button', { type: 'button', class: `baum-steuer baum-steuer-${name}`, onclick }, text);
-
-            return this.steuerKnoepfe[name];
-        };
-        const eltern = naechsteFamilie(this.baum.elternfamilien, this.baum.familie);
-        const ehe = naechsteFamilie(this.baum.ehen, this.baum.ehe);
-        // Beide Umschalter behalten die Wahl des jeweils anderen (familie ist null, wenn die gewählte verborgen ist).
-        const umschalten = (name, parameter) => this.wechsle(this.baum.mitte, { verlauf: 'keiner', parameter, fokus: name });
-
-        this.steuerung = el('div', { class: 'baum-steuerung', role: 'group', 'aria-label': 'An der Mitte' },
-            eltern ? knopf('eltern', `⇄ ${eltern.label}`, () => umschalten('eltern', { familie: eltern.family, ehe: this.baum.ehe })) : null,
-            knopf('lebensweg', 'Lebensweg ▸', () => this.lebensweg(kasten.dataset.xref)),
-            ehe ? knopf('ehe', ehe.label, () => umschalten('ehe', { ehe: ehe.family, familie: this.baum.familie })) : null);
-        this.steuerung.style.left = kasten.style.left;
-        this.steuerung.style.top = `${parseFloat(kasten.style.top) + this.masse.hoehe / 2}px`;
-        kasten.after(this.steuerung);
+        const knopf = fokus.aktion
+            ? this.ebene.querySelector(`.baum-kaesten .schalter[data-key="${CSS.escape(fokus.key)}"][data-aktion="${fokus.aktion}"]`)
+            : null;
+        (knopf ?? this.kaesten.get(fokus.key))?.focus({ preventScroll: true });
     }
 
-    // ── Lebensweg ────────────────────────────────────────────────────────────
+    // ── Lebensweg und „Im Baum zeigen“ ───────────────────────────────────────
 
     /**
-     * Öffnet den Lebensweg von `xref` über dem Baum. Wer darin zu einer Person im geladenen Baum wechselt, macht sie zur
-     * Mitte (der Lebensweg schließt); „★ Zur Mitte machen“ erscheint, sobald man bei jemand anderem als der Mitte ist.
+     * Öffnet den Lebensweg von `xref` über dem Baum. Verlinkte Personen öffnen ihren Lebensweg darin; „Im Baum zeigen“
+     * (nur an Personen, die im Baum vorkommen) schließt ihn und zeigt die Person im Baum.
      */
-    lebensweg(xref) {
-        const wirdMitte = (andere) => this.wechsle(andere);
-
+    lebensweg(xref, kasten) {
         openLife(xref, {
             apiBase: this.leben,
-            origin: this.steuerKnoepfe.lebensweg,
+            origin: kasten,
             inertRoot: this.root,
             silhouettes: this.silhouetten,
             loginUrl: this.loginUrl,
             logoutUrl: this.logoutUrl,
-            restartLabel: 'Zur Mitte machen',
-            isOnStreet: (andere) => this.baum.knoten.some((k) => k.card?.visible === true && k.card.xref === andere),
-            isStart: (andere) => andere === this.baum.mitte,
-            onNavigate: wirdMitte,
-            onRestartFrom: wirdMitte,
+            isOnStreet: () => false,
+            isStart: (andere) => andere === this.graf.mitte,
+            onNavigate: () => {},
+            onShowInTree: (andere) => this.zeigeImBaum(andere),
         });
+    }
+
+    /**
+     * Klappt die Äste bis zu `xref` auf (pfad), hebt die Person hervor und schiebt sie ins Bild. Kommt sie im Graphen
+     * nicht vor, bleibt der Baum, wie er ist, und der feste Hinweis erscheint.
+     */
+    zeigeImBaum(xref) {
+        const ergebnis = pfad(this.graf, xref);
+        if (!ergebnis) {
+            this.meldungSetzen(this.hinweis);
+
+            return;
+        }
+        this.meldungSetzen('');
+        this.zustand = ergebnis.zustand;
+        this.hervor = { key: ergebnis.ziel, xref };
+        this.anzeigen({ anker: 'm' });
+        const ziel = this.lage.kaesten.find((k) => k.key === ergebnis.ziel);
+        this.ansichtSetzen(zentriereAuf([ziel.x, ziel.y], this.ansicht.z, this.flaecheMasse()), { weich: true });
+        this.kaesten.get(ergebnis.ziel)?.focus({ preventScroll: true });
+    }
+
+    meldungSetzen(text) {
+        this.meldung.replaceChildren(...(text ? [text] : []));
     }
 
     /** SVG-Ebene mit allen Linien, deckungsgleich mit den Ebenen-Koordinaten der Kästchen. */
@@ -348,11 +439,11 @@ class Baum {
         svg.style.left = `${links - rand}px`;
         svg.style.top = `${oben - rand}px`;
         for (const linie of lage.linien) {
-            const pfad = document.createElementNS(SVG, 'path');
-            pfad.setAttribute('d', `M ${linie.punkte.map(([x, y]) => `${x} ${y}`).join(' L ')}`);
-            pfad.dataset.von = linie.von;
-            pfad.dataset.nach = linie.nach;
-            svg.append(pfad);
+            const weg = document.createElementNS(SVG, 'path');
+            weg.setAttribute('d', `M ${linie.punkte.map(([x, y]) => `${x} ${y}`).join(' L ')}`);
+            weg.dataset.von = linie.von;
+            weg.dataset.nach = linie.nach;
+            svg.append(weg);
         }
 
         return svg;
@@ -363,11 +454,13 @@ class Baum {
     /**
      * Gleiten vom alten zum neuen Baum. Die neue Ansicht steht schon; alte Inhalte liegen in einer „Geist“-Ebene, die so
      * verschoben ist, dass sie auf dem Bildschirm unverändert erscheint. Gepaarte Kästchen (paare()) starten an ihrem
-     * alten Platz und gleiten an den neuen, die übrigen alten blenden aus, die übrigen neuen und die Linien blenden ein.
+     * alten Platz und gleiten an den neuen, die übrigen alten blenden aus, die übrigen neuen, die Knöpfe und die Linien
+     * blenden ein.
      */
-    gleiten(alt, ziel) {
-        const dx = (alt.ansicht.x - ziel.x) / ziel.z;
-        const dy = (alt.ansicht.y - ziel.y) / ziel.z;
+    gleiten(alt) {
+        const z = this.ansicht.z;
+        const dx = (alt.ansicht.x - this.ansicht.x) / z;
+        const dy = (alt.ansicht.y - this.ansicht.y) / z;
         const paarung = paare(alt.baum.knoten, this.baum.knoten);
         const altLage = new Map(alt.lage.kaesten.map((k) => [k.key, k]));
         for (const altKey of paarung.values()) {
@@ -383,9 +476,9 @@ class Baum {
             geist.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DAUER * 0.6, easing: 'ease-out', fill: 'forwards' }),
             this.linien.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DAUER, easing: 'ease-in' }),
         ];
-        if (this.steuerung) {
-            // Die Bedienelemente stehen am Ziel; sie erscheinen, wenn die Mitte dort angekommen ist.
-            animationen.push(this.steuerung.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
+        for (const gruppe of this.ebene.querySelectorAll(':scope > .baum-kaesten > .baum-schalter')) {
+            // Die Knöpfe stehen am Ziel; sie erscheinen, wenn ihr Kästchen dort angekommen ist.
+            animationen.push(gruppe.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
                 { duration: DAUER, easing: 'ease-in' }));
         }
         for (const { key, x, y } of this.lage.kaesten) {
@@ -406,7 +499,7 @@ class Baum {
         }, () => {});
     }
 
-    /** Laufenden Übergang sofort beenden (neuer Wechsel, neues Messen). */
+    /** Laufenden Übergang sofort beenden (neuer Knopf, neues Messen). */
     uebergangBeenden() {
         if (!this.uebergang) {
             return;
@@ -417,128 +510,13 @@ class Baum {
         geist.remove();
     }
 
-    // ── Mitte wechseln ───────────────────────────────────────────────────────
-
-    kastenGeklickt(knoten) {
-        if (knoten.key === 'm') {
-            this.zurMitte();
-
-            return;
-        }
-        this.wechsle(knoten.card.xref);
-    }
-
-    /** Adresse dieser Seite mit `mitte`. */
-    adresse(xref) {
-        return mitParameter(this.baumUrl, 'mitte', xref, window.location.href);
-    }
-
-    /**
-     * Lädt den Baum um `xref` und zeigt ihn mit Übergang. Erst nach erfolgreichem Laden ändert sich der Verlauf
-     * (`verlauf`: 'push' bei Klick, 'keiner' bei Zurück/Vor). Verborgen → eigener Baum mit Meldung (replaceState);
-     * Netzfehler → Mitte bleibt, Meldung mit „erneut versuchen“, Verlauf unverändert.
-     *
-     * @param {string} xref
-     * @param {{verlauf?: 'push'|'keiner', parameter?: Object<string, ?string>, fokus?: string}} [optionen]
-     *        parameter: z. B. ehe, familie (nur für den Abruf, nie in der Adresse);
-     *        fokus: 'mitte' oder der Name eines Bedienelements an der Mitte (ehe, eltern), das den Fokus bekommt
-     */
-    async wechsle(xref, { verlauf = 'push', parameter = {}, fokus = 'mitte' } = {}) {
-        const epoche = ++this.epoche;
-        const nochmal = () => this.wechsle(xref, { verlauf, parameter, fokus });
-        this.flaeche.setAttribute('aria-busy', 'true');
-        try {
-            let antwort = await this.abrufen(xref, parameter);
-            if (epoche !== this.epoche) {
-                return;
-            }
-            if (antwort.abgelaufen) {
-                this.abgelaufen();
-
-                return;
-            }
-            if (antwort.baum) {
-                if (verlauf === 'push') {
-                    window.history.pushState({ mitte: antwort.baum.mitte }, '', this.adresse(antwort.baum.mitte));
-                }
-                this.meldungSetzen('');
-                this.anzeigen(antwort.baum, { fokus });
-
-                return;
-            }
-
-            // Verborgen oder unbekannt: der eigene Baum, mit Meldung, ohne neuen Eintrag im Verlauf.
-            antwort = xref === this.home ? antwort : await this.abrufen(this.home);
-            if (epoche !== this.epoche) {
-                return;
-            }
-            if (antwort.abgelaufen) {
-                this.abgelaufen();
-
-                return;
-            }
-            if (!antwort.baum) {
-                throw new Error('Eigener Baum nicht sichtbar');
-            }
-            window.history.replaceState({ mitte: antwort.baum.mitte }, '', this.adresse(antwort.baum.mitte));
-            this.anzeigen(antwort.baum, { fokus: 'mitte' });
-            this.meldungSetzen(MELDUNG_UNSICHTBAR);
-        } catch {
-            if (epoche === this.epoche) {
-                this.meldungSetzen('', nochmal);
-            }
-        } finally {
-            if (epoche === this.epoche) {
-                this.flaeche.removeAttribute('aria-busy');
-            }
-        }
-    }
-
-    /** TreeApi abrufen: `{baum, hidden}` oder `{abgelaufen: true}` bei 401; wirft bei Netz- und Serverfehlern. */
-    async abrufen(xref, parameter = {}) {
-        const antwort = await fetch(apiAdresse(this.api, xref, parameter), {
-            headers: { Accept: 'application/json' },
-            credentials: 'same-origin',
-            signal: AbortSignal.timeout?.(ZEITLIMIT), // Safari < 16 kennt timeout() nicht: dann ohne Zeitlimit
-        });
-        if (antwort.status === 401) {
-            return { abgelaufen: true };
-        }
-        if (!antwort.ok) {
-            throw new Error(`HTTP ${antwort.status}`);
-        }
-
-        return antwort.json();
-    }
-
-    /**
-     * Meldung über dem Baum ('' = keine). Mit `erneut` die Netzfehler-Meldung, deren Ende „erneut versuchen“ ein Knopf ist.
-     */
-    meldungSetzen(text, erneut = null) {
-        if (erneut) {
-            this.meldung.replaceChildren('Laden fehlgeschlagen – ',
-                el('button', { type: 'button', class: 'baum-erneut', onclick: erneut }, 'erneut versuchen'));
-        } else {
-            this.meldung.replaceChildren(...(text ? [text] : []));
-        }
-    }
-
-    abgelaufen() {
-        this.meldung.replaceChildren('Deine Anmeldung ist abgelaufen. ', el('a', { href: this.loginUrl }, 'Neu anmelden'));
-    }
-
-    kopfAktualisieren() {
-        this.heimKnopf.hidden = this.baum.mitte === this.home;
-        this.strassenLink.href = mitParameter(this.strasseUrl, 'start', this.baum.mitte, window.location.href);
-    }
-
     // ── Verschieben und Zoomen ───────────────────────────────────────────────
 
     flaecheMasse() {
         return { breite: this.flaeche.clientWidth, hoehe: this.flaeche.clientHeight };
     }
 
-    /** Setzt die Ansicht; `weich` gleitet per CSS-Übergang (Knöpfe, Fokus), sonst sofort (Ziehen, Zoomen). */
+    /** Setzt die Ansicht; `weich` gleitet per CSS-Übergang (Knöpfe, Fokus), sonst sofort (Ziehen, Zoomen, Anker). */
     ansichtSetzen(ansicht, { weich = false } = {}) {
         this.ansicht = ansicht;
         this.ebene.classList.toggle('weich', weich && !reducedMotion());
@@ -564,7 +542,8 @@ class Baum {
 
     /**
      * Ein Zeiger verschiebt (erst ab mehr als 8 px, vorher bleibt es ein Klick), zwei Zeiger zoomen um ihre Mitte und
-     * verschieben mit ihr; das Mausrad zoomt um den Zeiger.
+     * verschieben mit ihr; das Mausrad zoomt um den Zeiger. Ein Druck auf einen Knopf am Kästchen startet keine Geste:
+     * ein zittriger Daumen soll ihn nicht verfehlen.
      */
     gestenEinrichten() {
         const f = this.flaeche;
@@ -573,7 +552,7 @@ class Baum {
         f.addEventListener('dragstart', (event) => event.preventDefault());
 
         f.addEventListener('pointerdown', (event) => {
-            if (event.pointerType === 'mouse' && event.button !== 0) {
+            if ((event.pointerType === 'mouse' && event.button !== 0) || event.target.closest?.('.schalter')) {
                 return;
             }
             this.zeiger.set(event.pointerId, [event.clientX, event.clientY]);
@@ -663,19 +642,18 @@ class Baum {
     }
 
     /**
-     * Tastaturfokus auf einem Kästchen am Rand oder außerhalb: Fläche gleitet, bis es mittig steht. Fokus durch einen
-     * Mausklick (nicht :focus-visible) verschiebt nichts, sonst spränge die Fläche beim Ziehen.
+     * Tastaturfokus auf einem Kästchen oder Knopf am Rand oder außerhalb: Fläche gleitet, bis sein Kästchen mittig steht.
+     * Fokus durch einen Mausklick (nicht :focus-visible) verschiebt nichts, sonst spränge die Fläche beim Ziehen.
      */
     fokusZeigen(ziel) {
-        const kasten = ziel.closest?.('.kasten');
-        if (!kasten?.matches(':focus-visible')) {
+        if (!ziel.matches?.(':focus-visible') || !ziel.dataset?.key) {
             return;
         }
-        const lage = kasten && this.lage?.kaesten.find((k) => k.key === kasten.dataset.key);
+        const lage = this.lage?.kaesten.find((k) => k.key === ziel.dataset.key);
         if (!lage) {
             return;
         }
-        const k = kasten.getBoundingClientRect();
+        const k = ziel.getBoundingClientRect();
         const f = this.flaeche.getBoundingClientRect();
         if (k.left < f.left + FOKUS_RAND || k.right > f.right - FOKUS_RAND || k.top < f.top + FOKUS_RAND || k.bottom > f.bottom - FOKUS_RAND) {
             this.ansichtSetzen(zentriereAuf([lage.x, lage.y], this.ansicht.z, this.flaecheMasse()), { weich: true });
@@ -685,14 +663,12 @@ class Baum {
 
 const root = document.getElementById('baum');
 
-if (root && root.dataset.baum) {
+if (root && root.dataset.graf) {
     mountBaum(root, {
-        baum: JSON.parse(root.dataset.baum).baum,
-        api: root.dataset.api,
-        baumUrl: root.dataset.baumUrl,
-        strasseUrl: root.dataset.strasseUrl,
-        home: root.dataset.home,
+        graf: JSON.parse(root.dataset.graf).graf,
+        ziel: root.dataset.ziel ?? '',
         meldung: root.dataset.meldung ?? '',
+        strasseUrl: root.dataset.strasseUrl,
         leben: root.dataset.leben ?? '',
         leaflet: JSON.parse(root.dataset.leaflet ?? '{}'),
         silhouetten: JSON.parse(root.dataset.silhouetten ?? '{}'),

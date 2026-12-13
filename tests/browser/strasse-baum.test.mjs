@@ -8,7 +8,7 @@
 // Geprüft: ?start= (sichtbar: „Nach Hause“ sofort und zurück zu dir, Adresse ohne start; unbekannt: Meldung, eigene Familie),
 // der Verweis „Im Baum zeigen“ an sichtbaren Fenstern (Geschwister des Kartenknopfs, echter Link, links und rechts, nicht
 // an „nicht sichtbar“, nur an Personen, die im Baum vorkommen) und der Knopf „Im Baum zeigen“ im Lebensweg der Straße
-// (ebenfalls nur dort). Ziel ist `…/baum?person=<XREF>`; die Seite trägt die XREF als data-ziel (der Baum selbst rendert baum.js).
+// (ebenfalls nur dort). Ziel ist `…/baum?person=<XREF>`: der Baum klappt den Pfad auf, hebt die Person hervor und zeigt sie.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -80,6 +80,19 @@ async function seite({ breite = 1440, hoehe = 900, start = null, konto = KONTO, 
     return { page, context, fehler };
 }
 
+/** Auf der Baum-Seite: `xref` ist als Ziel hervorgehoben und liegt ganz in der Baumfläche. */
+async function zielImBaum(page, xref) {
+    const ziel = await page.waitForSelector(`#baum .baum-ebene > .baum-kaesten > .kasten.ziel[data-xref="${xref}"]`);
+    assert.equal(await page.$$eval('#baum .kasten.ziel', (k) => k.length), 1, 'genau ein Ziel');
+    const imBild = await ziel.evaluate((e) => {
+        const k = e.getBoundingClientRect();
+        const f = document.querySelector('#baum .baum-flaeche').getBoundingClientRect();
+        return k.left >= f.left && k.right <= f.right && k.top >= f.top && k.bottom <= f.bottom;
+    });
+    assert.equal(imBild, true, 'Ziel im Bild');
+    assert.equal(await page.textContent('#baum .baum-meldung'), '', 'kein Hinweis');
+}
+
 async function lauf(optionen, ablauf) {
     const { page, context, fehler } = await seite(optionen);
     try {
@@ -148,10 +161,10 @@ test('Im Baum zeigen: Link neben dem Kartenknopf, an sichtbaren Fenstern links u
         await tab.close();
     }
 
-    // Normaler Klick: Baum mit dieser Person in der Mitte.
+    // Normaler Klick: dein Baum, diese Person hervorgehoben und im Bild.
     await Promise.all([page.waitForURL(/schaufenster%2Fbaum|schaufenster\/baum/), link.click()]);
     assert.equal(new URL(page.url()).searchParams.get('person'), xref, 'Adresse mit person=');
-    assert.equal(await page.getAttribute('#baum', 'data-ziel'), xref, 'Baum-Seite kennt das Ziel');
+    await zielImBaum(page, xref);
 }));
 
 test('Lebensweg der Straße: „Im Baum zeigen“ schließt ihn und öffnet den Baum bei dieser Person', { skip: SKIP }, () => lauf({}, async (page) => {
@@ -165,7 +178,8 @@ test('Lebensweg der Straße: „Im Baum zeigen“ schließt ihn und öffnet den 
 
     await Promise.all([page.waitForURL(/schaufenster%2Fbaum|schaufenster\/baum/), knopf.click()]);
     assert.equal(new URL(page.url()).searchParams.get('person'), xref, 'Adresse mit person=');
-    assert.equal(await page.getAttribute('#baum', 'data-ziel'), xref, 'Baum-Seite kennt das Ziel');
+    await zielImBaum(page, xref);
+    assert.equal(await page.$eval('#baum .kasten.mitte', (k) => k.dataset.xref), ICH, 'Mitte bleibt du');
 }));
 
 test('Nicht im Baum (Geschwister eines Vorfahren): kein Verweis am Startfenster, kein Knopf im Lebensweg, Nachbarn im Baum behalten ihn', { skip: SKIP }, () => lauf({ start: NICHT_ERREICHBAR, mitFamilie: false }, async (page) => {

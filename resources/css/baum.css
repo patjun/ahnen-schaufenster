@@ -25,7 +25,7 @@ body.schaufenster:has(#baum.baum) {
     color: inherit;
 }
 
-/* ── Kopf: links Titel und „⌂ Nach Hause“, rechts Straße, Ansicht, Abmelden ── */
+/* ── Kopf: links der Titel, rechts Straße, Ansicht, Abmelden ── */
 
 .baum .kopf {
     grid-template-columns: 1fr auto;
@@ -85,10 +85,6 @@ a.baum-strasse:focus-visible {
     cursor: grabbing;
 }
 
-.baum-flaeche[aria-busy="true"] {
-    cursor: progress;
-}
-
 .baum-ebene {
     position: absolute;
     top: 0;
@@ -136,16 +132,6 @@ a.baum-strasse:focus-visible {
 
 .schaufenster .baum-meldung:empty {
     display: none;
-}
-
-.baum-meldung button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--gold-hell);
-    text-decoration: underline;
-    text-underline-offset: .2em;
-    cursor: pointer;
 }
 
 .baum-zoom {
@@ -295,38 +281,58 @@ button.kasten:hover {
     opacity: 1;
 }
 
-/* ── Bedienelemente an der Mitte: links neben ihrem Kästchen, wo keine Linie läuft ── */
+/* Hervorgehobene Person („Im Baum zeigen“, ?person=): heller Rand und ein Ring außen, unabhängig von der Mitte. */
+.kasten.ziel,
+button.kasten.ziel:hover {
+    border-width: 3px;
+    border-color: var(--text);
+    box-shadow: inset 0 0 0 3px var(--baum-kasten), inset 0 0 0 4px var(--rand-50), 0 0 0 3px var(--grund), 0 0 0 6px var(--gold-hell);
+}
 
-.baum-steuerung {
+/* ── Knöpfe am Kästchen: in der Lücke über (Vorfahren) bzw. unter ihm (Nachkommen), mittig auf seinem Zweig ── */
+
+.baum-schalter {
     position: absolute;
     z-index: 2;
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
     gap: .35rem;
-    width: 6.5rem;
-    transform: translate(calc(-100% - .6rem), -50%);
+    width: max-content;
+    transform: translate(-50%, -50%);
 }
 
-.baum-steuer {
-    min-height: 2.25rem;
-    padding: .2rem .5rem;
+.schalter {
+    position: relative;
+    min-height: 1.75rem;
+    padding: .1rem .55rem;
     border: 1px solid var(--rand-knopf);
     border-radius: 3px;
     background: var(--baum-knopf);
     color: var(--gold-hell);
-    font-size: .8rem;
+    font-size: .75rem;
     line-height: 1.2;
-    text-align: center;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.baum-steuer:hover {
+.schalter:hover {
     border-color: var(--gold-hell);
 }
 
-/* Probe-Kästchen: alle Zeilen in voller Länge, unsichtbar; seine Größe gilt für alle Kästchen. */
+/* Telefon und schmale Ansicht: Trefferfläche mindestens 44 × 44 px (der Reihenabstand wächst mit, baum.js misst). */
+:where(:root[data-schmal]) .schalter {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: .8rem;
+}
+
+@media (pointer: coarse) {
+    .schalter {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+/* Proben (Kästchen mit allen Zeilen in voller Länge, ein Knopf): unsichtbar; ihre Größe gilt für alle. */
 .baum-probe {
     top: 0;
     left: -10000px;
