@@ -4,14 +4,7 @@ Alle nennenswerten Änderungen am Ahnen-Schaufenster. Versionen nach [Semantic V
 **MAJOR** bei Änderungen, nach denen Links, Konten oder Einstellungen angepasst werden müssen; **MINOR** für neue
 Funktionen; **PATCH** für Fehlerbehebungen.
 
-## [Unveröffentlicht]
-
-### Entwicklung
-- Automatische Prüfungen auf GitHub für jeden Pull Request: JavaScript- und PHP-Tests (PHP 8.3 und 8.4 mit webtrees
-  2.2.6), Syntaxprüfung, Paketinhalt und ein Datenschutz-Wächter gegen echte Namen im Repository
-  (`bin/datenschutz-pruefen.sh`). Dazu wöchentliche Dependabot-Aktualisierungen.
-
-## [0.5.0] – 2026-12-13
+## [0.5.0] – 2026-12-14
 
 Die Baum-Ansicht („Sanduhr“): du in der Mitte, oben deine Vorfahren, darunter deine Nachkommen, mit Aufklappen statt
 Mitte-Wechsel.
@@ -59,6 +52,11 @@ Mitte-Wechsel.
 - Verborgene Elternfamilien verraten ihre Kennung nicht mehr.
 - Der Stammbaum endet an verborgenen Personen, in beide Richtungen.
 - Hat eine Elternfamilie keinen sichtbaren Elternteil, zeigt die Straße immer zwei Kästchen „nicht sichtbar“.
+
+### Entwicklung
+- Automatische Prüfungen auf GitHub für jeden Pull Request: JavaScript- und PHP-Tests (PHP 8.3 und 8.4 mit webtrees
+  2.2.6), Syntaxprüfung, Paketinhalt und ein Datenschutz-Wächter gegen echte Namen im Repository
+  (`bin/datenschutz-pruefen.sh`). Dazu wöchentliche Dependabot-Aktualisierungen.
 
 ## [0.4.0] – 2026-12-11
 
@@ -146,7 +144,8 @@ Erste Fassung.
 - Tastatur: Straße und Lebensweg vollständig per Tab, Enter, Pfeiltasten und Escape bedienbar; Dia-Punkte als eine Gruppe (ein Tab-Halt), Kartenpunkte benannt und per Enter wählbar.
 - Abmelden, „Passwort vergessen?“, deutsche Oberfläche unabhängig von der Kontosprache.
 
-[Unveröffentlicht]: https://github.com/patjun/ahnen-schaufenster/compare/v0.3.0...HEAD
+[0.5.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/patjun/ahnen-schaufenster/releases/tag/v0.1.0

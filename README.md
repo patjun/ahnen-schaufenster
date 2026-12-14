@@ -65,7 +65,7 @@ setzen und mit der Person selbst verknüpfen, nicht mit einem Ereignis. Gruppenf
 
 ### Baum (Sanduhr)
 
-Seit 0.5.0 zeigt `/tree/tree1/schaufenster/baum` den Stammbaum als Sanduhr: **du** stehst immer in der Mitte (die mit dem
+Seit 0.5.0 zeigt `/tree/tree1/schaufenster/baum` den Stammbaum als Sanduhr: **du** stehst zunächst in der Mitte (die mit dem
 Konto verknüpfte Person, ohne sie die Standardperson des Baums, dann ohne Bezug zum Konto), oben die Vorfahren, unten
 Kinder und Enkel mit ihren Partnern. Adresse: `index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum` (mit
 `rewrite_urls=1` auch `/tree/tree1/schaufenster/baum`). Beim Aufklappen wechselt die Mitte nie; die Ebenen bleiben
