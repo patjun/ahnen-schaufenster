@@ -28,8 +28,8 @@ let openView = null;
  *        findOrigin: liefert die Karte neu, wenn die angeklickte inzwischen ersetzt wurde (der Baum zeichnet sich neu, solange
  *        der Lebensweg offen ist); ihr gibt das Schließen den Fokus zurück;
  *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße bzw. der Baum);
- *        onRestartFrom: nur wenn gesetzt, gibt es den Hauptperson-Knopf (im Baum fehlt er: die Mitte bist immer du);
- *        restartLabel: Beschriftung des Hauptperson-Knopfs nach dem Stern (Standard „Zur Hauptperson machen“);
+ *        onRestartFrom: nur wenn gesetzt, gibt es den Hauptperson-Knopf (Straße: neu beginnen, Baum: zur Mitte machen);
+ *        restartLabel: Beschriftung des Hauptperson-Knopfs nach dem Stern (Standard „Zur Hauptperson machen“, im Baum „Zur Mitte machen“);
  *        onShowInTree: nur wenn gesetzt und die Person im Baum vorkommt (card.imBaum), gibt es den Knopf „Im Baum zeigen“ (schließt den Lebensweg, ruft den Rückruf)
  */
 export function openLife(xref, opts) {

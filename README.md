@@ -73,8 +73,9 @@ stehen. Eine andere Mitte wählt man ausdrücklich mit dem Stern (siehe unten).
 
 Die Seite lädt **einmal** den ganzen Graphen aller Personen, die du erreichst (Vorfahren, Nachkommen, Partner von dir und
 deinen Nachkommen). Aufklappen und Umschalten laufen danach nur im Browser, ohne Nachladen und ohne Einträge im
-Verlauf. Die Adresse enthält keinen Zustand: Neuladen und geteilte Links zeigen den Grundzustand (drei Generationen
-hoch, zwei runter, erste Ehe, leibliche Eltern).
+Verlauf. Die Adresse enthält nur die Mitte (`mitte=`) und ein Ziel (`person=`), keine Aufklappungen: Neuladen und
+geteilte Links zeigen den Grundzustand (drei Generationen hoch, zwei runter, erste Ehe, leibliche Eltern), dazu den
+aufgeklappten Weg zum Ziel.
 
 - **Aufklappen:** „▲ mehr“ am obersten Rand-Kästchen jedes Vorfahrenastes und „▼ mehr“ am untersten jedes
   Nachkommenastes (nur, wenn dahinter etwas Sichtbares liegt) zeigen je zwei weitere Generationen, ohne Obergrenze.
@@ -182,6 +183,7 @@ tests/smoke/test-station.sh       # Station-Endpunkt, Verwandtschaft, verborgene
 tests/smoke/test-leben.sh         # Lebensweg-Endpunkt (Diaschau + Karte), verborgene Personen (braucht jq)
 tests/smoke/test-familie.sh       # Familien-Endpunkt: Partner und Kinder, Heirat, Beziehungsnamen, Konto ohne Person, verborgene Personen, Vermerk (braucht jq)
 tests/smoke/test-ansicht.sh       # Ansicht speichern (204/400/401, Umleitung bei falschem Token), Seitenkopf, ?abgelaufen=1
+tests/smoke/test-baum.sh          # Graph-Endpunkt und Baum-Seite: Formprüfung, Erreichbarkeit, imBaum, ?person=/?mitte=/?von=, Straße ?start=, verborgene Personen (braucht jq)
 source tests/smoke/lib.sh         # login, get, get_json, get_status, assert_eq
 ```
 
@@ -190,6 +192,8 @@ Testkonto `test-patrick` (`BASE_URL`, `KONTO`, `PASSWORT` überschreibbar):
 
 ```bash
 node --test tests/browser/ansicht.test.mjs   # Abläufe des Ansicht-Menüs; setzt das Konto am Ende auf aus/100 zurück
+node --test tests/browser/baum.test.mjs      # Baum-Ansicht: Aufklappen, Umschalter, Stern/Nach Hause, ?person=, Telefon, Tastatur, Kontrast (WebKit: BROWSER=webkit)
+node --test tests/browser/strasse-baum.test.mjs  # Straße ↔ Baum: Kopf-Link, „Im Baum zeigen“ an Fenstern und im Lebensweg, ?start=
 node --test tests/browser/familie.test.mjs   # „Deine Familie“: Paar im Startfenster, Gabelung, automatisches Weiterfolgen, Kante beim Laden/Wählen, „Vorfahren von …“, „Nach Hause“, Neustart, Kontrast/Schrift, Tastatur, Fehlerfälle (401/403/5xx)
 npm run stil:aufnehmen                       # Stil-Schnappschuss nach tests/browser/ergebnis/ (mit --ohne-nachkommen, siehe unten)
 npm run stil:vergleichen                     # vergleicht tests/browser/basis/ mit ergebnis/, Ausnahmen in erlaubt.json

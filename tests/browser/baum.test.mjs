@@ -385,6 +385,15 @@ test('★ an jedem sichtbaren Kästchen außer der Mitte; Klick lädt den Baum m
     assert.equal(await mitteXref(page), vater, 'Zurück im Browser: wieder die gewählte Mitte');
 }));
 
+test('Neuzeichnen (Schriftstufe) mit Fokus auf einem Stern: der Fokus bleibt am Stern desselben Kästchens', { skip: SKIP }, () => lauf({}, async (page) => {
+    await page.focus(`${STERN}[data-key="m.V"]`);
+    await page.evaluate(() => { window.__alt = document.activeElement; });
+    await schriftStufe(page, '125');
+    assert.equal(await page.evaluate(() => window.__alt.isConnected), false, 'der Stern wurde ersetzt');
+    const fokus = await page.evaluate(() => ({ klasse: document.activeElement?.className, key: document.activeElement?.dataset.key }));
+    assert.deepEqual(fokus, { klasse: 'baum-stern', key: 'm.V' });
+}));
+
 test('Lebensweg im Baum: „★ Zur Mitte machen“ lädt den Baum mit dieser Person als Mitte', { skip: SKIP }, () => lauf({}, async (page) => {
     const vater = await page.$eval(`${AKTUELL} > .kasten[data-key="m.V"]`, (k) => k.dataset.xref);
     await page.click(`${AKTUELL} > button.kasten[data-key="m.V"]`);

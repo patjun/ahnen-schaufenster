@@ -481,7 +481,7 @@ class Baum {
             return;
         }
         const knopf = fokus.aktion
-            ? this.ebene.querySelector(`.baum-kaesten .schalter[data-key="${CSS.escape(fokus.key)}"][data-aktion="${fokus.aktion}"]`)
+            ? this.ebene.querySelector(`.baum-kaesten :is(.schalter, .baum-stern)[data-key="${CSS.escape(fokus.key)}"][data-aktion="${fokus.aktion}"]`)
             : null;
         (knopf ?? this.kaesten.get(fokus.key))?.focus({ preventScroll: true });
     }

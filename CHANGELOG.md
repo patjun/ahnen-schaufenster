@@ -17,8 +17,8 @@ Die Baum-Ansicht („Sanduhr“): du in der Mitte, oben deine Vorfahren, darunte
 Mitte-Wechsel.
 
 ### Neu
-- **Baum-Ansicht („Sanduhr“)** unter `/tree/tree1/schaufenster/baum`. Du bist immer die Mitte (die mit dem Konto
-  verknüpfte Person, ohne sie die Standardperson des Baums). Im Grundzustand zeigt der Baum drei Generationen Vorfahren
+- **Baum-Ansicht („Sanduhr“)** unter `/tree/tree1/schaufenster/baum`. Du bist die Mitte (die mit dem Konto
+  verknüpfte Person, ohne sie die Standardperson des Baums), bis du mit ★ eine andere wählst. Im Grundzustand zeigt der Baum drei Generationen Vorfahren
   nach oben und Kinder und Enkel mit den Partnern nach unten. Die Ebenen bleiben stehen. Verschieben und Zoomen mit
   Ziehen, Mausrad, Zwei-Finger-Geste sowie ＋ － und ⊙ Mitte.
 - **Aufklappen:** „▲ mehr“ an jedem Rand-Ast der Vorfahren und „▼ mehr“ an jedem Rand-Ast der Nachkommen (nur, wenn
@@ -32,7 +32,8 @@ Mitte-Wechsel.
 - **Lebensweg:** Ein Klick oder Tipp auf ein sichtbares Kästchen öffnet den Lebensweg der Person; Personenlinks im
   Lebensweg öffnen im Baum deren Lebensweg.
 - **Einmal laden:** Die Seite bringt den Graphen aller erreichbaren Personen mit; Aufklappen und Umschalten laufen im
-  Browser, ohne Nachladen und ohne Einträge im Verlauf. Neuladen und geteilte Links zeigen den Grundzustand.
+  Browser, ohne Nachladen und ohne Einträge im Verlauf. Neuladen und geteilte Links zeigen den Grundzustand (mit
+  `person=` den aufgeklappten Weg zu dieser Person, mit `mitte=` die gewählte Mitte).
 - **„Im Baum zeigen“** an sichtbaren Fenstern der Straße und im Lebensweg, aber nur an Personen, die im Baum vorkommen
   (Vorfahren, Nachkommen, Partner von dir und deinen Nachkommen). `baum?person=<XREF>` klappt die Äste bis zu dieser
   Person auf, hebt sie hervor und schiebt sie ins Bild. Ist sie nicht erreichbar, verborgen oder unbekannt, zeigt der

@@ -1,5 +1,9 @@
 # Umsetzungsplan 0.5.0 – Baum-Ansicht (Sanduhr)
 
+> **Überholt.** Dieser Plan beschreibt den ersten Stand mit Mitte-Wechsel per Klick. Umgesetzt ist danach
+> „Aufklappen statt Mitte-Wechsel“ (`docs/designs/baum-aufklappen-plan.md`, Entscheidungen E1–E7 und D14–D16) mit dem
+> Nachtrag E8–E10 (Stern, „Nach Hause“, Kopf-Links) in `docs/designs/baum-sanduhr.md`.
+
 Spec: `docs/designs/baum-sanduhr.md` (freigegeben, Eng-Review D1–D12 eingearbeitet). Bei Widerspruch gilt die Spec.
 Wireframe (nur Anordnung, „▲ mehr“ entfällt): `~/.gstack/projects/patjun-ahnen-schaufenster/patrick-main-sketch-20261213-113657.html`
 
