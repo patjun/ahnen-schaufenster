@@ -54,9 +54,10 @@ Mitte-Wechsel.
 - Hat eine Elternfamilie keinen sichtbaren Elternteil, zeigt die Straße immer zwei Kästchen „nicht sichtbar“.
 
 ### Entwicklung
-- Automatische Prüfungen auf GitHub für jeden Pull Request: JavaScript- und PHP-Tests (PHP 8.3 und 8.4 mit webtrees
+- Automatische Prüfungen auf GitHub für jeden Pull Request: JavaScript- und PHP-Tests (PHP 8.5 mit webtrees
   2.2.6), Syntaxprüfung, Paketinhalt und ein Datenschutz-Wächter gegen echte Namen im Repository
   (`bin/datenschutz-pruefen.sh`). Dazu wöchentliche Dependabot-Aktualisierungen.
+- PHP 8.5 als Zielversion (webtrees 2.2.6 unterstützt PHP 8.3 bis 8.5), PHPUnit 13.
 
 ## [0.4.0] – 2026-12-11
 

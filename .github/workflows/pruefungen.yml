@@ -29,8 +29,8 @@ jobs:
       - name: Verbotene Dateien und Begriffe
         env:
           DATENSCHUTZ_LISTE: ${{ secrets.DATENSCHUTZ_LISTE }}
-          # Pull Requests aus Forks bekommen keine Secrets; dann nur die Dateiprüfung.
-          DATENSCHUTZ_OPTIONAL: ${{ github.event.pull_request.head.repo.fork && '1' || '0' }}
+          # Pull Requests aus Forks und von Dependabot bekommen keine Actions-Secrets; dann nur die Dateiprüfung.
+          DATENSCHUTZ_OPTIONAL: ${{ (github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]') && '1' || '0' }}
           BEREICH: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
         run: bin/datenschutz-pruefen.sh $BEREICH
 
@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.5']
     steps:
       # Die Unit-Tests laden webtrees' Klassen aus ../../vendor, also das Modul in modules_v4/ einer webtrees-Kopie legen.
       - name: webtrees ${{ env.WEBTREES_VERSION }} holen
