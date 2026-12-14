@@ -1,6 +1,7 @@
 # Ahnen-Schaufenster
 
 webtrees-2.2-Modul: ein animierter Schaufensterbummel durch die Vorfahren des angemeldeten Benutzers.
+Voraussetzung: webtrees 2.2.6 mit PHP 8.5.
 Modulordner: `modules_v4/ahnen-schaufenster`, Namespace `Jungbluth\AhnenSchaufenster`.
 Aktuelle Version: siehe `latest-version.txt` und [CHANGELOG.md](CHANGELOG.md). Lizenz: GPL-3.0 oder später (wie webtrees).
 
@@ -125,7 +126,7 @@ OSM die IP-Adresse der Besucher. Die Karte wird erst beim ersten Lebensweg mit K
 ## Entwicklung
 
 ```bash
-composer install          # nur PHPUnit (require-dev); im Betrieb wird kein vendor/ gebraucht
+composer install          # nur PHPUnit 13 (require-dev, braucht PHP 8.5); im Betrieb wird kein vendor/ gebraucht
 vendor/bin/phpunit        # Unit-Tests (laden webtrees' vendor/autoload.php aus ../../vendor)
 npm test                  # JS-Tests der DOM-freien Logik (node --test tests/js/*.test.mjs)
 bin/paket.sh              # baut ahnen-schaufenster-<version>.zip aus HEAD (ohne vendor/, tests/ usw.)
@@ -134,7 +135,7 @@ bin/paket.sh              # baut ahnen-schaufenster-<version>.zip aus HEAD (ohne
 ### Prüfungen auf GitHub
 
 Jeder Pull Request und jeder Stand auf `main` durchläuft `.github/workflows/pruefungen.yml`: JS-Syntax und
-`npm test`, PHP-Syntax und PHPUnit (PHP 8.3 und 8.4, in einer Kopie von webtrees 2.2.6), `bin/paket.sh` mit
+`npm test`, PHP-Syntax und PHPUnit (PHP 8.5, in einer Kopie von webtrees 2.2.6), `bin/paket.sh` mit
 Prüfung des ZIP-Inhalts und den Datenschutz-Wächter. Browser- und Smoke-Tests brauchen einen laufenden webtrees mit
 echtem Baum und laufen weiter nur lokal (vor jedem Release).
 
