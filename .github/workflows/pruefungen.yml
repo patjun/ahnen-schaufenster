@@ -23,7 +23,7 @@ jobs:
     name: Datenschutz
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Verbotene Dateien und Begriffe
@@ -38,8 +38,8 @@ jobs:
     name: JavaScript
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -61,12 +61,12 @@ jobs:
     steps:
       # Die Unit-Tests laden webtrees' Klassen aus ../../vendor, also das Modul in modules_v4/ einer webtrees-Kopie legen.
       - name: webtrees ${{ env.WEBTREES_VERSION }} holen
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: fisharebest/webtrees
           ref: ${{ env.WEBTREES_VERSION }}
           path: webtrees
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: webtrees/modules_v4/ahnen-schaufenster
       - uses: shivammathur/setup-php@v2
@@ -92,7 +92,7 @@ jobs:
     name: Paket
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: ZIP bauen
         run: bin/paket.sh
       - name: Inhalt prüfen
