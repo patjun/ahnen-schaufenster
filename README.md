@@ -44,7 +44,8 @@ Das Ausrollen entscheidet Patrick; dieses Repository berührt die Produktion nic
   französischem Konto sehen trotzdem Deutsch (Texte, Beziehungsnamen, Ereignisbezeichnungen); die übrige
   webtrees-Oberfläche folgt weiterhin der Kontosprache.
 - Was jemand sieht, bestimmen die Datenschutzregeln von webtrees (Rolle, Beziehungs-Datenschutz, Lebende); verborgene
-  Personen erscheinen als Fenster „nicht sichtbar“ ohne Namen, Daten und Bild.
+  Personen erscheinen als Fenster „nicht sichtbar“ ohne Namen, Daten und Bild; für sie liefert das Schaufenster auch keine
+  XREF aus (die Karte besteht nur aus `{"visible": false}`).
 - **Datenschutz-Voraussetzung für „Deine Familie“** (seit 0.3.0): Die linke Seite zeigt nur, was webtrees dem Benutzer
   zeigt. Damit Verwandte ihre Familie wirklich sehen, muss in den Baumeinstellungen (Datenschutz) „Lebende Personen
   zeigen“ auf **Mitglieder** stehen (ebenso „Den Stammbaum zeigen“), und am Konto des Verwandten darf „Beschränken auf
@@ -61,6 +62,56 @@ Taufkirche) erscheinen nie im Fenster, sondern im Lebensweg. Ohne passendes Bild
 
 Pflege in webtrees: Porträts beim Hochladen oder unter „Mediendatei bearbeiten“ auf den Typ „Foto“ (bzw. „Gemälde“)
 setzen und mit der Person selbst verknüpfen, nicht mit einem Ereignis. Gruppenfotos besser als Ausschnitt anlegen.
+
+### Baum (Sanduhr)
+
+Seit 0.5.0 zeigt `/tree/tree1/schaufenster/baum` den Stammbaum als Sanduhr: **du** stehst zunächst in der Mitte (die mit dem
+Konto verknüpfte Person, ohne sie die Standardperson des Baums, dann ohne Bezug zum Konto), oben die Vorfahren, unten
+Kinder und Enkel mit ihren Partnern. Adresse: `index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum` (mit
+`rewrite_urls=1` auch `/tree/tree1/schaufenster/baum`). Beim Aufklappen wechselt die Mitte nie; die Ebenen bleiben
+stehen. Eine andere Mitte wählt man ausdrücklich mit dem Stern (siehe unten).
+
+Die Seite lädt **einmal** den ganzen Graphen aller Personen, die du erreichst (Vorfahren, Nachkommen, Partner von dir und
+deinen Nachkommen). Aufklappen und Umschalten laufen danach nur im Browser, ohne Nachladen und ohne Einträge im
+Verlauf. Die Adresse enthält nur die Mitte (`mitte=`) und ein Ziel (`person=`), keine Aufklappungen: Neuladen und
+geteilte Links zeigen den Grundzustand (drei Generationen hoch, zwei runter, erste Ehe, leibliche Eltern), dazu den
+aufgeklappten Weg zum Ziel.
+
+- **Aufklappen:** „▲ mehr“ am obersten Rand-Kästchen jedes Vorfahrenastes und „▼ mehr“ am untersten jedes
+  Nachkommenastes (nur, wenn dahinter etwas Sichtbares liegt) zeigen je zwei weitere Generationen, ohne Obergrenze.
+  „weniger“ klappt den Ast wieder zu. Das Kästchen, an dem man den Knopf betätigt, bleibt an seiner Bildschirmstelle;
+  die anderen gleiten an ihre neuen Plätze. Partner stehen als Einzelkästchen ohne eigene Eltern, auch am Rand.
+- **Umschalter:** An dir und jedem Nachkommen mit mehreren Ehen steht „Ehe 1 von 2 ⇄“ (darunter nur die Kinder dieser
+  Ehe), an jedem Vorfahren mit weiterer sichtbarer Elternfamilie „⇄ Adoptiveltern“ (bzw. die Art der nächsten
+  Familie). Umschalten ersetzt nur diesen Ast; Aufklappungen darin verfallen. „◇ kommt mehrfach vor“ markiert einen
+  Vorfahren, der über mehrere Linien im Baum auftaucht.
+- **Lebensweg:** Klick oder Tipp auf ein sichtbares Kästchen öffnet den Lebensweg der Person; Personenlinks darin
+  öffnen deren Lebensweg. Verschieben und Zoomen mit Ziehen, Mausrad, Zwei-Finger-Geste oder ＋ － ⊙ Mitte. Über die
+  Tastatur erreichbar (Tab, Enter); Kontrast und Schriftstufen gelten wie in der Straße.
+- **Andere Mitte:** Der Stern ★ oben rechts in jedem sichtbaren Kästchen (außer der Mitte) und „★ Zur Mitte machen“ im
+  Lebensweg laden den Baum mit dieser Person als Mitte (`baum?mitte=<XREF>&von=<bisherige Mitte>`; der Weg zur
+  bisherigen Mitte ist aufgeklappt, mit der passenden Ehe). Verwandtschaftsnamen bleiben auf dich bezogen. Die Adresse
+  trägt die Mitte: Zurück im Browser, Neuladen und geteilte Links zeigen sie wieder. „⌂ Nach Hause“ oben links führt
+  zurück zu deinem Baum. „Im Baum zeigen“ an einer Person, die nur in deinem Baum vorkommt, öffnet deinen Baum bei ihr.
+  Eine verborgene, unbekannte oder ungültige Mitte ergibt deinen Baum mit dem Hinweis „Diese Person ist für dich nicht
+  sichtbar. Du siehst deine eigene Familie.“
+- **Verbindung zur Straße:** „In der Straße zeigen“ im Kopf des Baums öffnet die Straße bei der Mitte des Baums;
+  „Im Baum zeigen“ im Kopf der Straße öffnet den Baum mit der Hauptperson der Straße als Mitte (bei dir jeweils ohne
+  Parameter). Außerdem führt „Im Baum zeigen“ (an
+  sichtbaren Fenstern der Straße und im Lebensweg) zu `baum?person=<XREF>`: die Äste bis zu dieser Person werden
+  aufgeklappt (der Weg zählt in Zwei-Generationen-Schritten ab dem Grundrand; eigene Aufklappungen verfallen), die
+  Person ist hervorgehoben und wird ins Bild geschoben. „Im Baum zeigen“ erscheint nur an Personen, die im Baum
+  vorkommen. Die Straße behält `?start=<XREF>` (Einstieg bei einer bestimmten Person, „Nach Hause“ führt zur eigenen).
+- **Nicht im Baum:** Ist die Person aus `person=` weder Vorfahre noch Nachkomme noch Partner von dir oder deinen
+  Nachkommen (Geschwister, Onkel, Tanten und Partner von Vorfahren gehören nicht dazu), ist sie verborgen, unbekannt oder
+  die Angabe ungültig, zeigt der Baum den Grundzustand mit dem Hinweis „Diese Person kommt in deinem Baum nicht vor. Du
+  siehst deine eigene Familie.“ – in allen Fällen derselbe Text und dieselbe Seite.
+- **Verwandtschaftsnamen** („Urgroßvater“, „Großonkel“ …) enden nach 16 Schritten (Kinship `MAX_STEPS`): sehr ferne
+  Vorfahren erscheinen ohne Bezeichnung, bleiben aber im Baum.
+- **Datenschutz:** Der Baum folgt denselben Regeln wie die Straße. Verborgene Personen erscheinen als „nicht sichtbar“
+  ohne Kennung, Namen und Bild, und der Aufbau endet an ihnen, in beide Richtungen. Hat eine Elternfamilie keinen
+  sichtbaren Elternteil, stehen immer zwei „nicht sichtbar“-Kästchen. Ist für das Konto keine Person sichtbar, antwortet
+  die Schnittstelle mit 403.
 
 ### Kartenkacheln (OpenStreetMap)
 
@@ -132,6 +183,7 @@ tests/smoke/test-station.sh       # Station-Endpunkt, Verwandtschaft, verborgene
 tests/smoke/test-leben.sh         # Lebensweg-Endpunkt (Diaschau + Karte), verborgene Personen (braucht jq)
 tests/smoke/test-familie.sh       # Familien-Endpunkt: Partner und Kinder, Heirat, Beziehungsnamen, Konto ohne Person, verborgene Personen, Vermerk (braucht jq)
 tests/smoke/test-ansicht.sh       # Ansicht speichern (204/400/401, Umleitung bei falschem Token), Seitenkopf, ?abgelaufen=1
+tests/smoke/test-baum.sh          # Graph-Endpunkt und Baum-Seite: Formprüfung, Erreichbarkeit, imBaum, ?person=/?mitte=/?von=, Straße ?start=, verborgene Personen (braucht jq)
 source tests/smoke/lib.sh         # login, get, get_json, get_status, assert_eq
 ```
 
@@ -140,6 +192,8 @@ Testkonto `test-patrick` (`BASE_URL`, `KONTO`, `PASSWORT` überschreibbar):
 
 ```bash
 node --test tests/browser/ansicht.test.mjs   # Abläufe des Ansicht-Menüs; setzt das Konto am Ende auf aus/100 zurück
+node --test tests/browser/baum.test.mjs      # Baum-Ansicht: Aufklappen, Umschalter, Stern/Nach Hause, ?person=, Telefon, Tastatur, Kontrast (WebKit: BROWSER=webkit)
+node --test tests/browser/strasse-baum.test.mjs  # Straße ↔ Baum: Kopf-Link, „Im Baum zeigen“ an Fenstern und im Lebensweg, ?start=
 node --test tests/browser/familie.test.mjs   # „Deine Familie“: Paar im Startfenster, Gabelung, automatisches Weiterfolgen, Kante beim Laden/Wählen, „Vorfahren von …“, „Nach Hause“, Neustart, Kontrast/Schrift, Tastatur, Fehlerfälle (401/403/5xx)
 npm run stil:aufnehmen                       # Stil-Schnappschuss nach tests/browser/ergebnis/ (mit --ohne-nachkommen, siehe unten)
 npm run stil:vergleichen                     # vergleicht tests/browser/basis/ mit ergebnis/, Ausnahmen in erlaubt.json
@@ -164,7 +218,7 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
 - `GET /tree/tree1/schaufenster/api/station/{xref}[?family={xref}]` → `{station: …|null}`: Elternpaar des Kindes `{xref}`
   mit weiteren Ehen (Scheiben), Geschwistern (Seitengasse, `half` für Halbgeschwister) und weiteren Elternfamilien
   (`alternatives`). Verwandtschaft (`relation`, immer deutsch) und `directLine` beziehen sich auf die mit dem Konto
-  verknüpfte Person; ohne sie ist `relation` immer `""` und `directLine` immer `false`. Verborgene Personen: nur `{xref, visible:false}`. Unbekanntes oder verborgenes `{xref}`:
+  verknüpfte Person; ohne sie ist `relation` immer `""` und `directLine` immer `false`. Verborgene Personen: nur `{visible:false}`. Unbekanntes oder verborgenes `{xref}`:
   `{station:null, hidden:true}`. Nicht angemeldet: 401 `{error:"anmeldung"}`.
 - `GET /tree/tree1/schaufenster/api/leben/{xref}` → `{person, slides, route}`: Lebensweg als Diaschau. Dias aus den
   eigenen Fakten, den Fakten der eigenen Ehen (`own:true`) und den Ereignissen naher Verwandter, wie sie der
@@ -186,11 +240,18 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   Adoptiv-/Pflegekindern mit `note` („adoptiert“, „Pflegekind“, „gesiegelt“, „Milchkind“; leibliche Kinder ohne `note`).
   **Regel „Familie zählt“:** Eine Ehefamilie erscheint nur, wenn sie für den Benutzer sichtbar ist **und** einen
   sichtbaren Partner oder mindestens ein sichtbares Kind hat; zählt keine Familie, ist `family` `null`. Verborgene
-  Personen (Partner oder Kinder) stehen als `{xref, visible:false}` da und zählen für die Regel nicht. Verwandtschaft
+  Personen (Partner oder Kinder) stehen als `{visible:false}` da und zählen für die Regel nicht. Verwandtschaft
   (`relation`, deutsch) und `directLine` beziehen sich wie bei `station` auf die mit dem Konto verknüpfte Person. Ein
   unbekanntes oder verborgenes `{xref}` ergibt `{family:null, hidden:true}` (dieselbe Antwort, damit nichts über die
   Existenz verraten wird); eine sichtbare Person ohne zählende Familie `{family:null}`. Nicht angemeldet: 401
   `{error:"anmeldung"}`; angemeldet ohne Zugang zum Baum oder ohne sichtbare Startperson: 403 (wie bei `station`).
+- `GET /tree/tree1/schaufenster/api/baum` (ohne XREF, ohne Parameter) → `{graf: …}`: der Graph aller Personen, die der
+  Betrachter erreicht, einmal und vollständig; die Mitte ist immer der Betrachter (Konto-Person, sonst Ersatz-Startperson).
+  Format: [docs/baum-json.md](docs/baum-json.md). Dieselben Daten steckt die Baum-Seite `baum[?person=<XREF>]` in
+  `data-graf`; `person=` bestimmt dort nur `data-ziel` (der Browser klappt die Äste dorthin auf, oder zeigt den Hinweis).
+  Mit `mitte=<XREF>` trägt die Seite den Graphen um diese sichtbare Person (die API kennt nur den Betrachter).
+  Verborgene Personen stehen nie mit Kennung darin. Nicht angemeldet: 401 `{error:"anmeldung"}`; ohne Zugang zum Baum
+  oder ohne sichtbare Person: 403.
 - `POST /tree/tree1/schaufenster/api/ansicht` (Formularfelder `kontrast=an|aus`, `schrift=100|125|150|200`, `_csrf`)
   → 204 ohne Inhalt, speichert die genannten Werte am Konto. Ungültige oder fehlende Werte: 400, es wird nichts
   gespeichert. Nicht angemeldet: 401. Einen falschen CSRF-Token fängt webtrees vorher ab (Umleitung). Die erlaubten

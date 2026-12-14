@@ -95,6 +95,9 @@ const FLAECHEN = {
     kopf: ['var(--nacht)'],
     'kopf-unten': ['rgba(var(--nacht-rgb), .6)', 'var(--grund)'],
     'knopf-dunkel': ['rgba(var(--grund-rgb), .85)', 'var(--scheibe)'],
+    'baum-kasten': ['var(--baum-kasten)'],
+    'baum-kasten-hover': ['var(--baum-kasten-hover)'],
+    'baum-knopf': ['var(--baum-knopf)'],
 };
 const TEXTE = ['--text', '--gedaempft', '--gold', '--gold-hell', '--text-hell', '--text-notiz'];
 
@@ -113,6 +116,28 @@ const PAARE = [
     { name: 'Rand Lebensweg zurück', vorne: 'var(--rand-knopf)', hinten: ['rgba(var(--grund-rgb), .85)', 'var(--scheibe)'], min: 3, minKontrast: 3 },
     { name: 'Rand Wegweiser (Schild, kein Bedienelement)', vorne: 'var(--rand-50)', hinten: ['var(--nacht)'], minKontrast: 3 },
     { name: 'Rand externer Verweis', vorne: 'var(--rand-knopf)', hinten: ['rgba(var(--grund-rgb), .55)', 'var(--papier)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Kästchen im Baum (Grund)', vorne: 'var(--baum-kasten-rand)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Kästchen im Baum (Scheibe)', vorne: 'var(--baum-kasten-rand)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Mitte im Baum', vorne: 'var(--gold-hell)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Zweig im Baum (Grund)', vorne: 'var(--baum-zweig)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Zweig im Baum (Scheibe)', vorne: 'var(--baum-zweig)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    // Schrift der Knöpfe am Kästchen (.schalter) und der Zoom-Knöpfe: --gold-hell auf --baum-knopf (baum.css), in beiden Modi.
+    { name: 'Schrift Knopf am Kästchen / Zoom im Baum (gold-hell auf baum-knopf)', vorne: 'var(--gold-hell)', hinten: ['var(--baum-knopf)'], min: 4.5, minKontrast: 7 },
+    { name: 'Rand Zoom-Knopf im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    // Knöpfe am Kästchen (.schalter: mehr/weniger/Umschalter) tragen denselben Rand auf --baum-knopf; beim Überfahren Gold.
+    // Sie liegen in der Lücke zwischen den Reihen, also auf dem Grund bzw. der Scheibe.
+    { name: 'Rand Knopf am Kästchen im Baum', vorne: 'var(--rand-knopf)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Zoom-/Kästchenknopf im Baum beim Überfahren', vorne: 'var(--gold-hell)', hinten: ['var(--baum-knopf)'], min: 3, minKontrast: 3 },
+    { name: 'Knopf am Kästchen gegen Grund', vorne: 'var(--rand-knopf)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Knopf am Kästchen gegen Scheibe', vorne: 'var(--rand-knopf)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    // Hervorgehobene Person: heller Rand auf dem Kästchen, goldener Ring außen auf dem Grund (durch einen Spalt in Grundfarbe).
+    { name: 'Rand Ziel im Baum (Kästchen)', vorne: 'var(--text)', hinten: ['var(--baum-kasten)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Ziel im Baum (Grund)', vorne: 'var(--text)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Ring Ziel im Baum (Grund)', vorne: 'var(--gold-hell)', hinten: ['var(--grund)'], min: 3, minKontrast: 3 },
+    { name: 'Ring Ziel im Baum (Scheibe)', vorne: 'var(--gold-hell)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    { name: 'Fokusring im Baum (Scheibe)', vorne: 'var(--gold-hell)', hinten: ['var(--scheibe)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Link „In der Straße zeigen“ (Kopf oben)', vorne: 'var(--gedaempft)', hinten: ['var(--nacht)'], min: 3, minKontrast: 3 },
+    { name: 'Rand Link „In der Straße zeigen“ (Kopf unten)', vorne: 'var(--gedaempft)', hinten: ['rgba(var(--nacht-rgb), .6)', 'var(--grund)'], min: 3, minKontrast: 3 },
     { name: 'Rand Gasse', vorne: 'var(--rand-knopf)', hinten: ['rgba(var(--scheibe-rgb), .7)', 'var(--grund)'], min: 3, minKontrast: 3 },
     // Dekorative Rahmen und Trennlinien: nur im Kontrastmodus ≥ 3:1.
     { name: 'Trennlinie Kopf', vorne: 'var(--rand-22)', hinten: ['var(--nacht)'], minKontrast: 3 },
@@ -145,9 +170,20 @@ for (const modus of ['normal', 'kontrast']) {
     });
 }
 
+test('baum.css: Knopf am Kästchen und Zoom-Knopf nutzen genau das geprüfte Paar --gold-hell auf --baum-knopf', () => {
+    const regeln = css('baum.css');
+    for (const selektor of ['.baum-zoom button', '.schalter']) {
+        const start = regeln.indexOf(`${selektor} {`);
+        assert.notEqual(start, -1, selektor);
+        const koerper = regeln.slice(regeln.indexOf('{', start) + 1, regeln.indexOf('}', start));
+        assert.match(koerper, /background:\s*var\(--baum-knopf\)\s*;/, `${selektor}: Hintergrund`);
+        assert.match(koerper, /\bcolor:\s*var\(--gold-hell\)\s*;/, `${selektor}: Schrift`);
+    }
+});
+
 test('keine festen Farbwerte außerhalb der Token-Definitionen', () => {
     const funde = [];
-    for (const name of ['schaufenster.css', 'strasse.css', 'leben.css']) {
+    for (const name of ['schaufenster.css', 'strasse.css', 'leben.css', 'baum.css']) {
         css(name).split('\n').forEach((zeile, i) => {
             if (FARBWERT.test(zeile) && !/^\s*--[\w-]+\s*:/.test(zeile)) {
                 funde.push(`${name}:${i + 1}: ${zeile.trim()}`);
@@ -158,7 +194,7 @@ test('keine festen Farbwerte außerhalb der Token-Definitionen', () => {
 });
 
 test('Tokens nur in schaufenster.css definiert (Kontrastblock erreicht alle)', () => {
-    for (const name of ['strasse.css', 'leben.css']) {
+    for (const name of ['strasse.css', 'leben.css', 'baum.css']) {
         const farbTokens = css(name).split('\n').filter((z) => /^\s*--[\w-]+\s*:/.test(z) && FARBWERT.test(z));
         assert.deepEqual(farbTokens, [], name);
     }

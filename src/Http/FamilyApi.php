@@ -15,6 +15,7 @@ use Fisharebest\Webtrees\Validator;
 use Jungbluth\AhnenSchaufenster\Service\FamilyBuilder;
 use Jungbluth\AhnenSchaufenster\Service\Kinship;
 use Jungbluth\AhnenSchaufenster\Service\StartPerson;
+use Jungbluth\AhnenSchaufenster\Service\TreeBuilder;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -30,6 +31,7 @@ class FamilyApi implements RequestHandlerInterface
     public function __construct(
         private readonly StartPerson $start_person,
         private readonly FamilyBuilder $family_builder,
+        private readonly TreeBuilder $tree_builder,
         private readonly RelationshipService $relationship_service,
     ) {
     }
@@ -48,7 +50,9 @@ class FamilyApi implements RequestHandlerInterface
 
         $user = Validator::attributes($request)->user();
 
-        if (!$this->start_person->forUser($tree, $user) instanceof Individual) {
+        $mitte = $this->start_person->forUser($tree, $user);
+
+        if (!$mitte instanceof Individual) {
             return $this->json(['error' => 'keine-person'], StatusCodeInterface::STATUS_FORBIDDEN);
         }
 
@@ -67,7 +71,9 @@ class FamilyApi implements RequestHandlerInterface
         I18N::init('de');
 
         try {
-            $family = $this->family_builder->forPerson($person, new Kinship($this->relationship_service, $viewer));
+            // „Im Baum zeigen“ nur an Personen, die der Baum von seiner Mitte aus erreicht.
+            $kinship = new Kinship($this->relationship_service, $viewer, $this->tree_builder->erreichbar($mitte));
+            $family  = $this->family_builder->forPerson($person, $kinship);
         } finally {
             I18N::init($previous);
         }

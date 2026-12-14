@@ -69,7 +69,7 @@ nodeTest('Reihenfolge: Elternpaar, dann alle weiteren Ehen des Vaters, dann alle
 });
 
 nodeTest('Titel ohne sichtbaren Namen: "ihm" beim Vater, "ihr" bei der Mutter; fehlende oder verborgene Elternteile brechen nichts', () => {
-    const verborgen = { xref: 'H', visible: false };
+    const verborgen = { visible: false };
     const result = panes({
         father: verborgen,
         mother: undefined,
@@ -81,4 +81,30 @@ nodeTest('Titel ohne sichtbaren Namen: "ihm" beim Vater, "ihr" bei der Mutter; f
     assert.equal(result[1].caption, 'Weitere Ehe von ihm');
     assert.equal(result[2].caption, 'Weitere Ehe von ihr');
     assert.equal(result[2].right, undefined);
+});
+
+// „Im Baum zeigen“ (imBaumAdresse): der Verweis nur an Personen, die im Baum vorkommen.
+//
+// Value: protects=imBaumAdresse() liefert nur für sichtbare Karten mit imBaum und bekannter Baum-Adresse eine Adresse, mit
+//   person=<XREF> (nicht mehr mitte=); fails_when=der Verweis erscheint an Personen außerhalb des Baums (Geschwister von
+//   Vorfahren, Stiefeltern), an verborgenen Karten oder ohne Baum-Adresse, oder die Adresse nutzt wieder mitte=;
+//   why_new=karte.js bekam imBaum erst mit U2; seam=none; no_claim=das DOM der Karte (Browser: strasse-baum.test.mjs)
+const { imBaumAdresse } = await import('../../resources/js/karte.js');
+const BAUM = 'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum';
+const BASIS = 'https://example.test/index.php?route=%2Ftree%2Ftree1%2Fschaufenster';
+
+nodeTest('imBaumAdresse: Person im Baum bekommt die Baum-Adresse mit person=<XREF>, route= bleibt', () => {
+    const adresse = new URL(imBaumAdresse({ ...vater, imBaum: true }, BAUM, BASIS));
+
+    assert.equal(adresse.searchParams.get('person'), 'V');
+    assert.equal(adresse.searchParams.get('route'), '/tree/tree1/schaufenster/baum');
+    assert.equal(adresse.searchParams.has('mitte'), false);
+});
+
+nodeTest('imBaumAdresse: kein Verweis ohne imBaum, an verborgenen oder fehlenden Karten und ohne Baum-Adresse', () => {
+    assert.equal(imBaumAdresse({ ...vater, imBaum: false }, BAUM, BASIS), null, 'nicht im Baum');
+    assert.equal(imBaumAdresse(vater, BAUM, BASIS), null, 'imBaum fehlt');
+    assert.equal(imBaumAdresse({ visible: false }, BAUM, BASIS), null, 'verborgen');
+    assert.equal(imBaumAdresse(null, BAUM, BASIS), null, 'fehlend');
+    assert.equal(imBaumAdresse({ ...vater, imBaum: true }, '', BASIS), null, 'ohne Baum-Adresse (Hinweisseiten)');
 });

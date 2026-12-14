@@ -16,6 +16,8 @@ use Jungbluth\AhnenSchaufenster\Http\LoginAction;
 use Jungbluth\AhnenSchaufenster\Http\LoginPage;
 use Jungbluth\AhnenSchaufenster\Http\StationApi;
 use Jungbluth\AhnenSchaufenster\Http\StreetPage;
+use Jungbluth\AhnenSchaufenster\Http\TreeApi;
+use Jungbluth\AhnenSchaufenster\Http\TreePage;
 
 /**
  * Ahnen-Schaufenster: ein animierter Schaufensterbummel durch die eigenen Vorfahren.
@@ -30,7 +32,7 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
     public const string TREE_NAME = 'tree1';
 
     /** Modulversion nach Semantic Versioning; muss mit latest-version.txt und CHANGELOG.md übereinstimmen. */
-    public const string VERSION = '0.4.0';
+    public const string VERSION = '0.5.0';
 
     public const string REPOSITORY_URL = 'https://github.com/patjun/ahnen-schaufenster';
 
@@ -87,6 +89,9 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
         // Mit festem Pfad und Vorgabewert greift stattdessen StreetPage und leitet auf die Schaufenster-Anmeldung.
         $routes->get(StreetPage::class, '/tree/' . self::TREE_NAME . '/schaufenster', StreetPage::class)
             ->defaults(['tree' => self::TREE_NAME]);
+        // Die Baum-Ansicht (Sanduhr), gleiches Muster.
+        $routes->get(TreePage::class, '/tree/' . self::TREE_NAME . '/schaufenster/baum', TreePage::class)
+            ->defaults(['tree' => self::TREE_NAME]);
         // JSON für das Nachladen der Stationen; gleiches Muster (fester Pfad), damit anonyme Anfragen 401 bekommen.
         $routes->get(StationApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/station/{xref}', StationApi::class)
             ->defaults(['tree' => self::TREE_NAME]);
@@ -95,6 +100,9 @@ class SchaufensterModule extends AbstractModule implements ModuleCustomInterface
             ->defaults(['tree' => self::TREE_NAME]);
         // Lebensweg einer Person (Diaschau + Karte), gleiches Muster.
         $routes->get(LifeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/leben/{xref}', LifeApi::class)
+            ->defaults(['tree' => self::TREE_NAME]);
+        // Graph der Baum-Ansicht (Sanduhr), Mitte ist immer der Betrachter; gleiches Muster.
+        $routes->get(TreeApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/baum', TreeApi::class)
             ->defaults(['tree' => self::TREE_NAME]);
         // Ansicht (Kontrast, Schrift) am Konto speichern; gleiches Muster.
         $routes->post(AnsichtApi::class, '/tree/' . self::TREE_NAME . '/schaufenster/api/ansicht', AnsichtApi::class)

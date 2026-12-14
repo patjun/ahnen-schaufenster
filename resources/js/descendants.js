@@ -47,8 +47,9 @@ function schildLinie(child) {
  *
  * @param {{api: string, silhouettes?: {M?: string, F?: string, U?: string},
  *          onOpenPerson?: (xref: string, trigger: HTMLElement) => void, onRestartFrom?: (xref: string, card: object) => void,
- *          loginUrl?: string, logoutUrl?: string}} opts
+ *          loginUrl?: string, logoutUrl?: string, baumUrl?: string}} opts
  *        api: Familien-API mit dem Platzhalter "XREF-PLATZHALTER"
+ *        baumUrl: Adresse der Baum-Ansicht; dann tragen die Fenster den Verweis „Im Baum zeigen“
  * @returns {{element: HTMLElement, neustart: (card: object) => void,
  *            verbinden: (options: {lane: HTMLElement, onFamilie?: (vorhanden: boolean, family?: object|null) => void}) => void,
  *            zeigen: () => void}}
@@ -58,14 +59,14 @@ export function nachkommen(opts) {
 }
 
 class Nachkommen {
-    constructor({ api, silhouettes = {}, onOpenPerson = () => {}, onRestartFrom = () => {}, loginUrl = '', logoutUrl = '' }) {
+    constructor({ api, silhouettes = {}, onOpenPerson = () => {}, onRestartFrom = () => {}, loginUrl = '', logoutUrl = '', baumUrl = '' }) {
         /** Straße bei einer anderen Person neu beginnen (Knopf „Vorfahren von …“ unter angeheirateten Partnern). */
         this.onRestartFrom = onRestartFrom;
         this.api = api;
         this.loginUrl = loginUrl;
         this.logoutUrl = logoutUrl;
         this.onOpenPerson = onOpenPerson;
-        this.karten = karten({ silhouettes, onOpenPerson });
+        this.karten = karten({ silhouettes, onOpenPerson, baumUrl });
         this.state = new DescendantState();
         /** Der Behälter (Vertrag mit der Straße). */
         this.element = el('div', { class: 'nachkommen' });

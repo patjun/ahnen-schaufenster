@@ -192,12 +192,12 @@ async function lebenswegAusFamilie(page, xref) {
         await page.waitForSelector(`section.familie[data-index="1"][data-xref="${xref}"]:not(.familie-laden)`);
         await page.click(`section.familie[data-index="1"] .karte[data-xref="${xref}"]`);
     }
-    await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
+    await page.waitForSelector('.leben .weiterbummeln:not(.im-baum-zeigen):not([hidden])', { timeout: 15000 });
 }
 
 /** Klick auf „Zur Hauptperson machen“ und warten, bis die neue Straße steht (Startperson, rechts, links). */
 async function neustart(page, xref) {
-    await page.click('.leben .weiterbummeln');
+    await page.click('.leben .weiterbummeln:not(.im-baum-zeigen)');
     await page.waitForFunction((x) => document.querySelector('.station-start')?.dataset.startXref === x, xref);
     await page.waitForSelector('.station[data-index="0"]:not(.station-laden), .station-ende');
     await setzen(page);
@@ -347,7 +347,7 @@ async function vorfahrAbseits(page) {
         for (const ziel of tief) {
             await page.locator('.dia-punkt').nth(ziel.i).click();
             await page.locator('.dia .person-verweis').filter({ has: page.locator('.direkt-zeichen') }).nth(ziel.j).click();
-            const knopf = await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 4000 }).catch(() => null);
+            const knopf = await page.waitForSelector('.leben .weiterbummeln:not(.im-baum-zeigen):not([hidden])', { timeout: 4000 }).catch(() => null);
             if (knopf) {
                 return true;
             }
@@ -373,7 +373,7 @@ test('D8 (b) Neustart über den Lebensweg eines Vorfahren: rechts wie bisher, Ka
             return;
         }
         // Wen zeigt der Lebensweg? Beim Neustart wird die Kennung der Startkarte neu.
-        await page.click('.leben .weiterbummeln');
+        await page.click('.leben .weiterbummeln:not(.im-baum-zeigen)');
         await page.waitForFunction((alt) => document.querySelector('.station-start')?.dataset.startXref !== alt, ICH);
         await page.waitForSelector('.station[data-index="0"]:not(.station-laden), .station-ende');
         await setzen(page);
@@ -449,8 +449,8 @@ test('D8 (d) Partner im Startfenster: „Zur Hauptperson machen“ erscheint, Ne
         const partner = page.locator(`.station-start .fenster-start .karte[data-xref="${PARTNERIN}"]`);
         assert.match(await partner.locator('.beziehung').textContent(), new RegExp(PARTNERIN_RELATION));
         await partner.click();
-        await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
-        assert.equal(await page.locator('.leben .weiterbummeln').isVisible(), true);
+        await page.waitForSelector('.leben .weiterbummeln:not(.im-baum-zeigen):not([hidden])', { timeout: 15000 });
+        assert.equal(await page.locator('.leben .weiterbummeln:not(.im-baum-zeigen)').isVisible(), true);
         await neustart(page, PARTNERIN);
 
         assert.equal(await startXref(page), PARTNERIN);
@@ -532,7 +532,7 @@ test('„Vorfahren von …“, „⌂ Nach Hause“ und „Zur Hauptperson mache
         //   seam=none; no_claim=Startperson nach einem Neustart (gleiche Prüfung über street.start)
         await page.click(`.station-start .fenster-start .karte[data-xref="${ICH}"]`);
         await page.waitForSelector('.leben .leben-name', { timeout: 15000 });
-        assert.equal(await page.locator('.leben .weiterbummeln').isHidden(), true, 'kein „Zur Hauptperson machen“ bei der Startperson');
+        assert.equal(await page.locator('.leben .weiterbummeln:not(.im-baum-zeigen)').isHidden(), true, 'kein „Zur Hauptperson machen“ bei der Startperson');
         await page.click('.leben-schliessen');
         await page.waitForSelector('.leben', { state: 'detached' });
 
@@ -562,8 +562,8 @@ test('„Vorfahren von …“, „⌂ Nach Hause“ und „Zur Hauptperson mache
         await page.waitForSelector('.station[data-index="0"]:not(.station-laden)');
         const vater = (await stationKarten(page, 0))[0];
         await page.click(`.station[data-index="0"] .karte[data-xref="${vater}"]:not(.karte-klein)`);
-        await page.waitForSelector('.leben .weiterbummeln:not([hidden])', { timeout: 15000 });
-        assert.equal((await page.locator('.leben .weiterbummeln').textContent()).trim(), '★ Zur Hauptperson machen');
+        await page.waitForSelector('.leben .weiterbummeln:not(.im-baum-zeigen):not([hidden])', { timeout: 15000 });
+        assert.equal((await page.locator('.leben .weiterbummeln:not(.im-baum-zeigen)').textContent()).trim(), '★ Zur Hauptperson machen');
         await neustart(page, vater);
         assert.equal(await heim.isVisible(), true);
     });

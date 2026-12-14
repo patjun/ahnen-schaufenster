@@ -53,6 +53,21 @@
   - **Context:** Ship-Review 0.3.0 (Design-Checkliste); (b) bei `/design-review` mit Screenreader klären.
   - **Depends on:** nichts.
 
+## Baum
+
+<!-- Aufklappen, innere Umschalter: in 0.5.0 übernommen (Eng-Review 2, E3/E6); Zurück-Wiederherstellung entfällt (E7). -->
+
+- **P3 – Pfeiltasten-Wandern im Baum**
+  - **What:** Mit Pfeiltasten von Kästchen zu Kästchen (hoch = Eltern, runter = Kinder, seitlich = Nachbarn).
+  - **Why:** schnellere Tastaturbedienung. **Pros:** ergänzt den Grundumfang aus 0.5.0. **Cons:** eigene Fokuslogik, Vorleser-Ansagen.
+  - **Context:** D8 (Grundumfang Tab/Enter in 0.5.0). **Depends on:** 0.5.0.
+
+- **P3 – Druckfassung des Baums**
+  - **What:** Baum als druckbare Ahnentafel (SVG/PDF) auf demselben Layout-Modell.
+  - **Why:** Verwandte möchten ihn aufhängen oder verschenken.
+  - **Pros:** baut auf `baum-modell.js` auf. **Cons:** Druck-CSS, Seitenumbrüche, hochaufgelöste Bilder, eigener Testaufwand.
+  - **Context:** Ansatz C aus der Planung (D12). **Depends on:** 0.5.0 fertig.
+
 ## Completed
 
 ## Wartung

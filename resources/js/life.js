@@ -19,12 +19,18 @@ let openView = null;
  * Öffnet den Lebensweg von `xref` über der Straße.
  *
  * @param {string} xref
- * @param {{apiBase: string, onNavigate: (xref: string) => void, onRestartFrom: (xref: string, card: object) => void,
+ * @param {{apiBase: string, onNavigate: (xref: string) => void, onRestartFrom?: (xref: string, card: object) => void,
  *          isOnStreet: (xref: string) => boolean, isStart?: (xref: string) => boolean,
- *          origin?: HTMLElement|null, inertRoot?: HTMLElement|null,
+ *          origin?: HTMLElement|null, findOrigin?: () => HTMLElement|null, inertRoot?: HTMLElement|null,
+ *          restartLabel?: string, onShowInTree?: (xref: string) => void,
  *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string}} opts
  *        apiBase: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; origin: die angeklickte Karte (Zoom-Start);
- *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße)
+ *        findOrigin: liefert die Karte neu, wenn die angeklickte inzwischen ersetzt wurde (der Baum zeichnet sich neu, solange
+ *        der Lebensweg offen ist); ihr gibt das Schließen den Fokus zurück;
+ *        inertRoot: wird gesperrt, solange der Lebensweg offen ist (die Straße bzw. der Baum);
+ *        onRestartFrom: nur wenn gesetzt, gibt es den Hauptperson-Knopf (Straße: neu beginnen, Baum: zur Mitte machen);
+ *        restartLabel: Beschriftung des Hauptperson-Knopfs nach dem Stern (Standard „Zur Hauptperson machen“, im Baum „Zur Mitte machen“);
+ *        onShowInTree: nur wenn gesetzt und die Person im Baum vorkommt (card.imBaum), gibt es den Knopf „Im Baum zeigen“ (schließt den Lebensweg, ruft den Rückruf)
  */
 export function openLife(xref, opts) {
     if (openView) {
@@ -58,8 +64,13 @@ class LifeView {
     open(xref) {
         this.origin = this.opts.origin ?? null;
         this.backButton = el('button', { type: 'button', class: 'leben-zurueck', hidden: true, onclick: () => this.back() });
-        this.restartButton = el('button', { type: 'button', class: 'weiterbummeln', hidden: true, onclick: () => this.restart() },
-            el('span', { 'aria-hidden': 'true' }, '★ '), 'Zur Hauptperson machen');
+        this.restartButton = this.opts.onRestartFrom
+            ? el('button', { type: 'button', class: 'weiterbummeln', hidden: true, onclick: () => this.restart() },
+                el('span', { 'aria-hidden': 'true' }, '★ '), this.opts.restartLabel ?? 'Zur Hauptperson machen')
+            : null;
+        this.showInTreeButton = this.opts.onShowInTree
+            ? el('button', { type: 'button', class: 'weiterbummeln im-baum-zeigen', hidden: true, onclick: () => this.showInTree() }, 'Im Baum zeigen')
+            : null;
         this.closeButton = el('button', { type: 'button', class: 'leben-schliessen', 'aria-label': 'Lebensweg schließen', onclick: () => this.close() }, '×');
         this.content = el('div', { class: 'leben-inhalt' });
         this.sheet = el('div', { class: 'leben-blatt' },
@@ -67,6 +78,7 @@ class LifeView {
                 el('span', { class: 'leben-griff', 'aria-hidden': 'true' }),
                 this.backButton,
                 el('span', { class: 'leben-leiste-raum' }),
+                this.showInTreeButton,
                 this.restartButton,
                 this.closeButton),
             this.content);
@@ -111,9 +123,18 @@ class LifeView {
         this.content.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: ZOOM_MS + 120, easing: 'ease-out' });
     }
 
+    /** Die angeklickte Karte, falls es sie noch gibt (sonst über findOrigin neu gesucht), sonst null. */
+    currentOrigin() {
+        if (!this.origin?.isConnected) {
+            this.origin = this.opts.findOrigin?.() ?? this.origin;
+        }
+
+        return this.origin?.isConnected ? this.origin : null;
+    }
+
     originRect() {
-        const origin = this.origin;
-        if (!origin || !origin.isConnected) {
+        const origin = this.currentOrigin();
+        if (!origin) {
             return null;
         }
         const target = origin.querySelector('.bild') ?? origin;
@@ -161,8 +182,8 @@ class LifeView {
                 .finished.then(finish, finish);
         }
 
-        if (toCard && this.origin?.isConnected) {
-            this.origin.focus({ preventScroll: true });
+        if (toCard) {
+            this.currentOrigin()?.focus({ preventScroll: true });
         }
     }
 
@@ -345,7 +366,12 @@ class LifeView {
             previous ? `Zurück zu ${firstName(previous.person) || 'vorher'}` : '');
         const person = this.data?.person;
         const isStart = this.opts.isStart ?? (() => false);
-        this.restartButton.hidden = !person || isStart(person.xref);
+        if (this.restartButton) {
+            this.restartButton.hidden = !person || isStart(person.xref);
+        }
+        if (this.showInTreeButton) {
+            this.showInTreeButton.hidden = !person || !person.imBaum;
+        }
     }
 
     // ── Diaschau ─────────────────────────────────────────────────────────────
@@ -530,6 +556,15 @@ class LifeView {
         }
         this.close({ toCard: false });
         this.opts.onRestartFrom(person.xref, person);
+    }
+
+    showInTree() {
+        const person = this.data?.person;
+        if (!person) {
+            return;
+        }
+        this.close({ toCard: false });
+        this.opts.onShowInTree(person.xref);
     }
 
     // ── Betrachter für Bilder und PDFs ───────────────────────────────────────

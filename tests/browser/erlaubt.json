@@ -1336,5 +1336,515 @@
   "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:1>span",
   "eigenschaft": "(Element)",
   "grund": "„★ Zur Hauptperson machen“ auch für Personen auf der Straße (0.4.0)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.leben-schliessen:2",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.im-baum-zeigen.weiterbummeln:1",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:2",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:2>span",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.leben-schliessen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>article.fenster",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>article.fenster>div.scheibe",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar",
+  "eigenschaft": "height",
+  "grund": "Verweis „Im Baum zeigen“ unter dem Kartenknopf: Fenster 36 px höher (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.leben-schliessen:2",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station.station-start:0>div.station-raster>article.fenster.fenster-start>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:1>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:2>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:0",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>main.bahn>section.station:3>div.station-raster>article.fenster>div.scheibe>div.scheibe-inhalt>div.paar>a.im-baum:1",
+  "eigenschaft": "(Element)",
+  "grund": "neuer Verweis „Im Baum zeigen“ an jedem sichtbaren Fenster (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.im-baum-zeigen.weiterbummeln:1",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:2",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.weiterbummeln:2>span",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.leben-schliessen:3",
+  "eigenschaft": "(Element)",
+  "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
  }
 ]

@@ -32,6 +32,8 @@ use function trim;
  * Betrachter ist nur die mit dem Konto verknüpfte Person (StartPerson::ownRecord()). Ohne sie (null) gibt es keinen
  * Bezug: jede Bezeichnung ist "", niemand gehört zur direkten Linie.
  *
+ * Die Erreichbarkeitsmenge (istImBaum()) gehört nicht zur Verwandtschaft, reist aber mit, weil jede Personenkarte sie braucht.
+ *
  * Es werden nur Personen und Familien durchlaufen, die der angemeldete Benutzer sehen darf. Vorfahrenmenge und
  * Breitensuche werden je Objekt (also je Anfrage) einmal berechnet.
  */
@@ -49,10 +51,33 @@ class Kinship
     /** @var array<string,string> */
     private array $labels = [];
 
+    /**
+     * @param array<string,true> $erreichbar Kennungen der Personen, die in der Baum-Ansicht vorkommen (TreeBuilder::erreichbar());
+     *                                       Bezug ist die Baum-Mitte, nicht der Betrachter. Leer: niemand kommt im Baum vor.
+     */
     public function __construct(
         private readonly RelationshipService $relationships,
         private readonly Individual|null $viewer,
+        private readonly array $erreichbar = [],
     ) {
+    }
+
+    /**
+     * Kommt die Person in der Baum-Ansicht vor (von der Baum-Mitte aus erreichbar)? Nur dann gibt es „Im Baum zeigen“.
+     */
+    public function istImBaum(Individual $person): bool
+    {
+        return isset($this->erreichbar[$person->xref()]);
+    }
+
+    /**
+     * Dieselbe Verwandtschaft mit anderer Erreichbarkeitsmenge (ohne die bisher berechneten Zwischenergebnisse).
+     *
+     * @param array<string,true> $erreichbar
+     */
+    public function mitErreichbar(array $erreichbar): self
+    {
+        return new self($this->relationships, $this->viewer, $erreichbar);
     }
 
     /**

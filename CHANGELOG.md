@@ -4,7 +4,54 @@ Alle nennenswerten Änderungen am Ahnen-Schaufenster. Versionen nach [Semantic V
 **MAJOR** bei Änderungen, nach denen Links, Konten oder Einstellungen angepasst werden müssen; **MINOR** für neue
 Funktionen; **PATCH** für Fehlerbehebungen.
 
-## [Unveröffentlicht]
+## [0.5.0] – 2026-12-14
+
+Die Baum-Ansicht („Sanduhr“): du in der Mitte, oben deine Vorfahren, darunter deine Nachkommen, mit Aufklappen statt
+Mitte-Wechsel.
+
+### Neu
+- **Baum-Ansicht („Sanduhr“)** unter `/tree/tree1/schaufenster/baum`. Du bist die Mitte (die mit dem Konto
+  verknüpfte Person, ohne sie die Standardperson des Baums), bis du mit ★ eine andere wählst. Im Grundzustand zeigt der Baum drei Generationen Vorfahren
+  nach oben und Kinder und Enkel mit den Partnern nach unten. Die Ebenen bleiben stehen. Verschieben und Zoomen mit
+  Ziehen, Mausrad, Zwei-Finger-Geste sowie ＋ － und ⊙ Mitte.
+- **Aufklappen:** „▲ mehr“ an jedem Rand-Ast der Vorfahren und „▼ mehr“ an jedem Rand-Ast der Nachkommen (nur, wenn
+  dahinter etwas Sichtbares liegt) zeigen je zwei weitere Generationen, ohne Obergrenze; „weniger“ klappt wieder zu.
+  Das betätigte Kästchen bleibt an seiner Bildschirmstelle, die übrigen gleiten an ihre neuen Plätze. Partner stehen
+  als Einzelkästchen ohne eigene Eltern, auch am Rand.
+- **Umschalter an jedem Kästchen:** „Ehe 1 von 2 ⇄“ an dir und jedem Nachkommen mit mehreren Ehen (darunter nur die
+  Kinder dieser Ehe), „⇄ Adoptiveltern“ (bzw. die Art der nächsten Familie) an jedem Vorfahren mit weiterer sichtbarer
+  Elternfamilie. Umschalten ersetzt nur diesen Ast; Aufklappungen darin verfallen. „◇ kommt mehrfach vor“ markiert
+  Vorfahren, die über mehrere Linien erscheinen.
+- **Lebensweg:** Ein Klick oder Tipp auf ein sichtbares Kästchen öffnet den Lebensweg der Person; Personenlinks im
+  Lebensweg öffnen im Baum deren Lebensweg.
+- **Einmal laden:** Die Seite bringt den Graphen aller erreichbaren Personen mit; Aufklappen und Umschalten laufen im
+  Browser, ohne Nachladen und ohne Einträge im Verlauf. Neuladen und geteilte Links zeigen den Grundzustand (mit
+  `person=` den aufgeklappten Weg zu dieser Person, mit `mitte=` die gewählte Mitte).
+- **„Im Baum zeigen“** an sichtbaren Fenstern der Straße und im Lebensweg, aber nur an Personen, die im Baum vorkommen
+  (Vorfahren, Nachkommen, Partner von dir und deinen Nachkommen). `baum?person=<XREF>` klappt die Äste bis zu dieser
+  Person auf, hebt sie hervor und schiebt sie ins Bild. Ist sie nicht erreichbar, verborgen oder unbekannt, zeigt der
+  Baum den Grundzustand mit dem Hinweis „Diese Person kommt in deinem Baum nicht vor. Du siehst deine eigene Familie.“
+  (immer derselbe Text und dieselbe Seite).
+- **Andere Mitte mit dem Stern:** ★ oben rechts in jedem sichtbaren Kästchen und „★ Zur Mitte machen“ im Lebensweg
+  laden den Baum mit dieser Person als Mitte (`baum?mitte=<XREF>`); der Weg zur bisherigen Mitte ist aufgeklappt.
+  Zurück im Browser und Neuladen behalten die Mitte. **„⌂ Nach Hause“** im Kopf führt zurück zu deinem Baum.
+- **Wechsel zwischen den Ansichten im Kopf:** „In der Straße zeigen“ im Baum öffnet die Straße bei der Mitte,
+  „Im Baum zeigen“ in der Straße den Baum mit der Hauptperson der Straße als Mitte.
+- **Tastatur:** Die Reihenfolge mit Tab folgt dem Aufbau, Enter öffnet den Lebensweg. Hoher Kontrast und die
+  Schriftstufen gelten auch hier.
+- **Straße bei einer bestimmten Person:** `?start=<XREF>` öffnet die Straße bei dieser Person; „Nach Hause“ führt
+  dann zurück zur eigenen Person.
+- **Schnittstelle** `GET /tree/tree1/schaufenster/api/baum` (ohne XREF, ohne Parameter) liefert den Graphen des
+  Betrachters, Format in `docs/baum-json.md`. Die Baum-Seite trägt ihn als `data-graf`.
+- **Verwandtschaftsnamen** („Urgroßvater“ …) enden nach 16 Schritten; sehr ferne Vorfahren erscheinen im Baum ohne
+  Bezeichnung.
+
+### Geändert
+- Verborgene Personen kommen überall nur noch als `{"visible": false}` aus dem Server, ohne Kennung (XREF), Namen
+  und Geschlecht.
+- Verborgene Elternfamilien verraten ihre Kennung nicht mehr.
+- Der Stammbaum endet an verborgenen Personen, in beide Richtungen.
+- Hat eine Elternfamilie keinen sichtbaren Elternteil, zeigt die Straße immer zwei Kästchen „nicht sichtbar“.
 
 ### Entwicklung
 - Automatische Prüfungen auf GitHub für jeden Pull Request: JavaScript- und PHP-Tests (PHP 8.3 und 8.4 mit webtrees
@@ -97,7 +144,8 @@ Erste Fassung.
 - Tastatur: Straße und Lebensweg vollständig per Tab, Enter, Pfeiltasten und Escape bedienbar; Dia-Punkte als eine Gruppe (ein Tab-Halt), Kartenpunkte benannt und per Enter wählbar.
 - Abmelden, „Passwort vergessen?“, deutsche Oberfläche unabhängig von der Kontosprache.
 
-[Unveröffentlicht]: https://github.com/patjun/ahnen-schaufenster/compare/v0.3.0...HEAD
+[0.5.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/patjun/ahnen-schaufenster/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/patjun/ahnen-schaufenster/releases/tag/v0.1.0

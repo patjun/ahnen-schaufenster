@@ -13,6 +13,7 @@ import {
     generationLabel,
     halfSiblingNote,
 } from 'schaufenster/model.js';
+import { mitParameter } from 'schaufenster/baum-modell.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
 import { karten, panes as buildPanes, vorfahrenKnopf } from 'schaufenster/karte.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
@@ -29,8 +30,13 @@ const SIDES = {
  * @param {HTMLElement} root
  * @param {{apiBase: string, start: object, onOpenPerson: (xref: string) => void,
  *          silhouettes?: {M?: string, F?: string, U?: string}, loginUrl?: string, logoutUrl?: string,
- *          familie?: {element: HTMLElement, neustart: (card: object) => void}}} opts
+ *          familie?: {element: HTMLElement, neustart: (card: object) => void},
+ *          home?: object, baumUrl?: string, meldung?: string}} opts
  *        apiBase: Station-API mit dem Platzhalter "XREF-PLATZHALTER" für die XREF des Kindes
+ *        home: Karte, zu der „Nach Hause“ führt (eigene Person bzw. Ersatz-Startperson); ohne Angabe die Startperson.
+ *              Beginnt die Straße bei einer anderen Person (?start=), erscheint „Nach Hause“ sofort.
+ *        baumUrl: Adresse der Baum-Ansicht ohne Parameter; dann tragen die Fenster den Verweis „Im Baum zeigen“
+ *        meldung: Hinweis unter dem Kopf ('' = keiner)
  *        logoutUrl: Logout-Route von webtrees; dann trägt der Kopf „Abmelden“
  *        familie: Baustein „Deine Familie“ (descendants.js) für die linke Seite; ohne ihn nur die Vorfahren
  */
@@ -46,11 +52,14 @@ class Street {
         this.root = root;
         this.apiBase = opts.apiBase;
         this.start = opts.start;
-        /** Die Startperson beim Aufruf (der angemeldete Benutzer); `start` wechselt mit restartFrom(). */
-        this.home = opts.start;
+        /** Wohin „Nach Hause“ führt: der angemeldete Benutzer (bzw. Ersatz-Startperson); `start` wechselt mit restartFrom(). */
+        this.home = opts.home ?? opts.start;
+        this.meldung = opts.meldung ?? '';
         this.onOpenPerson = opts.onOpenPerson ?? (() => {});
-        /** Karten und Scheiben (karte.js) mit den Silhouetten und dem Klick auf eine Person. */
-        this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson });
+        /** Karten und Scheiben (karte.js) mit den Silhouetten, dem Klick auf eine Person und dem Verweis in den Baum. */
+        this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson, baumUrl: opts.baumUrl ?? '' });
+        /** Baum-Ansicht ohne Parameter; der Kopf-Link „Im Baum zeigen“ nimmt die Startperson als Mitte mit. */
+        this.baumUrl = opts.baumUrl ?? '';
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
         /** Linke Seite „Deine Familie“ (descendants.js) oder null. */
@@ -79,20 +88,22 @@ class Street {
                 el('span', { class: 'wegweiser-label' }, this.home.relation === 'du' ? 'Dein Weg' : 'Der Weg'),
                 this.signpostText),
             this.headerRight = el('div', { class: 'kopf-rechts' },
+                this.baumLink = this.baumUrl ? el('a', { class: 'kopf-verweis strasse-baum', href: this.baumAdresse() }, 'Im Baum zeigen') : null,
                 this.logoutUrl ? logoutForm(this.logoutUrl, this.loginUrl) : null,
                 el('p', { class: 'richtung', 'aria-hidden': 'true' },
                     el('span', {}, 'Heute'), el('span', { class: 'richtung-linie' }), el('span', {}, 'Vergangenheit'))),
         );
 
         // Ansicht-Menü vor „Abmelden“.
-        mountAnsicht(this.headerRight, this.headerRight.firstChild);
+        mountAnsicht(this.headerRight, this.headerRight.querySelector('form.abmelden') ?? this.headerRight.querySelector('.richtung'));
 
         this.lane = el('main', {
             class: 'bahn',
             tabindex: '0',
             'aria-label': this.familie ? 'Straße: links Nachkommen, rechts Vorfahren' : 'Straße der Vorfahren, nach rechts in die Vergangenheit',
         });
-        this.root.append(header, this.lane,
+        this.root.append(header, ...(this.meldung ? [el('p', { class: 'meldung strasse-meldung', role: 'status' }, this.meldung)] : []),
+            this.lane,
             el('button', { type: 'button', class: 'blaettern zurueck', 'aria-label': this.familie ? 'Nach links, Richtung Gegenwart und Familie' : 'Zurück in die Gegenwart', onclick: () => this.page(-1) }, '‹'),
             el('button', { type: 'button', class: 'blaettern vor', 'aria-label': 'Weiter in die Vergangenheit', onclick: () => this.page(1) }, '›'),
         );
@@ -200,6 +211,14 @@ class Street {
         this.updateSignpost();
         this.updateArrows();
         this.updateHome();
+        if (this.baumLink) {
+            this.baumLink.href = this.baumAdresse();
+        }
+    }
+
+    /** Baum mit der Startperson als Mitte; bei der eigenen Person (bzw. Ersatz-Startperson) ohne Parameter. */
+    baumAdresse() {
+        return this.start.xref === this.home.xref ? this.baumUrl : mitParameter(this.baumUrl, 'mitte', this.start.xref, window.location.href);
     }
 
     /**

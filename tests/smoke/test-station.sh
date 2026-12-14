@@ -92,6 +92,12 @@ assert_eq "$([ -n "$onkel" ] && echo ja)" "ja" "Geschwister der Mutter enthalten
 assert_eq "$(jqr "$p_mutter" '.station.siblings[] | select(.name | test("'"${ONKEL_M_VORNAME}"'")) | .directLine')" "false" "Onkel directLine:false"
 assert_eq "$(jqr "$p_mutter" '.station.siblings[] | select(.name | test("'"${ONKEL_M_VORNAME}"'")) | .relation | startswith("dein Onkel")')" "true" "Onkel relation beginnt mit 'dein Onkel'"
 assert_eq "$(jqr "$p_mutter" '.station.siblings[] | select(.name | test("'"${ONKEL_M_VORNAME}"'")) | .half')" "false" "Onkel ist kein Halbgeschwister"
+# „Im Baum zeigen“ nur an Erreichbaren (Baum-Mitte = ICH): Vorfahren ja, Geschwister von Vorfahren nein.
+assert_eq "$(jqr "$p_mutter" '.station.father.imBaum')" "true" "Großvater imBaum:true (Vorfahr)"
+assert_eq "$(jqr "$p_mutter" '.station.mother.imBaum')" "true" "Großmutter imBaum:true (Vorfahrin)"
+assert_eq "$(jqr "$p_mutter" '.station.siblings[] | select(.name | test("'"${ONKEL_M_VORNAME}"'")) | .imBaum')" "false" "Onkel imBaum:false (nicht erreichbar)"
+assert_eq "$(jqr "$p_patrick" '[.station.father, .station.mother] | map(.imBaum) | all')" "true" "Eltern imBaum:true"
+assert_eq "$(jqr "$p_patrick" ".station.fatherOtherMarriages[] | select(.family==\"${VATER_WEITERE_EHE}\") | .spouse.imBaum")" "false" "Stiefmutter imBaum:false (Partnerin eines Vorfahren)"
 assert_eq "$(jqr "$p_mutter" "[.station.siblings[].xref] | index(\"${mutter}\") == null")" "true" "Mutter selbst nicht unter den Geschwistern"
 
 echo "== test-patrick: Genitivkette (Station des Großvaters) =="
@@ -130,8 +136,8 @@ q_onkel="$(station "$onkel")"
 alle_karten='.station // {} | [.father, .mother, (.siblings // [])[], ((.fatherOtherMarriages // []) + (.motherOtherMarriages // []))[].spouse] | map(select(. != null))[]'
 for paar in "${ICH}:q_patrick" "${mutter}:q_mutter" "${onkel}:q_onkel"; do
     x="${paar%%:*}"; q_name="${paar#*:}"; q="${!q_name}"
-    unerlaubt="$(jqr "$q" "[${alle_karten} | select(.visible == false) | select(has(\"name\") or has(\"birth\") or has(\"death\") or has(\"image\") or has(\"relation\") or has(\"sex\") or has(\"directLine\"))] | length")"
-    assert_eq "$unerlaubt" "0" "Station ${x}: verborgene Karten ohne name/birth/death/image/relation"
+    unerlaubt="$(jqr "$q" "[${alle_karten} | select(.visible == false) | select(has(\"xref\") or has(\"name\") or has(\"birth\") or has(\"death\") or has(\"image\") or has(\"relation\") or has(\"sex\") or has(\"directLine\") or has(\"imBaum\"))] | length")"
+    assert_eq "$unerlaubt" "0" "Station ${x}: verborgene Karten ohne xref/name/birth/death/image/relation/imBaum"
 done
 
 verborgen=0
