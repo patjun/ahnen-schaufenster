@@ -261,6 +261,18 @@ Entfallen sind damit auch „⌂ Nach Hause“ im Baum (die Straße behält es b
 Mitte-Wechsel-Animation, `wechsle()` mit `history` und der Epochen-Wächter für Mitte-Wechsel. Das Gleiten (`paare()`) bleibt
 für Auf-/Zuklappen und Umschalten.
 
+### Nachtrag nach dem zweiten Ausprobieren (14.12.2026): E8–E10
+
+Patrick wünschte drei Anpassungen. E8 lockert E1: Du bist die Mitte, solange du keine andere wählst.
+
+| # | Entscheidung | ändert |
+|---|---|---|
+| E8 | **Andere Mitte mit dem Stern:** ★ oben rechts in jedem sichtbaren Kästchen außer der Mitte (eigener Link neben dem Kästchen-Knopf) und „★ Zur Mitte machen“ im Lebensweg laden `baum?mitte=<XREF>&von=<bisherige Mitte>`. Der Server baut den Graphen um diese sichtbare Person (sonst eigener Graph + `data-mitte-meldung`, für alle Fehlschläge gleich); Verwandtschaft bleibt auf den Betrachter bezogen. `von` klappt den Weg zur bisherigen Mitte auf, damit die richtige Ehe gewählt ist. Echter Seitenwechsel: Zurück, Neuladen und Teilen behalten die Mitte. „Im Baum zeigen“ an einer Person, die nicht im Graphen der fremden Mitte steht (der Knopf steht nur an Personen aus deinem Baum), öffnet deinen Baum bei ihr. | E1, E7 (für die Mitte) |
+| E9 | **„⌂ Nach Hause“ im Baum-Kopf**, nur bei fremder Mitte: Link auf `baum` ohne Parameter. | Wegfall von „⌂ Nach Hause“ aus E1–E7 |
+| E10 | **Wechsel der Ansicht im Kopf:** „Im Baum zeigen“ im Kopf der Straße (Mitte = Hauptperson der Straße, wandert mit „Zur Hauptperson machen“ und „Nach Hause“) und „In der Straße zeigen“ im Baum (`start=` = Mitte). Bei der eigenen Person jeweils ohne Parameter. Die Kopf-Verweise teilen sich die Klasse `kopf-verweis` in strasse.css. | C5 |
+
+`api/baum` bleibt ohne Parameter (Mitte = Betrachter); nur die Seite kennt `mitte=`.
+
 ### Entscheidungen des Eng-Reviews 2 (D14–D16)
 
 | # | Entscheidung | ersetzt |

@@ -38,7 +38,11 @@ Mitte-Wechsel.
   Person auf, hebt sie hervor und schiebt sie ins Bild. Ist sie nicht erreichbar, verborgen oder unbekannt, zeigt der
   Baum den Grundzustand mit dem Hinweis „Diese Person kommt in deinem Baum nicht vor. Du siehst deine eigene Familie.“
   (immer derselbe Text und dieselbe Seite).
-- **„In der Straße zeigen“** führt vom Baum zurück zur Straße.
+- **Andere Mitte mit dem Stern:** ★ oben rechts in jedem sichtbaren Kästchen und „★ Zur Mitte machen“ im Lebensweg
+  laden den Baum mit dieser Person als Mitte (`baum?mitte=<XREF>`); der Weg zur bisherigen Mitte ist aufgeklappt.
+  Zurück im Browser und Neuladen behalten die Mitte. **„⌂ Nach Hause“** im Kopf führt zurück zu deinem Baum.
+- **Wechsel zwischen den Ansichten im Kopf:** „In der Straße zeigen“ im Baum öffnet die Straße bei der Mitte,
+  „Im Baum zeigen“ in der Straße den Baum mit der Hauptperson der Straße als Mitte.
 - **Tastatur:** Die Reihenfolge mit Tab folgt dem Aufbau, Enter öffnet den Lebensweg. Hoher Kontrast und die
   Schriftstufen gelten auch hier.
 - **Straße bei einer bestimmten Person:** `?start=<XREF>` öffnet die Straße bei dieser Person; „Nach Hause“ führt

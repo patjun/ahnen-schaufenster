@@ -68,7 +68,8 @@ setzen und mit der Person selbst verknüpfen, nicht mit einem Ereignis. Gruppenf
 Seit 0.5.0 zeigt `/tree/tree1/schaufenster/baum` den Stammbaum als Sanduhr: **du** stehst immer in der Mitte (die mit dem
 Konto verknüpfte Person, ohne sie die Standardperson des Baums, dann ohne Bezug zum Konto), oben die Vorfahren, unten
 Kinder und Enkel mit ihren Partnern. Adresse: `index.php?route=%2Ftree%2Ftree1%2Fschaufenster%2Fbaum` (mit
-`rewrite_urls=1` auch `/tree/tree1/schaufenster/baum`). Die Mitte wechselt nie; die Ebenen bleiben stehen.
+`rewrite_urls=1` auch `/tree/tree1/schaufenster/baum`). Beim Aufklappen wechselt die Mitte nie; die Ebenen bleiben
+stehen. Eine andere Mitte wählt man ausdrücklich mit dem Stern (siehe unten).
 
 Die Seite lädt **einmal** den ganzen Graphen aller Personen, die du erreichst (Vorfahren, Nachkommen, Partner von dir und
 deinen Nachkommen). Aufklappen und Umschalten laufen danach nur im Browser, ohne Nachladen und ohne Einträge im
@@ -86,7 +87,16 @@ hoch, zwei runter, erste Ehe, leibliche Eltern).
 - **Lebensweg:** Klick oder Tipp auf ein sichtbares Kästchen öffnet den Lebensweg der Person; Personenlinks darin
   öffnen deren Lebensweg. Verschieben und Zoomen mit Ziehen, Mausrad, Zwei-Finger-Geste oder ＋ － ⊙ Mitte. Über die
   Tastatur erreichbar (Tab, Enter); Kontrast und Schriftstufen gelten wie in der Straße.
-- **Verbindung zur Straße:** „In der Straße zeigen“ öffnet die Straße. Umgekehrt führt „Im Baum zeigen“ (an
+- **Andere Mitte:** Der Stern ★ oben rechts in jedem sichtbaren Kästchen (außer der Mitte) und „★ Zur Mitte machen“ im
+  Lebensweg laden den Baum mit dieser Person als Mitte (`baum?mitte=<XREF>&von=<bisherige Mitte>`; der Weg zur
+  bisherigen Mitte ist aufgeklappt, mit der passenden Ehe). Verwandtschaftsnamen bleiben auf dich bezogen. Die Adresse
+  trägt die Mitte: Zurück im Browser, Neuladen und geteilte Links zeigen sie wieder. „⌂ Nach Hause“ oben links führt
+  zurück zu deinem Baum. „Im Baum zeigen“ an einer Person, die nur in deinem Baum vorkommt, öffnet deinen Baum bei ihr.
+  Eine verborgene, unbekannte oder ungültige Mitte ergibt deinen Baum mit dem Hinweis „Diese Person ist für dich nicht
+  sichtbar. Du siehst deine eigene Familie.“
+- **Verbindung zur Straße:** „In der Straße zeigen“ im Kopf des Baums öffnet die Straße bei der Mitte des Baums;
+  „Im Baum zeigen“ im Kopf der Straße öffnet den Baum mit der Hauptperson der Straße als Mitte (bei dir jeweils ohne
+  Parameter). Außerdem führt „Im Baum zeigen“ (an
   sichtbaren Fenstern der Straße und im Lebensweg) zu `baum?person=<XREF>`: die Äste bis zu dieser Person werden
   aufgeklappt (der Weg zählt in Zwei-Generationen-Schritten ab dem Grundrand; eigene Aufklappungen verfallen), die
   Person ist hervorgehoben und wird ins Bild geschoben. „Im Baum zeigen“ erscheint nur an Personen, die im Baum
@@ -235,6 +245,7 @@ Die Konten werden ausschließlich über die webtrees-CLI (`php index.php user �
   Betrachter erreicht, einmal und vollständig; die Mitte ist immer der Betrachter (Konto-Person, sonst Ersatz-Startperson).
   Format: [docs/baum-json.md](docs/baum-json.md). Dieselben Daten steckt die Baum-Seite `baum[?person=<XREF>]` in
   `data-graf`; `person=` bestimmt dort nur `data-ziel` (der Browser klappt die Äste dorthin auf, oder zeigt den Hinweis).
+  Mit `mitte=<XREF>` trägt die Seite den Graphen um diese sichtbare Person (die API kennt nur den Betrachter).
   Verborgene Personen stehen nie mit Kennung darin. Nicht angemeldet: 401 `{error:"anmeldung"}`; ohne Zugang zum Baum
   oder ohne sichtbare Person: 403.
 - `POST /tree/tree1/schaufenster/api/ansicht` (Formularfelder `kontrast=an|aus`, `schrift=100|125|150|200`, `_csrf`)

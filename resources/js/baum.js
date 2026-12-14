@@ -1,14 +1,17 @@
-// Die Baum-Ansicht (Sanduhr): du in der Mitte, Vorfahren oben, Nachkommen unten. Der Graph aller von dir erreichbaren
-// Personen kommt einmal mit der Seite (data-graf); was davon sichtbar ist, bestimmt ein Zustand nur im Browser
+// Die Baum-Ansicht (Sanduhr): du in der Mitte (oder die mit ★ gewählte Person, ?mitte=), Vorfahren oben, Nachkommen
+// unten. Der Graph aller von der Mitte erreichbaren Personen kommt einmal mit der Seite (data-graf); was davon sichtbar ist, bestimmt ein Zustand nur im Browser
 // (aufgeklappte Ränder, gewählte Ehen und Elternfamilien, baum-modell.js). Kästchen stehen absolut nach layout(), Linien
 // in einer SVG-Ebene; die Fläche lässt sich verschieben und zoomen.
 //
 // Klick auf ein sichtbares Kästchen öffnet den Lebensweg dieser Person. Am Kästchen sitzen Knöpfe: oben „▲ mehr“ bzw.
 // „weniger“ und der Umschalter der Elternfamilie, unten „▼ mehr“ bzw. „weniger“ und der Ehe-Umschalter. Ein Knopf ändert
 // nur den Zustand (kein Abruf, kein Eintrag im Verlauf); das betätigte Kästchen bleibt dabei an seiner Bildschirmstelle
-// stehen, die übrigen gleiten an ihre neuen Plätze.
+// stehen, die übrigen gleiten an ihre neuen Plätze. Der Stern ★ in der Ecke eines Kästchens lädt die Seite mit dieser
+// Person als Mitte (?mitte=, echter Link, mit ?von= der bisherigen Mitte, zu der der neue Baum den Weg aufklappt);
+// „⌂ Nach Hause“ im Kopf führt zurück zu dir.
 //
-// Einstieg: liest die Daten, die TreePage in #baum ablegt (data-graf, data-ziel aus ?person=, data-meldung).
+// Einstieg: liest die Daten, die TreePage in #baum ablegt (data-graf, data-ziel aus ?person=, data-meldung, data-home,
+// data-mitte-meldung).
 // Alles aus dem Graphen wird per textContent bzw. Attribut gesetzt, nie als HTML (el() aus dom.js).
 
 import {
@@ -27,6 +30,7 @@ import {
     zoomUm,
     zentriereAuf,
     naechsteFamilie,
+    mitParameter,
 } from 'schaufenster/baum-modell.js';
 import { relationText } from 'schaufenster/model.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
@@ -57,12 +61,17 @@ const FOKUS_RAND = 16;
  * Baut die Baum-Ansicht in `root` auf.
  *
  * @param {HTMLElement} root
- * @param {{graf: object, ziel?: string, meldung?: string, strasseUrl: string, leben?: string,
+ * @param {{graf: object, ziel?: string, von?: string, meldung?: string, home?: string, mitteMeldung?: string, baumUrl?: string,
+ *          strasseUrl: string, leben?: string,
  *          leaflet?: {js?: string, css?: string}, silhouetten?: {M?: string, F?: string, U?: string},
  *          loginUrl?: string, logoutUrl?: string}} opts
  *        graf: Inhalt von `graf` im Graph-JSON (docs/baum-json.md)
  *        ziel: XREF aus ?person= ('' = kein Ziel; was nicht im Graphen ist, zeigt `meldung`)
  *        meldung: fester Hinweis, wenn das Ziel nicht im Baum vorkommt
+ *        von: bisherige Mitte (?von=): der Weg zu ihr wird aufgeklappt, ohne Hervorhebung; fehlt sie, still nichts
+ *        home: XREF des Betrachters (Ziel von „Nach Hause“; ohne Angabe die Mitte des Graphen)
+ *        mitteMeldung: Hinweis, wenn ?mitte= nicht angezeigt werden konnte ('' = keiner)
+ *        baumUrl: Adresse dieser Seite ohne Parameter (Stern und „Nach Hause“)
  *        strasseUrl: Adresse der Straße ohne Parameter (vom Server, auch als index.php?route=…)
  *        leben: Lebensweg-API mit dem Platzhalter "XREF-PLATZHALTER"; leaflet: Adressen der Karten-Bibliothek
  * @returns {Baum}
@@ -79,8 +88,12 @@ class Baum {
         this.root = root;
         this.graf = opts.graf;
         this.ziel = opts.ziel ?? '';
+        this.von = opts.von ?? '';
         this.hinweis = opts.meldung ?? '';
         this.strasseUrl = opts.strasseUrl;
+        this.baumUrl = opts.baumUrl ?? '';
+        this.home = opts.home || this.graf.mitte;
+        this.mitteMeldung = opts.mitteMeldung ?? '';
         this.leben = opts.leben ?? '';
         this.leaflet = opts.leaflet ?? {};
         this.silhouetten = opts.silhouetten ?? {};
@@ -109,11 +122,22 @@ class Baum {
         this.root.replaceChildren();
         this.root.classList.add('baum');
 
+        const anderswo = this.graf.mitte !== this.home;
         const header = el('header', { class: 'kopf baum-kopf' },
             el('div', { class: 'kopf-links' },
-                el('p', { class: 'kopf-titel' }, 'Ahnen-Schaufenster · Baum')),
+                el('p', { class: 'kopf-titel' }, 'Ahnen-Schaufenster · Baum'),
+                // Nur mit einer anderen Mitte: zurück zu dir (Seite ohne Parameter).
+                anderswo && this.baumUrl ? el('a', {
+                    class: 'heimweg baum-heim',
+                    href: this.baumUrl,
+                    'aria-label': 'Nach Hause – zurück zu deinem Baum',
+                }, el('span', { class: 'heimweg-zeichen', 'aria-hidden': 'true' }, '⌂'), 'Nach Hause') : null),
             this.kopfRechts = el('div', { class: 'kopf-rechts' },
-                el('a', { class: 'baum-strasse', href: this.strasseUrl }, 'In der Straße zeigen'),
+                // Die Straße beginnt bei der Mitte des Baums (bei dir ohne Parameter).
+                el('a', {
+                    class: 'kopf-verweis baum-strasse',
+                    href: anderswo ? mitParameter(this.strasseUrl, 'start', this.graf.mitte, window.location.href) : this.strasseUrl,
+                }, 'In der Straße zeigen'),
                 this.logoutUrl ? logoutForm(this.logoutUrl, this.loginUrl) : null),
         );
         // Ansicht-Menü vor „Abmelden“ (wie in der Straße).
@@ -151,11 +175,14 @@ class Baum {
         if (start) {
             this.zustand = start.zustand;
             this.hervor = { key: start.ziel, xref: this.ziel };
+        } else if (!this.ziel && this.von) {
+            // Nach dem Stern: den Weg zur bisherigen Mitte aufklappen (richtige Ehe bzw. Elternfamilie), Mitte bleibt im Bild.
+            this.zustand = pfad(this.graf, this.von)?.zustand ?? this.zustand;
         }
         this.anzeigen({ gleiten: false });
         const mitte = this.lage.kaesten.find((k) => k.key === (start ? start.ziel : 'm')) ?? { x: 0, y: 0 };
         this.ansichtSetzen(zentriereAuf([mitte.x, mitte.y], 1, this.flaecheMasse()));
-        this.meldungSetzen(this.ziel && !start ? this.hinweis : '');
+        this.meldungSetzen(this.ziel && !start ? this.hinweis : this.mitteMeldung);
     }
 
     // ── Messen und Zeichnen ──────────────────────────────────────────────────
@@ -281,7 +308,7 @@ class Baum {
             kasten.style.left = `${x - this.masse.breite / 2}px`;
             kasten.style.top = `${y - this.masse.hoehe / 2}px`;
             this.kaesten.set(key, kasten);
-            liste.append(kasten, ...this.schalter(knoten, x, y));
+            liste.append(kasten, ...[this.stern(knoten, x, y)].filter(Boolean), ...this.schalter(knoten, x, y));
         }
         this.linien = this.linienEbene(this.lage);
         this.ebene.style.setProperty('--kasten-h', `${this.masse.hoehe}px`);
@@ -321,6 +348,36 @@ class Baum {
         istMehrfach ? el('span', { class: 'kasten-hinweis' }, '◇ kommt mehrfach vor') : null);
 
         return kasten;
+    }
+
+    /**
+     * Stern ★ in der oberen rechten Ecke eines sichtbaren Kästchens (nicht an der Mitte): Link auf diese Seite mit der
+     * Person als Mitte (?mitte=). Ein Geschwister des Kästchens, denn ein Link darf nicht in dessen Knopf stehen.
+     *
+     * @returns {HTMLElement|null}
+     */
+    stern(knoten, x, y) {
+        const card = knoten.card ?? {};
+        if (card.visible !== true || !card.xref || card.xref === this.graf.mitte || !this.baumUrl) {
+            return null;
+        }
+        const stern = el('a', {
+            class: 'baum-stern',
+            href: this.mitteAdresse(card.xref),
+            'data-key': knoten.key,
+            'data-aktion': 'mitte',
+            'aria-label': `${card.name ?? 'Diese Person'} zur Mitte machen`,
+            title: 'Zur Mitte machen',
+        }, '★');
+        stern.style.left = `${x + this.masse.breite / 2}px`;
+        stern.style.top = `${y - this.masse.hoehe / 2}px`;
+
+        return stern;
+    }
+
+    /** Diese Seite mit `xref` als Mitte; von = die jetzige Mitte, damit der neue Baum den Weg zurück zeigt. */
+    mitteAdresse(xref) {
+        return mitParameter(mitParameter(this.baumUrl, 'mitte', xref, window.location.href), 'von', this.graf.mitte);
     }
 
     /**
@@ -448,16 +505,27 @@ class Baum {
             isOnStreet: () => false,
             isStart: (andere) => andere === this.graf.mitte,
             onNavigate: () => {},
+            // „★ Zur Mitte machen“: dieselbe Seite mit der Person als Mitte (wie der Stern am Kästchen).
+            onRestartFrom: this.baumUrl ? (andere) => {
+                window.location.href = this.mitteAdresse(andere);
+            } : undefined,
+            restartLabel: 'Zur Mitte machen',
             onShowInTree: (andere) => this.zeigeImBaum(andere),
         });
     }
 
     /**
      * Klappt die Äste bis zu `xref` auf (pfad), hebt die Person hervor und schiebt sie ins Bild. Kommt sie im Graphen
-     * nicht vor, bleibt der Baum, wie er ist, und der feste Hinweis erscheint.
+     * nicht vor, öffnet eine andere Mitte deinen eigenen Baum bei ihr (der Knopf steht nur an Personen aus deinem Baum,
+     * `imBaum`); bei dir bleibt der Baum, wie er ist, und der feste Hinweis erscheint.
      */
     zeigeImBaum(xref) {
         const ergebnis = pfad(this.graf, xref);
+        if (!ergebnis && this.graf.mitte !== this.home && this.baumUrl) {
+            window.location.href = mitParameter(this.baumUrl, 'person', xref, window.location.href);
+
+            return;
+        }
         if (!ergebnis) {
             this.meldungSetzen(this.hinweis);
 
@@ -535,8 +603,8 @@ class Baum {
             geist.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DAUER * 0.6, easing: 'ease-out', fill: 'forwards' }),
             this.linien.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DAUER, easing: 'ease-in' }),
         ];
-        for (const gruppe of this.ebene.querySelectorAll(':scope > .baum-kaesten > .baum-schalter')) {
-            // Die Knöpfe stehen am Ziel; sie erscheinen, wenn ihr Kästchen dort angekommen ist.
+        for (const gruppe of this.ebene.querySelectorAll(':scope > .baum-kaesten > :is(.baum-schalter, .baum-stern)')) {
+            // Knöpfe und Sterne stehen am Ziel; sie erscheinen, wenn ihr Kästchen dort angekommen ist.
             animationen.push(gruppe.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }],
                 { duration: DAUER, easing: 'ease-in' }));
         }
@@ -726,7 +794,11 @@ if (root && root.dataset.graf) {
     mountBaum(root, {
         graf: JSON.parse(root.dataset.graf).graf,
         ziel: root.dataset.ziel ?? '',
+        von: root.dataset.von ?? '',
         meldung: root.dataset.meldung ?? '',
+        home: root.dataset.home ?? '',
+        mitteMeldung: root.dataset.mitteMeldung ?? '',
+        baumUrl: root.dataset.baumUrl ?? '',
         strasseUrl: root.dataset.strasseUrl,
         leben: root.dataset.leben ?? '',
         leaflet: JSON.parse(root.dataset.leaflet ?? '{}'),

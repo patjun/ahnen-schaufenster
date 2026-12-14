@@ -5,7 +5,7 @@
 // Testdaten (Kennungen) kommen zur Laufzeit aus tests/smoke/baum.sh (nicht eingecheckt); fehlt die Datei, werden alle
 // Tests mit Grund übersprungen. Keine echten Namen in dieser Datei.
 //
-// Geprüft: ?start= (sichtbar: „Nach Hause“ sofort und zurück zu dir, Adresse ohne start; unbekannt: Meldung, eigene Familie),
+// Geprüft: der Kopf-Link „Im Baum zeigen“ (Mitte = Hauptperson der Straße), ?start= (sichtbar: „Nach Hause“ sofort und zurück zu dir, Adresse ohne start; unbekannt: Meldung, eigene Familie),
 // der Verweis „Im Baum zeigen“ an sichtbaren Fenstern (Geschwister des Kartenknopfs, echter Link, links und rechts, nicht
 // an „nicht sichtbar“, nur an Personen, die im Baum vorkommen) und der Knopf „Im Baum zeigen“ im Lebensweg der Straße
 // (ebenfalls nur dort). Ziel ist `…/baum?person=<XREF>`: der Baum klappt den Pfad auf, hebt die Person hervor und zeigt sie.
@@ -120,6 +120,21 @@ test('Nach Hause nach ?start=: Straße beginnt bei der Person, „Nach Hause“ 
     await page.reload();
     await page.waitForSelector('.station-start .fenster-start');
     assert.equal(await startXref(page), ICH, 'nichts wird gemerkt');
+}));
+
+test('Kopf der Straße: „Im Baum zeigen“ öffnet den Baum mit der Hauptperson der Straße als Mitte', { skip: SKIP }, () => lauf({ start: PARTNERIN }, async (page) => {
+    const link = page.locator('.kopf .strasse-baum');
+    assert.match(await link.getAttribute('href'), new RegExp(`mitte=${PARTNERIN}`), 'nach ?start=: Mitte im Link');
+    await page.click('.heimweg');
+    await page.waitForFunction(() => !/mitte=/.test(document.querySelector('.kopf .strasse-baum').href));
+    await Promise.all([page.waitForURL(/schaufenster(%2F|\/)baum/), link.click()]);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await page.$eval('#baum .kasten.mitte', (k) => k.dataset.xref), ICH, 'nach „Nach Hause“: du in der Mitte');
+
+    await page.goto(url('/tree/tree1/schaufenster') + `&start=${PARTNERIN}`);
+    await Promise.all([page.waitForURL(/mitte=/), page.click('.kopf .strasse-baum')]);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await page.$eval('#baum .kasten.mitte', (k) => k.dataset.xref), PARTNERIN, 'Baum mit der Hauptperson als Mitte');
 }));
 
 test('?start= unbekannt: eigene Familie mit Meldung, kein „Nach Hause“', { skip: SKIP }, () => lauf({ start: 'I999999999' }, async (page) => {

@@ -80,7 +80,8 @@ Jede XREF in `V`, `M` und `kinder` ist ein Schlüssel von `personen`.
 
 ## Baum-Seite
 
-`baum[&person=<XREF>]` bettet den Graphen als `data-graf` ein (`{"graf": …}` wie die API) und dazu:
+`baum[&mitte=<XREF>][&von=<XREF>][&person=<XREF>]` bettet den Graphen als `data-graf` ein (`{"graf": …}` wie die API;
+mit `mitte=` um diese sichtbare Person, Verwandtschaft weiter vom Betrachter aus) und dazu:
 
 - `data-ziel`: die angefragte XREF, wenn sie die XREF-Form hat; `?`, wenn `person=` angegeben, aber keine gültige
   XREF-Form ist (kommt nie im Graphen vor, der Browser zeigt also den Hinweis); leer ohne oder mit leerem `person=`.
@@ -88,5 +89,12 @@ Jede XREF in `V`, `M` und `kinder` ist ein Schlüssel von `personen`.
   existiert, sichtbar oder erreichbar ist; ob sie im Graphen vorkommt, entscheidet der Browser.
 - `data-meldung`: der feste Hinweis „Diese Person kommt in deinem Baum nicht vor. Du siehst deine eigene Familie.“,
   den der Browser zeigt, wenn das Ziel nicht im Graphen ist (nicht erreichbar, verborgen, unbekannt, ungültig).
+
+- `data-home`: XREF des Betrachters (bzw. der Ersatz-Startperson), Ziel von „⌂ Nach Hause“.
+- `data-mitte-meldung`: leer, oder „Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.“, wenn
+  `mitte=` angegeben war, aber keine sichtbare Person bezeichnet (verborgen, unbekannt, keine Person, ungültige Form;
+  die Seite ist für alle diese Fälle gleich und zeigt den Graphen des Betrachters).
+- `data-von`: die XREF aus `von=` bei gültiger Form, sonst leer. Der Browser klappt den Weg zu ihr auf; steht sie nicht
+  im Graphen, still nichts.
 
 Bis auf `data-ziel` ist die Seite für jedes `person=` gleich.

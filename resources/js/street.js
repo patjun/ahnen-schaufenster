@@ -13,6 +13,7 @@ import {
     generationLabel,
     halfSiblingNote,
 } from 'schaufenster/model.js';
+import { mitParameter } from 'schaufenster/baum-modell.js';
 import { el, reducedMotion } from 'schaufenster/dom.js';
 import { karten, panes as buildPanes, vorfahrenKnopf } from 'schaufenster/karte.js';
 import { logoutForm } from 'schaufenster/abmelden.js';
@@ -57,6 +58,8 @@ class Street {
         this.onOpenPerson = opts.onOpenPerson ?? (() => {});
         /** Karten und Scheiben (karte.js) mit den Silhouetten, dem Klick auf eine Person und dem Verweis in den Baum. */
         this.karten = karten({ silhouettes: opts.silhouettes ?? {}, onOpenPerson: this.onOpenPerson, baumUrl: opts.baumUrl ?? '' });
+        /** Baum-Ansicht ohne Parameter; der Kopf-Link „Im Baum zeigen“ nimmt die Startperson als Mitte mit. */
+        this.baumUrl = opts.baumUrl ?? '';
         this.loginUrl = opts.loginUrl ?? '';
         this.logoutUrl = opts.logoutUrl ?? '';
         /** Linke Seite „Deine Familie“ (descendants.js) oder null. */
@@ -85,13 +88,14 @@ class Street {
                 el('span', { class: 'wegweiser-label' }, this.home.relation === 'du' ? 'Dein Weg' : 'Der Weg'),
                 this.signpostText),
             this.headerRight = el('div', { class: 'kopf-rechts' },
+                this.baumLink = this.baumUrl ? el('a', { class: 'kopf-verweis strasse-baum', href: this.baumAdresse() }, 'Im Baum zeigen') : null,
                 this.logoutUrl ? logoutForm(this.logoutUrl, this.loginUrl) : null,
                 el('p', { class: 'richtung', 'aria-hidden': 'true' },
                     el('span', {}, 'Heute'), el('span', { class: 'richtung-linie' }), el('span', {}, 'Vergangenheit'))),
         );
 
         // Ansicht-Menü vor „Abmelden“.
-        mountAnsicht(this.headerRight, this.headerRight.firstChild);
+        mountAnsicht(this.headerRight, this.headerRight.querySelector('form.abmelden') ?? this.headerRight.querySelector('.richtung'));
 
         this.lane = el('main', {
             class: 'bahn',
@@ -207,6 +211,14 @@ class Street {
         this.updateSignpost();
         this.updateArrows();
         this.updateHome();
+        if (this.baumLink) {
+            this.baumLink.href = this.baumAdresse();
+        }
+    }
+
+    /** Baum mit der Startperson als Mitte; bei der eigenen Person (bzw. Ersatz-Startperson) ohne Parameter. */
+    baumAdresse() {
+        return this.start.xref === this.home.xref ? this.baumUrl : mitParameter(this.baumUrl, 'mitte', this.start.xref, window.location.href);
     }
 
     /**

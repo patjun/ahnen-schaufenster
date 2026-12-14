@@ -20,9 +20,16 @@ use function redirect;
 use function route;
 
 /**
- * Die Baum-Ansicht (Sanduhr): Gerüst, in das baum.js den Baum zeichnet. Der ganze Graph des Betrachters steckt in
- * data-graf (docs/baum-json.md); Aufklappen und Umschalten laufen im Browser, ohne Nachladen. Mitte ist immer der
- * Betrachter (StartPerson::forUser()).
+ * Die Baum-Ansicht (Sanduhr): Gerüst, in das baum.js den Baum zeichnet. Der ganze Graph um die Mitte steckt in
+ * data-graf (docs/baum-json.md); Aufklappen und Umschalten laufen im Browser, ohne Nachladen. Mitte ist der Betrachter
+ * (StartPerson::forUser(), data-home), mit ?mitte= eine andere sichtbare Person.
+ *
+ * ?mitte=<XREF>: Graph um diese Person („★ Zur Mitte machen“). Verwandtschaft und direkte Linie bleiben auf den Betrachter
+ * bezogen. Ist sie unbekannt, keine Person, verborgen oder die Form ungültig, zeigt die Seite (identisch für alle Fälle)
+ * den eigenen Graphen und data-mitte-meldung (MELDUNG_UNSICHTBAR, wie die Straße bei ?start=).
+ *
+ * ?von=<XREF>: bisherige Mitte (setzt der Stern mit). Der Browser klappt den Weg zu ihr auf, damit man sieht, woher man
+ * kommt; ist sie nicht im Graphen, still nichts. data-von trägt nur die geprüfte XREF-Form (ungültig: leer).
  *
  * ?person=<XREF>: Ziel, zu dem der Browser die Äste aufklappt (data-ziel: die geprüfte XREF-Form; ohne oder mit leerem
  * person= leer; bei ungültiger Form ZIEL_UNGUELTIG). Ob die Person im Graphen vorkommt, entscheidet erst der Browser; ist
@@ -32,7 +39,7 @@ class TreePage implements RequestHandlerInterface
 {
     use PageResponseTrait;
 
-    /** Meldung der Straße, wenn die gewünschte Startperson (?start=) nicht angezeigt werden kann (unbekannt und verborgen gleich). */
+    /** Meldung, wenn die gewünschte Startperson (Straße ?start=) bzw. Mitte (Baum ?mitte=) nicht angezeigt werden kann (unbekannt und verborgen gleich). */
     public const string MELDUNG_UNSICHTBAR = 'Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.';
 
     /** Hinweis, den der Browser zeigt, wenn das Ziel (?person=) nicht im Graphen ist (nicht erreichbar, verborgen, unbekannt, ungültig gleich). */
@@ -96,6 +103,20 @@ class TreePage implements RequestHandlerInterface
             ), assets: self::MESSAGE_ASSETS);
         }
 
+        $home = $mitte;
+        // Gewünschte Mitte: sichtbare Person oder – bei jeder Art von Fehlschlag, nicht unterscheidbar – der Betrachter.
+        // Roh gelesen, damit auch ungültige Eingaben (isXref() liefert dafür '') die Meldung auslösen.
+        $angefragt     = Validator::queryParams($request)->string('mitte', '');
+        $xref          = Validator::queryParams($request)->isXref()->string('mitte', '');
+        $andere        = $xref === '' ? null : $this->start_person->visible($tree, $xref);
+        $mitte_meldung = '';
+
+        if ($andere instanceof Individual) {
+            $mitte = $andere;
+        } elseif ($angefragt !== '') {
+            $mitte_meldung = self::MELDUNG_UNSICHTBAR;
+        }
+
         $graf = $this->tree_builder->grafFuerBetrachter(
             $mitte,
             // Bezug nur auf die eigene, verknüpfte Person; bei einer Ersatz-Startperson gibt es keinen Betrachter.
@@ -106,6 +127,9 @@ class TreePage implements RequestHandlerInterface
         return $this->pageResponse($this->module, 'baum', $this->data(
             graf: ['graf' => $graf],
             ziel: $this->ziel($request),
+            von: Validator::queryParams($request)->isXref()->string('von', ''),
+            home: $home->xref(),
+            mitte_meldung: $mitte_meldung,
         ), assets: self::ASSETS);
     }
 
@@ -126,15 +150,24 @@ class TreePage implements RequestHandlerInterface
      *
      * @return array<string,mixed>
      */
-    private function data(string $hinweis = '', array|null $graf = null, string $ziel = ''): array
-    {
+    private function data(
+        string $hinweis = '',
+        array|null $graf = null,
+        string $ziel = '',
+        string $von = '',
+        string $home = '',
+        string $mitte_meldung = '',
+    ): array {
         return [
-            'hinweis'     => $hinweis,
-            'graf'        => $graf,
-            'ziel'        => $ziel,
-            'meldung'     => self::MELDUNG_NICHT_IM_BAUM,
-            'baum_url'    => route(self::class),
-            'strasse_url' => route(StreetPage::class),
+            'hinweis'       => $hinweis,
+            'graf'          => $graf,
+            'ziel'          => $ziel,
+            'von'           => $von,
+            'home'          => $home,
+            'mitte_meldung' => $mitte_meldung,
+            'meldung'       => self::MELDUNG_NICHT_IM_BAUM,
+            'baum_url'      => route(self::class),
+            'strasse_url'   => route(StreetPage::class),
         ] + $this->gemeinsameDaten($this->module);
     }
 }

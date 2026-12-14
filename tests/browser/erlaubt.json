@@ -1822,5 +1822,29 @@
   "schluessel": "body.leben-offen.schaufenster>div.leben:1>div.leben-blatt:1>div.leben-leiste:0>button.leben-schliessen:3",
   "eigenschaft": "(Element)",
   "grund": "Knopf „Im Baum zeigen“ in der Leiste des Lebenswegs der Straße; die Knöpfe danach rücken nach (T9)"
+ },
+ {
+  "seite": "strasse@breit",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
+ },
+ {
+  "seite": "strasse@schmal",
+  "schluessel": "body.schaufenster>div.strasse>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
+ },
+ {
+  "seite": "lebensweg@breit",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
+ },
+ {
+  "seite": "lebensweg@schmal",
+  "schluessel": "body.leben-offen.schaufenster>div.strasse:0>header.kopf>div.kopf-rechts:1>a.kopf-verweis.strasse-baum",
+  "eigenschaft": "(Element)",
+  "grund": "Kopf-Link „Im Baum zeigen“ (E10, 2026-12-14)"
  }
 ]

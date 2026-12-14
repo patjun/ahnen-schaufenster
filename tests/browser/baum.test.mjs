@@ -4,7 +4,7 @@
 // Testdaten (Kennungen) kommen zur Laufzeit aus tests/smoke/baum.sh (nicht eingecheckt); fehlt die Datei, werden alle
 // Tests mit Grund übersprungen. Keine echten Namen in dieser Datei.
 //
-// Du bleibst immer die Mitte. Geprüft: Grundzustand (3 hoch, 2 runter), „▲ mehr“/„▼ mehr“/„weniger“, die Umschalter an
+// Du bist die Mitte, bis der Stern ★ eine andere wählt (?mitte=, „Nach Hause“, ?von=). Geprüft: Grundzustand (3 hoch, 2 runter), „▲ mehr“/„▼ mehr“/„weniger“, die Umschalter an
 // Nachkomme, Vorfahr und Mitte (nur dieser Ast ändert sich), das betätigte Kästchen bleibt stehen (±2 px), Klick öffnet
 // den Lebensweg, „Im Baum zeigen“ darin, ?person= (Pfad offen, Ziel markiert und sichtbar; sonst Hinweis), Telefonbreite,
 // Neuladen = Grundzustand, Zurück verlässt die Seite, Knopfgruppen benachbarter Kästchen überlappen nicht, der Hinweis zu
@@ -61,9 +61,9 @@ const istBaumSeite = (u) => /schaufenster(%2F|\/)baum(?!%2F|\/)/.test(u.href ?? 
 
 /**
  * Meldet sich an (Testkonto `konto`) und öffnet die Baum-Ansicht, mit `person` als ?person=. `fixture`: die Seite trägt
- * den erfundenen Graphen statt des echten (`true`: baum-graf.json, ein Text: dieser Graph als JSON).
+ * den erfundenen Graphen statt des echten (`mitte`: ?mitte=) (`true`: baum-graf.json, ein Text: dieser Graph als JSON).
  */
-async function seite({ breite = 1440, hoehe = 900, bewegung = false, person = null, konto = KONTO, fixture = false, touch = false } = {}) {
+async function seite({ breite = 1440, hoehe = 900, bewegung = false, person = null, mitte = null, von = null, konto = KONTO, fixture = false, touch = false } = {}) {
     const graph = typeof fixture === 'string' ? fixture : FIXTURE;
     const context = await browser.newContext({
         viewport: { width: breite, height: hoehe },
@@ -91,7 +91,8 @@ async function seite({ breite = 1440, hoehe = 900, bewegung = false, person = nu
     await page.fill('#username', konto);
     await page.fill('#password', PASSWORT);
     await Promise.all([page.waitForURL(/schaufenster/), page.click('button[type=submit]')]);
-    await page.goto(url('/tree/tree1/schaufenster/baum') + (person ? `&person=${encodeURIComponent(person)}` : ''));
+    await page.goto(url('/tree/tree1/schaufenster/baum') + (mitte ? `&mitte=${encodeURIComponent(mitte)}` : '')
+        + (person ? `&person=${encodeURIComponent(person)}` : '') + (von ? `&von=${encodeURIComponent(von)}` : ''));
     await page.waitForSelector('#baum .kasten.mitte');
 
     return { page, context, fehler };
@@ -333,7 +334,7 @@ test('Klick auf ein Kästchen öffnet den Lebensweg dieser Person; Schließen gi
     await page.waitForSelector('.leben .leben-name');
     assert.equal(await page.textContent('.leben .leben-name'), name);
     assert.equal(await page.$eval('#baum', (b) => b.inert), true, 'Baum samt Kopf gesperrt');
-    assert.equal(await page.locator('.leben .weiterbummeln:not(.im-baum-zeigen)').count(), 0, 'kein „Zur Mitte machen“');
+    assert.equal(await page.locator('.leben .weiterbummeln:not(.im-baum-zeigen)').isVisible(), true, '„Zur Mitte machen“');
     assert.equal(await page.locator('.leben .im-baum-zeigen').isVisible(), true, '„Im Baum zeigen“ (Person ist im Baum)');
 
     await page.click('.leben .leben-schliessen');
@@ -344,7 +345,83 @@ test('Klick auf ein Kästchen öffnet den Lebensweg dieser Person; Schließen gi
     // Auch die Mitte öffnet ihren Lebensweg.
     await page.click(`${AKTUELL} > button.kasten.mitte`);
     await page.waitForSelector('.leben .leben-name');
-    assert.equal(await page.locator('.leben .weiterbummeln:not(.im-baum-zeigen)').count(), 0);
+    assert.equal(await page.locator('.leben .weiterbummeln:not(.im-baum-zeigen)').isVisible(), false, 'an der Mitte kein „Zur Mitte machen“');
+}));
+
+// ── Andere Mitte (★) und „Nach Hause“ ────────────────────────────────────────
+
+const mitteXref = (page) => page.$eval(`${AKTUELL} > .kasten.mitte`, (k) => k.dataset.xref);
+const STERN = `${AKTUELL} > .baum-stern`;
+
+test('★ an jedem sichtbaren Kästchen außer der Mitte; Klick lädt den Baum mit dieser Person als Mitte, „Nach Hause“ führt zu dir', { skip: SKIP }, () => lauf({}, async (page) => {
+    assert.equal(await page.locator('#baum .baum-heim').count(), 0, 'kein „Nach Hause“, solange du die Mitte bist');
+    const sichtbar = await page.$$eval(`${AKTUELL} > button.kasten:not(.mitte)`, (k) => k.map((x) => x.dataset.key).sort());
+    const sterne = await page.$$eval(STERN, (s) => s.map((x) => x.dataset.key).sort());
+    assert.deepEqual(sterne, sichtbar, 'ein Stern je sichtbarem Kästchen außer der Mitte');
+    assert.equal(await page.locator(`${AKTUELL} > .kasten.verborgen + .baum-stern`).count(), 0, 'kein Stern an „nicht sichtbar“');
+
+    const vater = await page.$eval(`${AKTUELL} > .kasten[data-key="m.V"]`, (k) => k.dataset.xref);
+    const stern = page.locator(`${STERN}[data-key="m.V"]`);
+    assert.match(await stern.getAttribute('aria-label'), /zur Mitte machen/);
+    const box = await stern.boundingBox();
+    assert.ok(box.width >= 24 && box.height >= 24, `Stern treffbar (${box.width} × ${box.height})`);
+    await Promise.all([page.waitForURL(/mitte=/), stern.click()]);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await mitteXref(page), vater, 'neue Mitte');
+    assert.equal(await page.locator(`${AKTUELL} > .kasten[data-xref="${ICH}"]`).count() >= 1, true, 'die bisherige Mitte (du) ist aufgeklappt zu sehen');
+    assert.equal(await page.textContent('#baum .baum-meldung'), '', 'kein Hinweis');
+    assert.ok(page.url().includes(`mitte=${vater}`), 'Mitte steht in der Adresse');
+    assert.match(await page.getAttribute('#baum .baum-strasse', 'href'), new RegExp(`start=${vater}`), '„In der Straße zeigen“ nimmt die Mitte mit');
+
+    const heim = page.locator('#baum .baum-heim');
+    assert.equal(await heim.isVisible(), true, '„Nach Hause“ sichtbar');
+    await Promise.all([page.waitForURL((u) => !/mitte=/.test(u.href)), heim.click()]);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await mitteXref(page), ICH, 'zurück bei dir');
+    assert.doesNotMatch(await page.getAttribute('#baum .baum-strasse', 'href'), /start=/, 'Straße ohne start');
+
+    await page.goBack();
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await mitteXref(page), vater, 'Zurück im Browser: wieder die gewählte Mitte');
+}));
+
+test('Lebensweg im Baum: „★ Zur Mitte machen“ lädt den Baum mit dieser Person als Mitte', { skip: SKIP }, () => lauf({}, async (page) => {
+    const vater = await page.$eval(`${AKTUELL} > .kasten[data-key="m.V"]`, (k) => k.dataset.xref);
+    await page.click(`${AKTUELL} > button.kasten[data-key="m.V"]`);
+    await page.waitForSelector('.leben .leben-name');
+    await Promise.all([page.waitForURL(/mitte=/), page.click('.leben .weiterbummeln:not(.im-baum-zeigen)')]);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await mitteXref(page), vater);
+    assert.equal(await page.locator(`${AKTUELL} > .kasten[data-xref="${ICH}"]`).count() >= 1, true, 'die bisherige Mitte ist zu sehen');
+}));
+
+test('Andere Mitte: „Im Baum zeigen“ an einer Person nur aus deinem Baum öffnet deinen Baum bei ihr', { skip: SKIP || (!baum?.MUTTER_ELTERNFAMILIE && 'baum.sh ohne MUTTER_ELTERNFAMILIE') }, () => lauf({}, async (page) => {
+    const graf = await grafDerSeite(page);
+    const vater = graf.familien[baum.ELTERNFAMILIE].V;
+    const opa = graf.familien[baum.MUTTER_ELTERNFAMILIE].V;
+    const opaName = graf.personen[opa].card.name;
+    await page.goto(url('/tree/tree1/schaufenster/baum') + `&mitte=${vater}&von=${ICH}`);
+    await page.waitForSelector('#baum .kasten.mitte');
+    assert.equal(await page.locator(`${AKTUELL} > .kasten[data-xref="${opa}"]`).count(), 0, 'Vorbedingung: Opa nicht im Baum des Vaters');
+    await page.click(`${AKTUELL} > button.kasten[data-key="m.p"]`);
+    await page.waitForSelector('.leben .dia-punkt');
+    await klickeVerweis(page, opaName.split(' ')[0]);
+    await page.waitForFunction((n) => document.querySelector('.leben .leben-name')?.textContent === n, opaName);
+    await Promise.all([page.waitForURL((u) => u.href.includes(`person=${opa}`) && !u.href.includes('mitte=')), page.click('.leben .im-baum-zeigen')]);
+    await page.waitForSelector(`${AKTUELL} > .kasten.ziel[data-xref="${opa}"]`);
+    assert.equal(await mitteXref(page), ICH, 'dein Baum');
+    assert.equal(await page.textContent('#baum .baum-meldung'), '');
+}));
+
+test('?von= außerhalb des Baums der Mitte: still Grundzustand, kein Hinweis', { skip: SKIP }, () => lauf({ fixture: true, von: 'I999999999' }, async (page) => {
+    assert.deepEqual(await kaesten(page), erwartet(fixtureGraf(), grundzustand()));
+    assert.equal(await page.textContent('#baum .baum-meldung'), '');
+}));
+
+test('?mitte= unbekannt: dein Baum mit Hinweis, kein „Nach Hause“', { skip: SKIP }, () => lauf({ mitte: 'I999999999' }, async (page) => {
+    assert.equal(await mitteXref(page), ICH);
+    assert.equal(await page.textContent('#baum .baum-meldung'), 'Diese Person ist für dich nicht sichtbar. Du siehst deine eigene Familie.');
+    assert.equal(await page.locator('#baum .baum-heim').count(), 0);
 }));
 
 test('Lebensweg: Verweis bleibt im Lebensweg, „Im Baum zeigen“ hebt die Person im Baum hervor und schiebt sie ins Bild', { skip: SKIP }, () => lauf({}, async (page) => {
@@ -787,17 +864,18 @@ test('prefers-reduced-motion: Aufklappen ohne Geist-Ebene, Zoom ohne Gleiten', {
     assert.equal(await page.evaluate(() => window.__geister), 0, 'nie eine Geist-Ebene');
 }));
 
-test('Tastatur: Tab-Reihenfolge nach tabFolge, Knöpfe direkt nach ihrem Kästchen; Enter klappt auf, Fokus bleibt am Knopf', { skip: SKIP }, () => lauf({ fixture: true }, async (page) => {
+test('Tastatur: Tab-Reihenfolge nach tabFolge, Stern und Knöpfe direkt nach ihrem Kästchen; Enter klappt auf, Fokus bleibt am Knopf', { skip: SKIP }, () => lauf({ fixture: true }, async (page) => {
     const knoten = baue(fixtureGraf(), grundzustand()).knoten;
     const sichtbar = new Set(knoten.filter((k) => k.xref).map((k) => k.key));
-    const knoepfe = await page.$$eval(`${AKTUELL} .schalter`, (b) => b.map((x) => `${x.dataset.key}:${x.dataset.aktion}`));
+    // Stern (aktion „mitte“) und Knöpfe in DOM-Reihenfolge: erst der Stern, dann die Knöpfe.
+    const knoepfe = await page.$$eval(`${AKTUELL} :is(.baum-stern, .schalter)`, (b) => b.map((x) => `${x.dataset.key}:${x.dataset.aktion}`));
     const erwartet = tabFolge(knoten).filter((k) => sichtbar.has(k))
         .flatMap((k) => [k, ...knoepfe.filter((x) => x.startsWith(`${k}:`))]);
     assert.ok(knoepfe.length >= 6, `genug Knöpfe (${knoepfe})`);
 
     const bezeichnung = () => page.evaluate(() => {
         const a = document.activeElement;
-        if (a?.matches('.schalter')) return `${a.dataset.key}:${a.dataset.aktion}`;
+        if (a?.matches('.schalter, .baum-stern')) return `${a.dataset.key}:${a.dataset.aktion}`;
         if (a?.closest('.kasten')) return a.closest('.kasten').dataset.key;
         if (a?.closest('.kopf')) return 'kopf';
         if (a?.closest('.baum-zoom')) return 'zoom';
@@ -805,6 +883,7 @@ test('Tastatur: Tab-Reihenfolge nach tabFolge, Knöpfe direkt nach ihrem Kästch
     });
 
     await page.focus('#baum .kopf a.baum-strasse');
+    assert.ok(knoepfe.includes('m.V:mitte'), 'Stern am Vater in der Folge');
     const folge = ['kopf'];
     for (let i = 0; i < erwartet.length + 12 && folge.at(-1) !== 'zoom'; i++) {
         await page.keyboard.press(TAB);

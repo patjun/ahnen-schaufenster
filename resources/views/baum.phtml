@@ -6,8 +6,11 @@ declare(strict_types=1);
  * Die Baum-Ansicht (Sanduhr). baum.js zeichnet den Baum in #baum; ohne Graph bleibt nur der Hinweis.
  *
  * @var string                    $hinweis      Meldung für den Besucher (leer = keine)
- * @var array<string,mixed>|null  $graf         Graph des Betrachters im Format der TreeApi ({graf: …})
+ * @var array<string,mixed>|null  $graf         Graph um die Mitte im Format der TreeApi ({graf: …})
  * @var string                    $ziel         geprüfte XREF-Form aus ?person= (leer = kein Ziel); kann außerhalb des Graphen liegen
+ * @var string                    $von          geprüfte XREF-Form aus ?von= (bisherige Mitte, leer = keine)
+ * @var string                    $home         XREF des Betrachters bzw. der Ersatz-Startperson (Ziel von „Nach Hause“)
+ * @var string                    $mitte_meldung Hinweis, wenn ?mitte= nicht angezeigt werden kann (leer = keiner)
  * @var string                    $meldung      fester Hinweis, den der Browser zeigt, wenn das Ziel nicht im Graphen ist
  * @var string                    $baum_url     Adresse dieser Seite (ohne Parameter)
  * @var string                    $strasse_url  Adresse der Straße
@@ -25,6 +28,9 @@ $json = static fn (mixed $value): string => json_encode($value, JSON_UNESCAPED_U
      data-graf="<?= e($json($graf)) ?>"
      data-ziel="<?= e($ziel) ?>"
      data-meldung="<?= e($meldung) ?>"
+     data-von="<?= e($von) ?>"
+     data-home="<?= e($home) ?>"
+     data-mitte-meldung="<?= e($mitte_meldung) ?>"
      data-baum-url="<?= e($baum_url) ?>"
      data-strasse-url="<?= e($strasse_url) ?>"
      data-leben="<?= e($leben) ?>"

@@ -71,6 +71,10 @@ body.schaufenster:has(#strasse.strasse) {
     cursor: pointer;
 }
 
+a.heimweg {
+    text-decoration: none;
+}
+
 .heimweg[hidden] {
     display: none;
 }
@@ -83,6 +87,33 @@ body.schaufenster:has(#strasse.strasse) {
 .heimweg:hover,
 .heimweg:focus-visible {
     background: rgba(var(--gold-rgb), .16);
+}
+
+/* Verweis in die andere Ansicht (Straße ↔ Baum) im Kopf rechts. */
+a.kopf-verweis {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: .2rem .8rem;
+    border: 1px solid var(--gedaempft);
+    border-radius: 3px;
+    color: var(--gedaempft);
+    font-size: .8rem;
+    letter-spacing: .06em;
+    text-decoration: none;
+}
+
+a.kopf-verweis:hover,
+a.kopf-verweis:focus-visible {
+    border-color: var(--gold);
+    color: var(--gold-hell);
+}
+
+/* Schmale Ansicht: der Verweis so klein wie „Abmelden“ daneben. */
+:where(:root[data-schmal]) a.kopf-verweis {
+    min-height: 32px;
+    padding: .15rem .5rem;
+    font-size: .72rem;
 }
 
 .kopf-titel {

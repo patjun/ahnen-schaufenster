@@ -25,7 +25,7 @@ body.schaufenster:has(#baum.baum) {
     color: inherit;
 }
 
-/* ── Kopf: links der Titel, rechts Straße, Ansicht, Abmelden ── */
+/* ── Kopf: links der Titel (und „Nach Hause“), rechts Straße, Ansicht, Abmelden; der Verweis kommt aus strasse.css ── */
 
 .baum .kopf {
     grid-template-columns: 1fr auto;
@@ -36,25 +36,6 @@ body.schaufenster:has(#baum.baum) {
     flex-wrap: wrap;
     align-items: center;
     gap: .4rem 1rem;
-}
-
-a.baum-strasse {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.25rem;
-    padding: .2rem .8rem;
-    border: 1px solid var(--gedaempft);
-    border-radius: 3px;
-    color: var(--gedaempft);
-    font-size: .8rem;
-    letter-spacing: .06em;
-    text-decoration: none;
-}
-
-a.baum-strasse:hover,
-a.baum-strasse:focus-visible {
-    border-color: var(--gold);
-    color: var(--gold-hell);
 }
 
 .baum :focus-visible {
@@ -334,6 +315,41 @@ button.kasten.ziel:hover {
     }
 }
 
+/* Stern ★ in der oberen rechten Ecke eines Kästchens (baum.js setzt left/top auf diese Ecke): macht die Person zur Mitte. */
+.baum-stern {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 3px;
+    color: var(--gedaempft);
+    font-size: 1rem;
+    line-height: 1;
+    text-decoration: none;
+    transform: translate(calc(-100% - 3px), 3px);
+}
+
+.baum-stern:hover,
+.baum-stern:focus-visible {
+    background: var(--baum-knopf);
+    color: var(--gold-hell);
+}
+
+:where(:root[data-schmal]) .baum-stern {
+    width: 44px;
+    height: 44px;
+}
+
+@media (pointer: coarse) {
+    .baum-stern {
+        width: 44px;
+        height: 44px;
+    }
+}
+
 /* Proben (Kästchen mit allen Zeilen in voller Länge, ein Knopf): unsichtbar; ihre Größe gilt für alle. */
 .baum-probe {
     top: 0;
@@ -348,11 +364,4 @@ button.kasten.ziel:hover {
     button.kasten {
         transition: none;
     }
-}
-
-/* Schmale Ansicht: der Straßen-Verweis so klein wie „Abmelden“ daneben. */
-:where(:root[data-schmal]) a.baum-strasse {
-    min-height: 32px;
-    padding: .15rem .5rem;
-    font-size: .72rem;
 }
