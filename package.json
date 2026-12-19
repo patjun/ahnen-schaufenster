@@ -8,6 +8,6 @@
     "stil:vergleichen": "node tests/browser/stil-schnappschuss.mjs vergleichen tests/browser/basis tests/browser/ergebnis tests/browser/erlaubt.json"
   },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.66.0"
   }
 }
